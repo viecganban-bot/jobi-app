@@ -4,6 +4,7 @@
 // read-pay-time-ai.mjs(급여·시간 읽기)를 고치지 않고 파일을 나눈 이유: 그 파일이 바뀌면 기준 시각 이후 공고 전부의 급여를 다시 읽어 목록 급여까지 바뀐다(fill-scope.fillStamps).
 import { createHash } from 'node:crypto'
 import { askJSON, READ_MAX_TOKENS } from './ai-ask.mjs'
+import { NO_LIMITS } from './ai-limits.mjs'
 import { MULTI_ROLE_SALARY } from '../../src/lib/salaryReader.ts'
 
 export const ROLE_PAY_PROMPT = (post) => `Read the Vietnamese job post below as a whole. It hires for several jobs whose pay differs. For each job, find the pay that the post gives for that job.
@@ -58,7 +59,7 @@ const RULE = createHash('md5').update(ROLE_PAY_PROMPT('') + checkRolePay).digest
 export const rolePayHash = (source) => createHash('md5').update(`${RULE}|${source ?? ''}`).digest('hex')
 
 /** 대상: 급여 칸이 문구뿐이고 급여 메모가 빈 공고(이미 올라간 공고 포함, 대표 2026-12-26). 기준 틀 공고(KDA)·시험 공고는 뺀다. 원문·규칙이 같으면 다시 묻지 않는다(ocr_check.role_pay). */
-export async function fillRolePay(client, { write, skipIds = [], notTest = 'true', read = readRolePayByAi, log = console.log } = {}) {
+export async function fillRolePay(client, { write, skipIds = [], notTest = 'true', read = readRolePayByAi, limits = NO_LIMITS, log = console.log } = {}) {
   const { rows } = await client.query(`
     select id, origin, active, source_text, images, ocr_check->'role_pay'->>'hash' as asked
     from public.local_jobs
@@ -68,7 +69,7 @@ export async function fillRolePay(client, { write, skipIds = [], notTest = 'true
   const done = { target: rows.length, ok: 0, none: 0, failed: 0 }
   for (const job of rows) {
     const hash = rolePayHash(job.source_text)
-    if (job.asked === hash) continue
+    if (job.asked === hash || !(await limits.allow(job.id, 'role-pay', hash))) continue
     try {
       const { items, reason } = await read(job.source_text)
       const state = `#${job.id}${job.active ? '' : '(비공개)'}`
@@ -82,7 +83,7 @@ export async function fillRolePay(client, { write, skipIds = [], notTest = 'true
         if (Number(r.rows[0]?.job_id) !== Number(job.id)) throw new Error('ingest_job returned wrong id')
       }
       await client.query('select public.job_judgment_write($1, $2::jsonb)', [job.id, JSON.stringify({ merge: { role_pay: { hash, reason, count: items.length } } })])
-    } catch (e) { done.failed++; log(`::warning::#${job.id} 직무별 급여 읽기 못 함: ${String(e?.message ?? '').slice(0, 120)}`) }
+    } catch (e) { done.failed++; await limits.fail(job.id, 'role-pay', hash, e); log(`::warning::#${job.id} 직무별 급여 읽기 못 함: ${String(e?.message ?? '').slice(0, 120)}`) }
   }
   log(`직무별 급여${write ? '' : '(저장 없는 시험)'}: 대상 ${done.target} · 짝 맞음 ${done.ok} · 짝 없음 ${done.none} · 못 읽음 ${done.failed}`)
   return done

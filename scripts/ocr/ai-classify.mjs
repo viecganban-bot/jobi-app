@@ -13,6 +13,7 @@ import { autoScope, testJobSql } from '../ops/auto-cutoff.mjs'
 import { fillRolePay } from './role-pay.mjs'
 import { BASELINE_FRAME_JOB_IDS } from '../../src/lib/jobQuyenLoi.ts'
 import { askJSON } from './ai-ask.mjs'
+import { openLimits } from './ai-limits.mjs'
 import { classifyNeedSql, benefitHashPrefix, benefitSource, benefitHash, CLASSIFY_MODEL } from './fill-scope.mjs'
 
 const { SUPABASE_DB_URL, ANTHROPIC_API_KEY } = process.env
@@ -30,6 +31,7 @@ await client.connect()
 // 2026-11-02 Lee: 식비 수당도 식사 혜택으로 확인(lib/mealBenefit.ts). 규칙이 바뀌었으니 기준 시각 이후 공고는 한 번 다시 판정한다.
 const HASH_PREFIX = benefitHashPrefix(MODEL, BENEFIT_CODES)   // 식·규칙 판은 fill-scope.mjs 한 곳(받는 곳과 같이 씀, #1503 5-4)
 let kinds = 0, benefits = 0, failed = 0, leePicks = 0, reused = 0
+const limits = openLimits(client)   // 1회 건수·실패 횟수 상한(대표 2026-12-27)
 try {
   // 관리자가 고른 복리후생 반영(#1171 B단계 2차) — R7 때문에 관리자 API는 선택만 기록하고 이 작업(DB 소유자)이 반영한다(lee-benefit-picks.mjs)
   const picked = await applyLeeBenefitPicks(client, { flags: FLAG })
@@ -55,6 +57,8 @@ try {
     const lines = job.unclassified.filter((l) => l && !known.has(lineKey(l)) && !decided.has(lineKey(l)))
     const needBenefits = job.benefits_hash !== hash
     if (!lines.length && !needBenefits) continue
+    const limitInput = (left) => `${hash}|${left.map(lineKey).sort().join('|')}`
+    if (!(await limits.allow(job.id, 'ai-classify', limitInput(lines)))) continue
     try {
       const g = guardAiResult(await ask(buildPrompt(lines, source)), { lines, source })
       for (const r of g.rejected) console.log(`::warning::#${job.id} AI 답 버림 — ${r}`)
@@ -66,6 +70,9 @@ try {
           [lineKey(k.line), k.section, k.line])
         known.add(lineKey(k.line)); kinds++
       }
+      // AI가 칸을 정하지 못한 줄은 다음 실행이 또 묻는다 — 같은 줄을 되풀이해 묻는 것도 실패로 센다
+      const left = lines.filter((l) => !known.has(lineKey(l)))
+      if (left.length) await limits.fail(job.id, 'ai-classify', limitInput(left), 'no_answer')
       if (needBenefits) {
         // 수집 입구 결정(Lee 2026-10-28 ②): AI 판정은 job_ai_suggestions에 제안으로 저장한다.
         // 공고 칸은 AI 판정이 검사(원문 근거·부정문)를 통과한 3개 칸(셔틀·기숙사·식사)만 켜고, 복수직무 식사는 켜지 않는다(낱말표 동의는 요구하지 않음, 2026-12-07).
@@ -100,13 +107,15 @@ try {
       console.log(`#${job.id} 칸 ${g.kinds.length}줄 · 복리후생 ${needBenefits ? g.benefits.map((b) => b.code).join(',') || '없음' : '(그대로)'}`)
     } catch (e) {
       failed++
+      await limits.fail(job.id, 'ai-classify', limitInput(lines), e)
       console.log(`::warning::#${job.id} AI 판정 실패: ${String(e.message).slice(0, 300)}`)
     }
   }
   if (reused) { const again = await applyLeeBenefitPicks(client, { flags: FLAG }); leePicks += again.applied; failed += again.failed }
   // 직무별 급여(대표 2026-12-26, role-pay.mjs): 급여 칸이 'Theo vị trí' 문구뿐인 공고의 직무·급여 짝을 급여 메모 칸에 — 상세 상단이 읽는다. 저장 없는 시험(#1876)에서 원문과 대조 완료.
-  failed += (await fillRolePay(client, { write: true, skipIds: [...BASELINE_FRAME_JOB_IDS].map((x) => Number(String(x).replace(/^sb-/, ''))), notTest: `not (${testJobSql()})` })).failed
+  failed += (await fillRolePay(client, { write: true, limits, skipIds: [...BASELINE_FRAME_JOB_IDS].map((x) => Number(String(x).replace(/^sb-/, ''))), notTest: `not (${testJobSql()})` })).failed
 } finally {
   await client.end()
 }
+limits.report('칸·복리후생·직무별 급여')
 console.log(`::notice::AI 판정 완료: 줄 칸 ${kinds} · 복리후생 ${benefits} · 관리자 선택 반영 ${leePicks}(공통 선택 옮김 ${reused}) · 실패 ${failed}`)

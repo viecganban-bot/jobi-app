@@ -13,6 +13,7 @@ import { fillStamps, needsFillSql, contentHashSql, contentHashJs, fillStages, ki
 import { lineKey } from '../../src/lib/aiClassifyGuard.ts'
 import { adminLineKinds, decisionArtifactPicks, DECISION_ARTIFACT_KIND } from '../../src/lib/adminPicks.ts'   // @admin-picks 관리자 칸 결정(대표 2026-12-17 관리자 분류 재사용) — 이 표시 줄들은 규칙 지문 밖(fill-scope executorRules)
 import { fillUrgent } from './urgent-fill.mjs'
+import { openLimits } from './ai-limits.mjs'   // @run-limit 1회 건수·실패 횟수 상한(대표 2026-12-27) — 이 표시 줄들은 규칙 지문 밖(fill-scope ruleSource)
 import { readWorkTime } from '../../src/lib/jobDescriptionExtract.ts'
 import { readWorkDaysByAi } from './read-workdays-ai.mjs'
 import { aiSalaryReader, readPayTimeOnce } from './read-pay-time-ai.mjs'
@@ -36,6 +37,8 @@ const ADMIN_PICKS = (await client.query(`select job_id, field, evidence, value, 
   .concat(decisionArtifactPicks((await client.query(`select payload from public.research_artifacts where kind = $1`, [DECISION_ARTIFACT_KIND])).rows))   // @admin-picks 공고 번호 없는 관리자 결정(그 공고가 다음에 판정될 때만 쓰임)
 const STAMPS = fillStamps(KIND_RULES, readFileSync(new URL(import.meta.url), 'utf8'))
 let changed = 0, same = 0, failed = 0
+const limits = openLimits(client)   // @run-limit
+const limitInput = (job) => `${job.content_now}|${JSON.stringify(STAMPS)}`   // @run-limit 내용이나 규칙이 바뀌면 실패 횟수를 처음부터 센다
 // 근무일 AI 읽기: 같은 원문(지점 형제 공고)은 한 실행 안에서 한 번만 부른다. 열쇠가 없거나 AI 오류면 빈칸 그대로(없음으로 단정하지 않음).
 const daysRead = new Map()
 let daysAsked = 0, daysReused = 0, daysFailed = 0
@@ -71,6 +74,7 @@ try {
       // 급여 읽는 곳 하나(readSalary, 2026-11-01). 수집 공고(기준 시각 이후)의 급여 칸은 이 함수만 쓰므로 규칙이 바뀌면 다시 읽어 맞춘다.
       // 관리자·Lee 등록 공고는 사람이 쓴 값이라 비어 있을 때만 채운다. 계산·추정 없음.
       const stages = fillStages(job.detail_fill, job.content_now, STAMPS)   // 단계별로 다시 할 이유가 있을 때만(번호표만 바뀐 공고는 상세요강 만들기만)
+      if (!job.test_job && (stages.salary || stages.hours) && !(await limits.allow(job.id, 'detail-fill', limitInput(job)))) continue   // @run-limit AI를 부르는 공고만(시험 공고·번호표만 바뀐 공고는 그대로)
       // 급여·근무시간은 AI가 원문 전체를 읽는다(Lee 2026-12-10, read-pay-time-ai — 한 번 불러 두 칸이 나눠 씀, 원문 글자 그대로만 인정). 명확히 식별된 시험 공고는 AI를 부르지 않고 규칙 그대로(대표 2026-12-10).
       //  AI 오류는 그 공고만 실패(아래 catch)로 두고 칸을 바꾸지 않는다 — 다음 실행에 다시(없음으로 단정하지 않음).
       const filled = stages.salary ? await fillSalary(client, job, job.ocr_text, 'refresh', job.test_job ? readSalary : aiSalaryReader()) : null   // 급여 확정·저장은 salary-fill 한 곳(R2 #753): 수집 공고는 읽는 기준이 바뀌면 다시 읽고, 사람이 쓴 값은 빈칸만
@@ -156,12 +160,14 @@ try {
       if (descChanged) { changed++; console.log(`#${job.id} ${record.mode === 'rebuild' ? '원문에서 다시 만듦' : '빠진 줄 보충'} (새 종류 ${record.unclassified.length})`) } else same++
     } catch (e) {
       failed++
+      await limits.fail(job.id, 'detail-fill', limitInput(job), e)   // @run-limit
       console.error(`#${job.id} 실패: ${e.message}`)
     }
   }
 } finally {
   await client.end()
 }
+limits.report('상세 채우기')   // @run-limit
 console.log(`보충 완료: 붙임 ${changed} · 그대로 ${same} · 실패 ${failed}`)
 if (daysAsked || daysReused || daysFailed) console.log(`근무일 AI 읽기: 호출 ${daysAsked}번 · 같은 원문 재사용 ${daysReused}번 · 못 읽음 ${daysFailed}번`)
 if (failed) process.exit(2)

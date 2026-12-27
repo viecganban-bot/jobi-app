@@ -12,6 +12,7 @@ import { withinOriginalProvince } from '../../src/lib/administrativeArea.ts'
 import { autoScope } from '../ops/auto-cutoff.mjs'
 import { assignRepresentativeImages } from './assign-image.mjs'
 import { asResultWriter } from './ocr-check-write.mjs'
+import { openLimits } from './ai-limits.mjs'
 
 const { SUPABASE_DB_URL, ANTHROPIC_API_KEY } = process.env
 const MODEL = process.env.BUSINESS_AI_MODEL || 'claude-sonnet-5-5'  // 인터넷 검색 판정은 Haiku 비교 시험을 안 했으므로 그대로(PR #546은 칸·복리후생만 시험)
@@ -51,6 +52,7 @@ async function googlePlaceFor(job) {
 }
 
 let set = 0, none = 0
+const limits = openLimits(client)   // 1회 건수 상한(대표 2026-12-27) — 실패 횟수는 businessAttempt가 센다
 try {
   const { rows } = await client.query(`
     select id, title, company, location, source_text, images, md5(coalesce(source_text,'') || '|' || coalesce(company,'') || '|' || coalesce(location,'') || '|' || $1::text) as src_hash,
@@ -92,6 +94,7 @@ try {
     }
     // Google이 장소를 알면(가게가 아니라고 나와도) 그 판정을 따르고 AI 검색을 하지 않는다. Google이 모를 때만 AI 검색.
     if (!found && !place && ANTHROPIC_API_KEY && streetOf(job.location)) {
+      if (!(await limits.allow(job.id, 'business-type', job.src_hash))) continue   // 기록하지 않고 다음 실행으로
       try {
         const { answer, citations } = await webLookup(job)
         found = guardWebAnswer(job, answer, citations)
@@ -122,6 +125,7 @@ try {
     else none++
     console.log(`#${job.id} 업종: ${note}${found ? ` → ${found.code} (${found.duty})${found.url ? ' ' + found.url : ''}` : ''}`)
   }
+  limits.report('업종')
   console.log(`업종 확인: 정함 ${set} · 못 정함 ${none}`)
   // 대표 이미지 고정 배정(Lee 2026-11-27): 같은 DB 연결·같은 대상 범위(기준 시각 이후)에서 새 공고에 이미지 번호를 한 번 정한다.
   await assignRepresentativeImages(client)

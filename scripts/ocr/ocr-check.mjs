@@ -15,6 +15,7 @@ import { readImageAI, READER_ID } from './ai-reader.mjs'
 import { posterSourceSql } from './fill-scope.mjs'
 import { afterCutoff } from '../ops/auto-cutoff.mjs'
 import { ocrGate } from './ai-reader-calibration.mjs'
+import { openLimits } from './ai-limits.mjs'
 
 const { SUPABASE_DB_URL, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env
 if (!SUPABASE_DB_URL || !SUPABASE_URL) { console.error('SUPABASE_DB_URL / SUPABASE_URL 필요'); process.exit(1) }
@@ -35,7 +36,7 @@ async function download(url) {
 
 const client = new pg.Client({ connectionString: SUPABASE_DB_URL })
 await client.connect()
-const { rows } = await client.query(`
+const { rows: targets } = await client.query(`
   select id, images, employer_phone, contact_zalo, salary, salary_min, salary_max, salary_currency, salary_negotiable, contact_name, company, age_min, age_max, active,
     occupation_code, occupation_evidence, source_text,
     origin, publish_gate_reason, admin_hidden, created_at, application_deadline,
@@ -57,7 +58,12 @@ const { rows } = await client.query(`
            age_min::text, age_max::text
          ])::text)))
   order by id limit 500`)
-console.log(`OCR 대상 ${rows.length}건`)
+// 1회 건수·실패 횟수 상한(대표 2026-12-27) — 관문 앞에서 골라, 물을 공고가 없으면 교정 판독도 하지 않는다
+const limits = openLimits(client)
+const rows = []
+for (const job of targets) if (await limits.allow(job.id, 'ocr', JSON.stringify(job.images))) rows.push(job)
+console.log(`OCR 대상 ${targets.length}건 · 이번에 읽음 ${rows.length}건`)
+limits.report('OCR')
 // AI 호출 관문: 대상 0건이면 호출 0회, 있으면 판독 직전에 교정 1회(실패하면 판독 안 함 — 아무것도 쓰지 않으므로 보류 공고는 그대로). 뒤 단계는 !cancelled()라 계속 진행.
 const gate = await ocrGate(rows)
 if (gate !== 'go') { await client.end(); process.exit(gate === 'none' ? 0 : 1) }
@@ -103,6 +109,7 @@ try {
       // OCR은 불일치 보류(내림)와 증거(ocr_text·ocr_check) 기록만 한다. 내리는 쓰기는 안전한 방향이라 여기 남긴다.
     } catch (e) {
       failed++
+      await limits.fail(job.id, 'ocr', JSON.stringify(job.images), e)
       console.error(`#${job.id} 실패: ${e.message}`)   // 다음 실행에서 다시 시도한다(ocr_check를 쓰지 않음)
     }
   }

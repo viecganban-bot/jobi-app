@@ -14,7 +14,7 @@ const ocr = (f) => readFileSync(new URL(`./${f}`, import.meta.url), 'utf8')
 export function fillStamps(kindRules, executorSource) {
   const s = (parts) => md5(parts.join('\n')).slice(0, 8)
   return {
-    build: s([JSON.stringify(kindRules.map((r) => [r.id, r.re.source, r.key])), executorRules(executorSource),
+    build: s([JSON.stringify(kindRules.map((r) => [r.id, r.re.source, r.key])), executorRules(ruleSource(executorSource)),
       ...['jobDescriptionBuild.ts', 'jobDetailFill.ts', 'jobDetailSections.ts', 'jobRolePresentation.ts', 'aiClassifyGuard.ts'].map(lib)]),
     // 급여·근무시간은 AI가 읽는다(Lee 2026-12-10, read-pay-time-ai.mjs) — 지시문이 바뀌면 그 단계만 다시
     salary: s([...['sourceSalary.ts', 'salaryReader.ts'].map(lib), ocr('salary-fill.mjs'), ocr('read-pay-time-ai.mjs')]),
@@ -37,6 +37,9 @@ export function judgeStamp(read = (f) => readFileSync(new URL(`../../${f}`, impo
  *  그 줄은 규칙이 아니라 관리자 결정을 넘기는 연결이고, 결정이 바뀐 공고는 아래 needsFillSql의 관리자 선택 조건이 그 공고 하나만 다시 고른다.
  *  이 줄들이 지문에 들어가면 연결을 넣는 것만으로 기준 시각 이후 공고 전부를 다시 만들고 AI(급여·근무시간)를 다시 부른다 — 일괄 재처리 금지. */
 export const executorRules = (source) => String(source).split('\n').filter((line) => !line.includes('// @admin-picks')).join('\n')
+
+/** 1회 건수·실패 횟수 상한 줄(끝에 「// @run-limit」 표시, ai-limits.mjs)도 규칙이 아니라서 지문에서 뺀다 — 상한을 넣거나 고친 것만으로 공고 전부를 다시 읽지 않게(대표 2026-12-27 비용 폭주 방지). */
+export const ruleSource = (source) => String(source).split('\n').filter((line) => !line.includes('// @run-limit')).join('\n')
 
 /** 이 공고에 붙은 관리자 칸 결정(job_ai_suggestions model 'lee', field 'line_kind')이 지난 상세요강 만들기 뒤에 생기거나 바뀌었나(SQL, 별칭 a).
  *  수정·해제도 created_at을 새로 적는다(api/_lib/admin-users.js). 지난 만들기 때 읽은 시각(admin_at)이 없으면 그때 시각(checked_at)과 비교한다.

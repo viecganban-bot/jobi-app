@@ -11,6 +11,7 @@ import { pathToFileURL } from 'node:url'
 import { OCCUPATION_READ_VERSION, readOccupationByAi, readPhotoClassByAi } from './read-occupation-ai.mjs'
 import { asResultWriter } from './ocr-check-write.mjs'
 import { intakeAskedSql } from './fill-scope.mjs'
+import { NO_LIMITS, openLimits } from './ai-limits.mjs'
 
 // 같은 글에서 나온 지점별 공고는 지점 주소·연락 줄 때문에 원문(source_text)이 조금씩 달라도 화면 본문(description, 모집 업무)은 같다 —
 // 결과 공유 기준은 제목|본문이다(2026-12-10: 원문 전체 지문만 보던 때 #7545가 같은 글의 #7543·#7544와 다른 코드를 받음). 판정 기록(src_hash)은 그대로 원문 지문.
@@ -58,7 +59,7 @@ export async function fillOne(client, job, read = readOccupationByAi) {
 /** 사진 분류 채우기(대표 2026-12-14 "기존 공고도 같은 체계로"): 직업코드는 있는데 사진 분류(photo_class)가 비어 있는 공고를 같은 AI 모듈(read-occupation-ai.mjs)로 한 번 채운다.
  *  같은 글(제목|본문이 같은 지점별 공고)은 한 번만 읽고 결과를 공유한다. AI를 못 부르면 칸을 비워 두고 다음 실행에 다시(분류 불가로 기록하지 않음, 낱말 규칙으로 대신 채우지 않음).
  *  원문에 근거가 없으면 env·product가 null인 '미확인'으로 저장한다(다시 부르지 않음). 이미 분류된 줄은 덮어쓰지 않는다. */
-export async function fillPhotoClasses(client, scope, read = readPhotoClassByAi) {
+export async function fillPhotoClasses(client, scope, read = readPhotoClassByAi, limits = NO_LIMITS) {
   const { rows } = await client.query(`
     with targets as (
       select id, title, coalesce(nullif(source_text, ''), description, '') as text
@@ -80,8 +81,9 @@ export async function fillPhotoClasses(client, scope, read = readPhotoClassByAi)
     let got = job.previous ? { photo_class: job.previous } : shared.get(key)
     if (got) count.shared++
     else {
+      if (!(await limits.allow(job.id, 'photo-class', key))) continue
       try { got = await read({ title: job.title, text: job.text }) }
-      catch (e) { shared.set(key, null); console.log(`#${job.id} 사진 분류 AI 못 부름(${String(e.message).slice(0, 60)}) — 다음 실행에 다시`); count.error++; continue }
+      catch (e) { shared.set(key, null); await limits.fail(job.id, 'photo-class', key, e); console.log(`#${job.id} 사진 분류 AI 못 부름(${String(e.message).slice(0, 60)}) — 다음 실행에 다시`); count.error++; continue }
       shared.set(key, got)
     }
     // 같은 글이어도 근거 구절이 이 공고 원문에 없으면 이 공고는 미확인으로(근거 없는 분류 금지)
@@ -98,7 +100,7 @@ export async function fillPhotoClasses(client, scope, read = readPhotoClassByAi)
 /** 같은 원문(제목|본문 전체가 같아 모집 업무도 같음)은 AI 판독을 한 번만 하고 결과를 공유한다 — 같은 글의 지점별 공고가 서로 다른 코드로 갈리지 않게(Lee 2026-12-09, Jollibee #7543·#7544·#7545).
  *  ① 같은 원문을 이 AI 판독이 같은 판독기 판(v)으로 정해 기록한 공고(ocr_check.occupation_ai: 같은 src_hash·결과 ok·같은 v)의 코드·근거만 재사용한다 — 판이 다르거나 없는 예전 기록은 퍼뜨리지 않는다 — 예전 키워드·사람이 넣은 코드(기록 없음)는 다른 공고로 퍼뜨리지 않는다.
  *  ② 이번 실행에서 먼저 읽은 결과는 같은 원문 공고가 재사용한다. 오류는 공유하지 않는다. */
-export async function fillOccupations(client, scope, read = readOccupationByAi) {
+export async function fillOccupations(client, scope, read = readOccupationByAi, limits = NO_LIMITS) {
   const count = { set: 0, none: 0, error: 0 }
   const stats = { asked: 0, reused: 0, api: 0, tokens_in: 0, tokens_out: 0 }  // asked = 원문 판독 횟수, api = 실제 AI API 호출 수(판독 1번 = 큰 묶음·세부 코드 2번 호출)
   const jobs = await pendingRows(client, scope)
@@ -131,7 +133,8 @@ export async function fillOccupations(client, scope, read = readOccupationByAi) 
     const sameNone = hit && !hit.code && !hit.evidence && hit.src_hash === job.src_hash
     const reuse = hit && (sameNone || hasEvidence(job.text, hit.evidence)) ? hit : null
     if (reuse) stats.reused++
-    const once = reuse ? async () => reuse : async (x) => { stats.asked++; const got = await read(x); stats.api += got.calls ?? 0; stats.tokens_in += got.tokens_in ?? 0; stats.tokens_out += got.tokens_out ?? 0; const kept = { ...got, src_hash: job.src_hash }; shared.set(job.src_hash, kept); if (grp && (got.code || !shared.has(grp))) shared.set(grp, kept); return got }
+    else if (!(await limits.allow(job.id, 'occupation', job.src_hash))) continue
+    const once = reuse ? async () => reuse : async (x) => { stats.asked++; const got = await read(x).catch(async (e) => { await limits.fail(job.id, 'occupation', job.src_hash, e); throw e }); stats.api += got.calls ?? 0; stats.tokens_in += got.tokens_in ?? 0; stats.tokens_out += got.tokens_out ?? 0; const kept = { ...got, src_hash: job.src_hash }; shared.set(job.src_hash, kept); if (grp && (got.code || !shared.has(grp))) shared.set(grp, kept); return got }
     count[await fillOne(client, job, once)]++
   }
   console.log(`직업분류 채우기: 정함 ${count.set} · 분류 불가 ${count.none} · 못 부름 ${count.error} · AI 판독 ${stats.asked}번(API 호출 ${stats.api}번·토큰 ${stats.tokens_in}/${stats.tokens_out}) · 같은 글 결과 재사용 ${stats.reused}번(API 호출 0번)`)
@@ -142,7 +145,7 @@ export async function fillOccupations(client, scope, read = readOccupationByAi) 
  *  대상: 같은 제목|본문 묶음 안에서 AI가 정한 코드(occupation_ai 기록 있음)가 둘 이상으로 갈린 묶음만. 사람·관리자가 정한 코드(AI 기록 없음)는 건드리지 않는다.
  *  묶음마다 화면 본문(지점 주소가 섞이지 않은 모집 업무)을 AI가 한 번만 읽어 그 결과를 다른 코드를 가진 지점에 같은 입구(ingest_job)로 쓴다 — 어느 코드가 맞는지는 원문 판독이 정하며 우리가 고르지 않는다.
  *  AI를 못 부르거나 분류 불가·근거 구절이 지점 원문에 없으면 그 묶음은 그대로 두고 다음 실행에 다시. */
-export async function alignSiblingCodes(client, scope, read = readOccupationByAi) {
+export async function alignSiblingCodes(client, scope, read = readOccupationByAi, limits = NO_LIMITS) {
   const { rows } = await client.query(`
     select id, origin, title, coalesce(nullif(source_text, ''), description, '') as text, coalesce(description, '') as body, images, occupation_code,
            ${GRP_SQL} as grp, md5(coalesce(title, '') || '|' || coalesce(nullif(source_text, ''), description, '')) as src_hash,
@@ -158,9 +161,10 @@ export async function alignSiblingCodes(client, scope, read = readOccupationByAi
     if (new Set(members.map((m) => m.occupation_code)).size < 2) continue
     if (members.every((m) => m.align_tried === m.grp)) continue  // 같은 묶음을 AI가 이미 읽고도 못 정했으면 다시 부르지 않는다(묶음의 본문이 바뀌면 grp가 달라져 다시)
     out.groups++
+    if (!(await limits.allow(members[0].id, 'occupation-align', members[0].grp))) { out.skipped++; continue }
     let got
     try { got = await read({ title: members[0].title, text: members[0].body }); out.asked++; out.api += got.calls ?? 0 }
-    catch (e) { console.log(`직업분류 맞춤: ${members.map((m) => '#' + m.id).join('·')} AI 못 부름(${String(e.message).slice(0, 60)}) — 다음 실행에 다시`); out.skipped++; continue }
+    catch (e) { await limits.fail(members[0].id, 'occupation-align', members[0].grp, e); console.log(`직업분류 맞춤: ${members.map((m) => '#' + m.id).join('·')} AI 못 부름(${String(e.message).slice(0, 60)}) — 다음 실행에 다시`); out.skipped++; continue }
     if (!got.code || !got.evidence) {
       console.log(`직업분류 맞춤: ${members.map((m) => '#' + m.id).join('·')} 분류 불가(${got.reason}) — 그대로 둠`); out.skipped++
       for (const m of members) await client.query('select public.job_judgment_write($1, $2::jsonb)', [m.id, JSON.stringify({ merge: { occupation_align: { grp: m.grp, at: new Date().toISOString(), result: got.reason } } })])
@@ -184,5 +188,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { autoScope } = await import('../ops/auto-cutoff.mjs')
   const client = new pg.Client({ connectionString: SUPABASE_DB_URL })
   await client.connect()
-  try { await fillOccupations(client, autoScope()); await fillPhotoClasses(client, autoScope()); await alignSiblingCodes(client, autoScope()) } finally { await client.end() }
+  const limits = openLimits(client)   // 1회 건수·실패 횟수 상한(대표 2026-12-27)
+  try { await fillOccupations(client, autoScope(), undefined, limits); await fillPhotoClasses(client, autoScope(), undefined, limits); await alignSiblingCodes(client, autoScope(), undefined, limits); limits.report('직업분류·사진 분류') } finally { await client.end() }
 }

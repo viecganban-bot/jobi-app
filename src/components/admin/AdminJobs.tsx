@@ -6,7 +6,7 @@ import { withPrivateFields, type JobsQueryClient } from '../../lib/jobRows'
 import { fetchKoreaJobs } from '../../lib/koreaJobsApi'
 import { fetchPremiumJobIds, PREMIUM_TIERS, type PremiumTier } from '../../lib/usePremiumJobIds'
 import type { KoreaJob } from '../../types/koreaJob'
-import { closedReason, jobSection, NO_DUPLICATES, type AdminDuplicates } from '../../lib/adminJobSection'
+import { closedReason, jobSection, NO_DUPLICATES } from '../../lib/adminJobSection'
 import { hiddenReasons, type PublishRecord } from '../../lib/adminHiddenReasons'
 import { listAdminJobs, setJobHidden, setJobPremiumTier, type AdminJob, type JobOrigin } from '../../lib/adminOperations'
 
@@ -100,7 +100,8 @@ export function AdminJobs({view='all', revision=0, register}:{view?:'all'|'publi
   const [guestOnly, setGuestOnly] = useState(false)
   const [peekId, setPeekId] = useState<number | null>(null)
   const [error, setError] = useState('')
-  const [duplicates, setDuplicates] = useState<AdminDuplicates>(NO_DUPLICATES)
+  const [duplicates, setDuplicates] = useState<ReadonlySet<number>>(NO_DUPLICATES)
+  const [suspects, setSuspects] = useState<ReadonlySet<number> | null>(null)
 
   const reload = () => listAdminJobs().then(setJobs).catch((e: Error) => setError(e.message))
   const reloadPremium = () => fetchPremiumJobIds().then(ids => setPremium(new Map(PREMIUM_TIERS.flatMap(t => ids[t].map(id => [id, t] as const))))).catch((e: Error) => setError(e.message))
@@ -118,18 +119,18 @@ export function AdminJobs({view='all', revision=0, register}:{view?:'all'|'publi
   const counts = useMemo(() => {
     const day = today()
     const n = { todo: 0, live: 0, closed: 0 }
-    for (const job of jobs) n[jobSection(job, day, duplicates)]++
+    for (const job of jobs) n[jobSection(job, day, duplicates, suspects)]++
     return n
-  }, [jobs, duplicates])
+  }, [jobs, duplicates, suspects])
   const filtered = useMemo(() => {
     if (section === 'register' || section === 'unposted') return []
     const day = today()
     const q = search.trim().toLowerCase()
-    return jobs.filter(job => jobSection(job, day, duplicates) === section
+    return jobs.filter(job => jobSection(job, day, duplicates, suspects) === section
       && (!q || `${job.title} ${job.company}`.toLowerCase().includes(q))
       && (origin === 'all' || job.origin === origin)
       && (!guestOnly || isGuestPost(job)))
-  }, [jobs, section, search, origin, guestOnly, duplicates])
+  }, [jobs, section, search, origin, guestOnly, duplicates, suspects])
 
   async function toggle(job: AdminJob) {
     try { await setJobHidden(job.id, !job.admin_hidden); await reload() }
@@ -157,7 +158,7 @@ export function AdminJobs({view='all', revision=0, register}:{view?:'all'|'publi
         style={{ border: `1px solid ${section === key ? '#e74c3c' : '#d8dee8'}`, background: section === key ? '#e74c3c' : '#fff', color: section === key ? '#fff' : '#4a5568', fontWeight: section === key ? 700 : 400, borderRadius: 999, padding: '8px 14px', font: 'inherit', fontSize: 13, cursor: 'pointer' }}>{label}</button>)}
     </div>
     {section === 'register' ? register : section === 'unposted' ? <AdminUnposted /> : <>
-      {section === 'todo' && <AdminLinePicks onDuplicates={setDuplicates} />}
+      {section === 'todo' && <AdminLinePicks onDuplicates={(decided, suspected) => { setDuplicates(decided); setSuspects(suspected) }} />}
       <section className="admin-panel">
         <div className="admin-toolbar">
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Tìm tiêu đề hoặc công ty" />
@@ -183,7 +184,7 @@ export function AdminJobs({view='all', revision=0, register}:{view?:'all'|'publi
           </td>
           <td>{verified.has(job.id)?'Đã xác nhận':'Chờ xác nhận'}</td>
           <td>{job.employer_phone || '—'}</td>
-          <td>{job.admin_hidden ? 'Đã ẩn' : job.active ? 'Hoạt động' : CLOSED_LABEL[closedReason(job, today(), duplicates) ?? 'none']}</td>
+          <td>{job.admin_hidden ? 'Đã ẩn' : job.active ? 'Hoạt động' : CLOSED_LABEL[closedReason(job, today(), duplicates, suspects) ?? 'none']}</td>
           <td><button className="admin-action" onClick={() => toggle(job)}>{job.admin_hidden ? 'Hiện lại' : 'Ẩn tin'}</button>
             {(section === 'live' || premium.has(`sb-${job.id}`)) && <><br /><label className="admin-checkbox">Tin trả phí (유료)
               <select aria-label={`Hạng tin trả phí #${job.id}`} value={premium.get(`sb-${job.id}`) ?? ''} onChange={e => choosePremium(job, (e.target.value || null) as PremiumTier | null)}>
@@ -192,7 +193,7 @@ export function AdminJobs({view='all', revision=0, register}:{view?:'all'|'publi
                 <option value="B">B — ảnh lớn (이미지형)</option>
                 <option value="C">C — cơ bản (기본형)</option>
               </select></label></>}</td>
-        </tr>{peekId === job.id && <tr><td colSpan={6}><JobPeekPanel id={job.id} duplicate={duplicates.decided.has(job.id) ? 'duplicate' : duplicates.suspects?.has(job.id) ? 'suspect' : null} /></td></tr>}</Fragment>)}</tbody></table></div>
+        </tr>{peekId === job.id && <tr><td colSpan={6}><JobPeekPanel id={job.id} duplicate={duplicates.has(job.id) ? 'duplicate' : suspects?.has(job.id) ? 'suspect' : null} /></td></tr>}</Fragment>)}</tbody></table></div>
       </section>
       {section === 'live' && view === 'all' && korea}
     </>}

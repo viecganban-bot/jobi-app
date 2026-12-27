@@ -29,6 +29,12 @@ function runtimeDependencies() {
       if (error) throw new Error('read_failed')
       return (data || [])[0] || null
     },
+    async forJob(jobId) {
+      const { data, error } = await service.from('research_artifacts').select('meta')
+        .eq('kind', SOURCE_KIND).contains('meta', { history: [{ job_id: jobId }] }).limit(20)
+      if (error) throw new Error('read_failed')
+      return data || []
+    },
   }
 }
 
@@ -43,6 +49,15 @@ export function summarize(row) {
   }
 }
 
+/** 이 공고의 마지막 공개 실패 기록(받는 곳이 남긴 코드만 — 원문·주소 없음). 없으면 null. */
+export function publishRecord(rows, jobId) {
+  const events = (rows || []).flatMap(row => Array.isArray(row?.meta?.history) ? row.meta.history : [])
+    .filter(e => Number(e?.job_id) === jobId && e.publish_reason)
+    .sort((a, b) => String(a.saved_at || '').localeCompare(String(b.saved_at || '')))
+  const last = events[events.length - 1]
+  return last ? { reason: String(last.publish_reason), diag: last.publish_diag || {} } : null
+}
+
 export function createAdminCrawlSourceHandler(injected) {
   return async function adminCrawlSourceHandler(req, res) {
     res.setHeader('Cache-Control', 'no-store')
@@ -52,11 +67,14 @@ export function createAdminCrawlSourceHandler(injected) {
     const query = req.query || {}
     const name = typeof query.name === 'string' ? query.name : ''
     if (name && !NAME.test(name)) return res.status(400).json({ error: 'Invalid name' })
+    const jobId = query.job === undefined ? null : Number(query.job)
+    if (jobId !== null && !(Number.isSafeInteger(jobId) && jobId > 0)) return res.status(400).json({ error: 'Invalid job' })
     const limit = Math.min(Math.max(Number.parseInt(String(query.limit || '200'), 10) || 200, 1), 1000)
     try {
       const deps = injected || runtimeDependencies()
       const caller = await deps.verifyCaller(token)
       if (!isAdmin(caller)) return res.status(403).json({ error: 'Admin access required' })
+      if (jobId !== null) return res.status(200).json({ ok: true, publish: publishRecord(await deps.forJob(jobId), jobId) })
       if (name) {
         const row = await deps.one(name)
         if (!row) return res.status(404).json({ error: 'Not found' })

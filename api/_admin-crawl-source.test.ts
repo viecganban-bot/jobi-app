@@ -19,6 +19,7 @@ let asked = ''
 const deps = (role: string) => ({
   async verifyCaller() { return { app_metadata: { role } } },
   async list() { return [row] },
+  async forJob() { return [row, { meta: { history: [{ job_id: 77, saved_at: '2026-12-03', publish_reason: 'inspect_failed', publish_diag: { blocking: [{ key: 'pin' }] } }, { job_id: 78, saved_at: '2026-12-09', publish_reason: 'closed' }] } }] },
   async one(n: string) { asked = n; return n === name ? row : null },
 })
 const req = (query: Record<string, string> = {}, auth = 'Bearer t', method = 'GET') => ({ method, headers: { authorization: auth }, query })
@@ -42,12 +43,18 @@ assert(s.sourceId === '9' && s.textLength === 15 && s.lastOutcome === 'skipped' 
 for (const [r, code, label] of [
   [req({}, ''), 401, 'no token'],
   [req({ name: '../x' }), 400, 'bad name'],
+  [req({ job: '1;x' }), 400, 'bad job'],
   [req({}, 'Bearer t', 'POST'), 405, 'no writes'],
   [req({ name: 'b'.repeat(64) }), 404, 'missing'],
 ] as const) {
   const res = makeRes()
   await createAdminCrawlSourceHandler(deps('admin'))(r, res)
   assert(res.code === code, label)
+}
+for (const [id, want] of [['77', '{"reason":"inspect_failed","diag":{"blocking":[{"key":"pin"}]}}'], ['79', 'null']] as const) { // 공고 하나의 공개 실패 기록: 코드만, 다른 공고 것은 섞지 않음
+  const res = makeRes()
+  await createAdminCrawlSourceHandler(deps('admin'))(req({ job: id }), res)
+  assert(res.code === 200 && JSON.stringify(res.body.publish) === want, `publish record ${id}`)
 }
 { // 관리자가 아니면 거부
   const res = makeRes()

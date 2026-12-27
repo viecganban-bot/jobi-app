@@ -39,7 +39,7 @@ jobs:
                       and public.admin_location_key(c.address_snapshot)=public.admin_location_key(x.raw_address))
                   ))
               and not exists(select 1 from public.job_work_locations w
-                where w.job_id=j.id and w.location_verified=true
+                where w.job_id=j.id and (w.location_verified=true or w.point_kind='gate')
                   and w.lat between 8 and 24 and w.lng between 102 and 110);
           ")
           note="관리자 페이지 위치 확정 대기 ${n}건"

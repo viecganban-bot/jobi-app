@@ -1,0 +1,49 @@
+/* V3 확정 시안(docs/design/app-v3.html) 맞춤 — 공개 화면. 수치는 시안 .ph CSS 원본을 따른다. */
+
+/* ① 홈 지도 미리보기: 확대·축소·지도/위성 전환 컨트롤 없음(조작은 지도 탭에서), 위치 버튼은 알약 'Gần tôi'(시안 .fab 알약) */
+.app-minimap .maplibregl-ctrl-top-left,
+.app-minimap .vietmapgl-ctrl-top-left,
+.app-minimap .hme-map__modes { display: none !important; }
+.app-minimap__btn { width: auto; height: 34px; padding: 0 12px; border-radius: 17px; gap: 6px; display: flex; align-items: center; font-size: 12px; font-weight: 700; color: #e53935; }
+
+/* ② 검색 진입 '인기 검색어': 시안 .kw 칩 — 회색 채움, 테두리 없음, 13px, 7px 14px */
+.app-kw { gap: 8px; padding-top: 2px; padding-bottom: 4px; }
+.app-kw .app-chip { background: #f3f4f6; border: 0; padding: 7px 14px; color: #111827; }
+
+/* ③ 공고 상세(시안 d5): 위쪽 탭 없음(연속 스크롤) · 근무지는 한 상자 안에 주소→확인 글→컨트롤 없는 소형 지도→'Chỉ đường · Google Maps' 줄 */
+.app-addr { flex-direction: column; align-items: flex-start; gap: 4px; margin: 0 0 8px; font-size: 14.5px; font-weight: 700; }
+.app-addr span { flex: none; line-height: 1.35; }
+.app-addr button { padding: 0; font-size: 12.5px; }
+.app-map-note--ok { color: #1b7f4b; font-size: 11.5px; margin: 8px 0; }
+.app-map-box .jd2-vmap__modes,
+.app-map-box .maplibregl-ctrl-top-left,
+.app-map-box .vietmapgl-ctrl-top-left { display: none !important; }
+.app-map-dir { border: 0; border-radius: 0; padding: 12px 0 8px; align-items: center; }
+.app-map-dir > span:first-child { display: flex; align-items: center; gap: 6px; }
+.app-map-dir__go { color: #e53935; }
+
+/* ⑤ 커뮤니티(시안 d8): ✕+제목+검색 아이콘 · 원형 아이콘 분류 줄 · 인기글 상자 · 테두리 없는 평평한 피드 · 오른쪽 아래 '글쓰기' 알약 */
+.app-com__bar { padding-right: 12px; }
+.app-com__cats2 { display: flex; gap: 14px; padding: 6px 16px 10px; overflow-x: auto; scrollbar-width: none; }
+.app-com__cats2::-webkit-scrollbar { display: none; }
+.app-com__cats2 button { flex: none; width: 58px; border: 0; background: none; padding: 0; font: inherit; font-size: 11px; font-weight: 500; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #111827; cursor: pointer; text-align: center; }
+.app-com__cats2 b { width: 50px; height: 50px; border-radius: 50%; background: #fff1f0; color: #e53935; display: grid; place-items: center; }
+.app-com__cats2 button.app-on b { background: #e53935; color: #fff; }
+.app-com__hothead { display: flex; justify-content: space-between; align-items: baseline; }
+.app-com__hot h2 { font-size: 12.5px; font-weight: 700; color: #d32f2f; }
+.app-com__hot .app-link-btn { color: #6b7280; font-size: 12px; display: inline-flex; align-items: center; gap: 2px; padding: 0; }
+.app-com__hot a { align-items: baseline; gap: 10px; padding: 8px 0; border-top: 1px solid #f6e0de; }
+.app-com__hot a b { color: #e53935; font-weight: 700; width: 12px; flex: none; }
+.app-com__hot a strong { flex: 1; font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+.app-com__list { gap: 0; padding: 0 0 96px; }
+.app-com__post { border: 0; border-bottom: 1px solid #f0f1f4; border-radius: 0; padding: 14px 16px; gap: 0; }
+.app-com__post strong { font-size: 15.5px; margin: 6px 0 3px; }
+.app-com__snippet { font-size: 13px; color: #4b5563; }
+.app-com__meta { margin-top: 8px; gap: 14px; color: #9ca3af; }
+.app-com__badge, .app-com__badge--tip, .app-com__badge--question { background: #f3f4f6; color: #4b5563; font-size: 11.5px; font-weight: 400; padding: 2px 10px; }
+.app-com__fab { position: fixed; right: 16px; bottom: calc(var(--app-tabbar-h) + env(safe-area-inset-bottom, 0px) + 16px); z-index: 6; display: flex; align-items: center; gap: 6px; border: 0; border-radius: 26px; padding: 13px 18px; background: #e53935; color: #fff; font: inherit; font-weight: 700; font-size: 14px; box-shadow: 0 4px 14px rgba(229, 57, 53, .45); cursor: pointer; }
+
+/* 지도 화면의 내 위치(대표 시안 C, 2026-11-29): 파란 원 안의 흰 화살표. 앱 지도 화면에만 적용(웹·map.css 복사본은 그대로).
+   내 위치(파랑)만 바꾸고, 위치를 못 얻어 지역 중심을 쓰는 회색 기준점은 기존 점을 유지한다. 방향 센서 값(--app-heading, map/heading.ts)만큼 화살표가 돈다(부채꼴은 없다). */
+.app-mapscreen .hme-map__origin[style*="37, 99, 235"] { width: 34px; height: 34px; border-width: 3px; box-shadow: 0 3px 10px rgba(0, 0, 0, .35); }
+.app-mapscreen .hme-map__origin[style*="37, 99, 235"]::after { content: ""; position: absolute; inset: 0; background: #fff; clip-path: polygon(50% 20%, 74% 74%, 50% 62%, 26% 74%); transform: rotate(var(--app-heading, 0deg)); transition: transform .12s linear; }

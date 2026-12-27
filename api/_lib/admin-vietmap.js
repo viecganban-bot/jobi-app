@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { bearerToken, isAdmin, tokenUser } from './keyring.js'
 
 // 관리자 전용 VietMap Search v4 / Place v4 프록시.
 // - 키(VIETMAP_SERVICE_KEY)는 Vercel 환경변수에만 있고, 응답·로그·에러 어디에도 내보내지 않는다.
@@ -12,10 +13,6 @@ const PLACE_URL = 'https://maps.vietmap.vn/api/place/v4'
 export const DAILY_LIMIT = 250
 const UPSTREAM_TIMEOUT_MS = 15_000
 
-function bearerToken(req) {
-  const value = req.headers?.authorization || req.headers?.Authorization || ''
-  return value.startsWith('Bearer ') ? value.slice(7).trim() : ''
-}
 
 export function vietnamDay(now = new Date()) {
   return new Date(now.getTime() + 7 * 3600e3).toISOString().slice(0, 10)
@@ -28,9 +25,7 @@ function runtimeDependencies() {
   return {
     vietmapConfigured: () => Boolean(process.env.VIETMAP_SERVICE_KEY),
     async verifyCaller(token) {
-      const { data, error } = await admin.auth.getUser(token)
-      if (error || !data.user) throw new Error('Invalid access token')
-      return data.user
+      return tokenUser(admin, token)
     },
     async takeUsage(day, limit) {
       const { data, error } = await admin.rpc('vietmap_usage_take', { p_day: day, p_limit: limit })
@@ -95,7 +90,7 @@ export function createAdminVietmapHandler(injected) {
 
     try {
       const caller = await deps.verifyCaller(token)
-      if (caller?.app_metadata?.role !== 'admin') return res.status(403).json({ error: 'Admin access required' })
+      if (!isAdmin(caller)) return res.status(403).json({ error: 'Admin access required' })
       const day = vietnamDay()
       if (request.action === 'usage') {
         const { used } = await deps.readUsage(day)

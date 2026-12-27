@@ -36,7 +36,8 @@ assert(!inspectJob({ id: 11, source_text: '(tg: 17h - 22h)' }).items.some(i => i
   const pass = { ok: false, items: [{ key: 'pin', label: '', ok: true }, { key: 'public', label: '', ok: false }] }
   const fail = { ok: false, items: [{ key: 'pin', label: '', ok: false }, { key: 'public', label: '', ok: true }] }
   const d = (r: typeof pass, j: Parameters<typeof publishDecision>[1]) => publishDecision(r, j, '2026-11-01')
-  assert(d(fail, { active: true }).active === false && d(fail, { active: true }).publishable === false, '검사 실패 → 공개 중이어도 내림')
+  assert(d(fail, { active: true }).active === true && d(fail, { active: true }).publishable === false, '검사 실패여도 공개 중인 공고는 내리지 않고 검사표 기록만 실패(#728 방향 4)')
+  assert(d(fail, { active: false, hold: true }).active === false && d(fail, { active: false, hold: true }).publishable === false, '검사 실패 + 비공개 보류는 계속 비공개')
   assert(d(pass, { active: true }).active === true, '통과 + 공개 중 → 유지')
   assert(d(pass, { active: false, hold: true, admin_hidden: false }).active === true, '통과 + 검사 대기로 막힘 → 되살림')
   assert(d(pass, { active: false, hold: false }).active === false, '통과여도 다른 이유로 비공개였던 공고는 되살리지 않음')
@@ -71,12 +72,15 @@ assert(!inspectJob({ id: 11, source_text: '(tg: 17h - 22h)' }).items.some(i => i
   console.log('jobInspect.test.ts: 항목 키 등록·R13 검사 통과')
 }
 
-// 2026-11-01 R11: hours_review는 검사표 실패로 남지만 공개는 막지 않는다(운영 점검 bomunttl_production_check 기대값).
+// 대표 2026-12-17 ⑤ 설계 4(2026-11-01 R11 '공개는 막지 않음'을 바꿈): 근무시간 오표기(hours_review)는 공개 전 공고의 공개를 막는다.
+// 이미 공개 중인 공고는 재검사 실패만으로 내리지 않는다(Lee 2026-11-27 — 운영 점검 bomunttl_production_check의 공개 유지 그대로).
 {
   const r = { ok: false, items: [{ key: 'pin', label: '', ok: true }, { key: 'hours_review', label: '', ok: false }, { key: 'public', label: '', ok: false }] }
   const d = publishDecision(r, { active: false, hold: true }, '2026-11-01')
-  assert(d.publishable && d.active, 'hours_review만 실패면 공개(관리자 확인 대상으로 남음)')
-  console.log('jobInspect.test.ts: R11 확인 대상은 공개 유지 통과')
+  assert(!d.publishable && !d.active, 'hours_review 실패면 공개 전 공고는 비공개 유지')
+  const kept = publishDecision(r, { active: true, hold: false }, '2026-11-01')
+  assert(kept.active, '이미 공개 중인 공고(Bomunttl)는 내리지 않는다')
+  console.log('jobInspect.test.ts: 근무시간 오표기 공개 차단·공개 중 유지 통과')
 }
 
 // 2026-11-01 #5231: 회사명 "Vị trí"(항목 이름표)·원문 시급 있는데 급여 칸 비어 있음 → 검사가 잡아야 한다
@@ -213,5 +217,146 @@ assert(!inspectJob({ id: 11, source_text: '(tg: 17h - 22h)' }).items.some(i => i
   assert(!x.d.publishable, 'no map pin still blocks publication')
   x = pass({ source_text: 'Cửa hàng ABC tuyển nhân viên bán hàng\nTăng ca có thưởng lớn\n' + ingestSourceText(f) })
   assert(x.r.items.some((i) => i.key === 'source_lost' && !i.ok), 'a real pasted original with a missing line is still caught')
+  // 포스터 판독기가 못 읽은 자리 표시 '[?]'만 있는 줄은 원문 내용이 아니다(2026-12-24 #8346 TSMT가 이 줄 때문에 비공개로 남음)
+  x = pass({ source_text: 'Cửa hàng ABC tuyển nhân viên bán hàng\n[?]\n' + ingestSourceText(f) })
+  assert(!/\[\?\]/.test(x.r.items.find((i) => i.key === 'source_lost')?.detail ?? ''), 'an unreadable-part mark is not a lost line')
   console.log('jobInspect.test.ts: 고용주 등록 → 검사 → 공개 판정(#797) 통과')
+}
+
+// 1-B(F2): 공개 판정의 기본 '오늘'은 베트남 날짜다. UTC 날짜로 보면 베트남 새벽(UTC 17시 이후)에 마감 당일이 하루 일찍 닫힌다.
+{
+  const RealDate = Date
+  const fixed = RealDate.parse('2026-11-22T18:30:00Z') // 베트남 2026-11-23 01:30
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ;(globalThis as any).Date = class extends RealDate {
+    constructor(...a: unknown[]) { if (a.length === 0) super(fixed); else super(...(a as [string])) }
+    static now() { return fixed }
+  }
+  try {
+    const r = { items: [] } as unknown as Parameters<typeof publishDecision>[0]
+    const held = { active: false, hold: true, admin_hidden: false }
+    assert(!publishDecision(r, { ...held, application_deadline: '2026-11-22' }).active, 'VN 11-23: a deadline of 11-22 is over')
+    assert(publishDecision(r, { ...held, application_deadline: '2026-11-23' }).active, 'VN 11-23: the deadline day itself is still open')
+    assert(publishDecision(r, { ...held, application_deadline: null }).active, 'no deadline stays open')
+  } finally { (globalThis as { Date: DateConstructor }).Date = RealDate }
+  console.log('jobInspect.test.ts: 공개 판정 기본 날짜 = 베트남 날짜(1-B F2) 통과')
+}
+
+// 2026-11-26 #6455·#6510(vieclam24h): 원문 근무지 줄 "<성·시>:주소"는 수집기가 이름표를 떼고 근무지 주소로 저장한다 → 빠짐이 아니다.
+// 이름표를 뗀 값이 근무지 주소와 다르면(정말 화면에 없는 줄) 그대로 잡는다.
+{
+  const base = { id: 21, title: 'Nhân viên kho', company: 'Công ty A', description: 'Mô tả công việc\nSắp xếp hàng hóa trong kho', pin: 'area', category: 'x', occupation_code: '1', active: false }
+  const src = 'Mô tả công việc\nSắp xếp hàng hóa trong kho\nHà Nội:Số 9 Phan Chu Trinh, Quận Hoàn Kiếm, Hà Nội'
+  const ok = inspectJob({ ...base, source_text: src, addresses: ['Số 9 Phan Chu Trinh, Quận Hoàn Kiếm, Hà Nội'] }).items.find((i) => i.key === 'source_lost')!
+  assert(ok.ok, '근무지 이름표 줄은 근무지 주소로 보임: ' + ok.detail)
+  const bad = inspectJob({ ...base, source_text: src, addresses: ['Số 12 Lê Lợi, Hà Nội'] }).items.find((i) => i.key === 'source_lost')!
+  assert(!bad.ok && /Phan Chu Trinh/.test(bad.detail!), '다른 주소면 빠짐으로 잡음')
+  console.log('jobInspect.test.ts: 근무지 이름표 줄(<성·시>:주소) 검사 통과')
+}
+
+// 2026-11-30 Lee 결정(F4/#973-1): khac 업종도 직업 코드가 있으면 검사표 실패가 아니라 정보 표시. 코드가 없으면 그대로 실패.
+{
+  const base = { id: 40, description: 'Công việc\nLái xe giao hàng', pin: 'area', active: true }
+  const occ = (o: object) => inspectJob({ ...base, ...o }).items.find((i) => i.key === 'occupation')!
+  const khacCoded = occ({ category: 'khac', occupation_code: '8322' })
+  assert(khacCoded.ok && /khac/.test(khacCoded.detail ?? ''), 'khac + 코드 있음은 실패가 아니라 정보 표시: ' + JSON.stringify(khacCoded))
+  assert(occ({ category: 'other', occupation_code: '8322' }).ok, 'other + 코드 있음도 실패 아님')
+  const khacNoCode = occ({ category: 'khac', occupation_code: null })
+  assert(!khacNoCode.ok && khacNoCode.detail === '직업 코드 없음', '코드가 없으면 그대로 실패')
+  const normal = occ({ category: 'lai_xe_giao_hang', occupation_code: '8322' })
+  assert(normal.ok && normal.detail === undefined, '일반 업종은 그대로 통과')
+  assert(!occ({ category: 'lai_xe_giao_hang', occupation_code: '' }).ok, '일반 업종 + 코드 없음은 실패')
+  console.log('jobInspect.test.ts: khac 업종 정보 표시(F4) 통과')
+}
+
+// 2026-12-09 #7520: 급여 칸이 채워져 있어도 원문과 맞는지 본다(예전엔 빈 칸만 봐서 "380 nghìn - 18 triệu/tháng"의 뒤쪽만 월급으로 잘린 값이 통과했다).
+{
+  const src = 'Ca ngày: 380.000đ / 11 giờ\nCa đêm: 410.000đ / 11 giờ\nThu nhập\n380 nghìn - 18 triệu/tháng\nLiên hệ: 0971869534'
+  const salaryItem = (salary: string, source = src) => inspectJob({ id: 7520, description: source, source_text: source, salary, pin: 'exact', category: 'x', occupation_code: '1', active: true }).items.find((i) => i.key === 'salary')!
+  assert(!salaryItem('18 triệu/tháng').ok, '#7520 잘린 월급은 불일치로 잡음')
+  assert(salaryItem('18 triệu/tháng').detail!.length > 0, '#7520 불일치 이유가 남음')
+  assert(salaryItem('Ca ngày: 380.000đ / 11 giờ · Ca đêm: 410.000đ / 11 giờ').ok, '#7520 교대별 급여는 통과')
+  assert(salaryItem('8 - 18 triệu/tháng', 'Thu nhập: 8 - 18 triệu/tháng').ok, '단위 한 번만 쓴 범위는 그대로 통과')
+  assert(salaryItem('Theo vị trí — xem chi tiết').ok, '직무별 표시는 대상 아님')
+  assert(inspectJob({ id: 1, description: 'x', source_text: 'Lương 10 triệu', salary: '', pin: 'exact', category: 'x', occupation_code: '1', active: true }).items.find((i) => i.key === 'salary')!.ok === false, '빈 칸 검사는 그대로')
+}
+
+// 2026-12-14 대표: 공개를 막은 항목 판정 한 곳(blocksPublish/blockingItems)과 실패 진단(inspectDiagnosis — 코드만, 원문 글자 없음).
+{
+  const { blocksPublish, blockingItems, inspectDiagnosis, REVIEW_ONLY, INFO_ONLY } = await import('./jobInspect.ts')
+  // ① 공개 판정이 예전 식과 같다: 모든 항목 키 × 통과/실패 × reviewOnly 유무 — 한 개·두 개 묶음 전부
+  const legacy = (r: { items: Array<{ key: string; ok: boolean; reviewOnly?: boolean }> }) =>
+    r.items.every((i) => i.key === 'public' || REVIEW_ONLY.includes(i.key) || INFO_ONLY.includes(i.key) || (i.key === 'required_fields' && i.reviewOnly === true) || i.ok)
+  const variants = [...INSPECT_KEYS, 'unknown_key'].flatMap((key) => [true, false].flatMap((ok) => [undefined, true, false].map((reviewOnly) => ({ key, label: '', ok, ...(reviewOnly === undefined ? {} : { reviewOnly }) }))))
+  let compared = 0
+  for (const a of variants) for (const b of [null, ...variants]) {
+    const r = { ok: false, items: b ? [a, b] : [a] }
+    assert(publishDecision(r, { active: false, hold: true }, '2026-11-01').publishable === legacy(r), `공개 판정이 예전과 같음: ${JSON.stringify(r.items)}`)
+    assert((blockingItems(r).length === 0) === legacy(r), `막은 항목 없음 = 공개 가능: ${JSON.stringify(r.items)}`)
+    compared++
+  }
+  assert(compared === variants.length * (variants.length + 1), '모든 묶음 비교')
+  // 실제 공고 사례(#4879)도 같은 판정
+  assert(publishDecision(a, { active: false, hold: true }).publishable === legacy(a) && !legacy(a), '#4879 판정 그대로(막힘)')
+  assert(JSON.stringify(blockingItems(a).map((i) => i.key).sort()) === JSON.stringify(['benefits', 'pin', 'salary']), '#4879 막은 항목 = 혜택·핀·급여(card·public은 참고): ' + JSON.stringify(blockingItems(a).map((i) => i.key)))
+  // ② card·hours_review·photo·still_missing·public·원문에 없는 필수 항목 경고는 막은 항목이 아니다
+  for (const key of ['card', 'photo', 'still_missing', 'public', 'hours_twice', 'duplicate', 'sections', 'new_kind', 'junk', 'promo_in_07']) assert(!blocksPublish({ key, label: '', ok: false }), `${key}는 참고·공개 뒤 보완 항목`)
+  // 대표 2026-12-17 ⑤ 설계 4: 차단 유지 + 근무시간 오표기·섞임 추가 차단
+  for (const key of ['salary', 'roles', 'source_lost', 'company', 'pin', 'occupation', 'ocr', 'screen', 'hours_review']) assert(blocksPublish({ key, label: '', ok: false }), `${key}는 공개를 막는다`)
+  assert(!blocksPublish({ key: 'required_fields', label: '', ok: false, reviewOnly: true }) && blocksPublish({ key: 'required_fields', label: '', ok: false }), '필수 항목은 원문에 없을 때(reviewOnly)만 참고')
+  // ③ #7780 모양(47건 원문 12): 빈 이름표 줄(junk)·필수 항목 누락·공개 상태는 참고 — 대표 2026-12-17 ⑤ 설계 4로 junk는 공개 뒤 보완(막지 않음). 진단에 원문 줄·번호가 없다
+  const phone = '0912345678'
+  const src = ['CỬA HÀNG TEST tuyển nhân viên bán hàng', 'Mô tả công việc:', '- Bán hàng, sắp xếp quầy', 'Lương: 7 triệu/tháng', `Liên hệ: ${phone}`, 'Làm ca sáng (xoay ca):'].join('\n')
+  const r7780 = inspectJob({ id: 7780, description: src, source_text: src, salary: '7 triệu/tháng', phones: [phone], addresses: ['Số 1 Đường A, Bắc Ninh'], pin: 'exact', category: 'ban_hang', occupation_code: '5223', active: false,
+    postingFields: { hours: null, employment_type: null, application_deadline: null, num_hires: null, reviewOnly: true } })
+  const dg = inspectDiagnosis(r7780)
+  assert(JSON.stringify(dg.blocking) === '[]' && dg.reference.some((d) => d.key === 'junk' && d.sub === 'empty_label' && d.n === 1), '#7780 빈 이름표 1줄은 참고(공개 뒤 보완): ' + JSON.stringify(dg))
+  assert(dg.reference.some((d) => d.key === 'required_fields' && d.sub === 'hours+employment_type+deadline+num_hires' && d.n === 4) && dg.reference.some((d) => d.key === 'public' && d.sub === 'inactive'), '#7780 참고 항목: ' + JSON.stringify(dg.reference))
+  assert(!/xoay|0912|CỬA|Bán/.test(JSON.stringify(dg)), '진단에 원문 글자·번호 없음')
+  // ④ 세부 종류: 가려진 번호·사이트 글자·여러 종류 섞임, 포스터 대조 결과 코드, 화면 대조 대기
+  // junk는 대표 2026-12-17 ⑤ 설계 4로 참고(공개 뒤 보완) 쪽에 실린다 — 세부 종류 코드는 그대로
+  const junk = (detail: string) => inspectDiagnosis({ ok: false, items: [{ key: 'junk', label: '', ok: false, detail }] }).reference[0]
+  assert(JSON.stringify(junk('033 715 ****')) === JSON.stringify({ key: 'junk', sub: 'masked_number', n: 1 }), '가려진 번호')
+  assert(JSON.stringify(junk('Hiện số / Lợi ích (xoay ca):')) === JSON.stringify({ key: 'junk', sub: 'site_text+empty_label', n: 2 }), '사이트 글자 + 빈 이름표')
+  assert(JSON.stringify(old.items.filter((i) => !i.ok).map((i) => { const dd = inspectDiagnosis({ ok: false, items: [i] }); return dd.blocking[0] ?? dd.reference[0] }).find((d) => d?.key === 'junk')) === JSON.stringify({ key: 'junk', sub: 'masked_number', n: 1 }), '실제 검사 결과에서 읽음(가려진 번호 줄)')
+  const one = (key: string, detail: string) => inspectDiagnosis({ ok: false, items: [{ key, label: '', ok: false, detail }] })
+  assert(one('ocr', '결과: mismatch').blocking[0].sub === 'mismatch' && one('ocr', '아직 안 읽음').blocking[0].sub === 'not_read', '포스터 대조 결과 코드')
+  assert(one('screen', SCREEN_WAIT).blocking[0].sub === 'wait' && one('screen', '[PC] 상세 화면에 전화번호가 보임: •••• ••• 678').blocking[0].sub === 'fail', '화면 대조 대기·실패(설명 글자는 안 씀)')
+  assert(one('card', '메인 카드가 급여를 못 읽음: x').reference[0].sub === 'card_salary_unread' && one('card', 'x').blocking.length === 0, 'card는 참고 항목')
+  assert(one('source_lost', 'a / b / c').blocking[0].n === 3 && one('source_lost', 'a / b / c').blocking[0].sub === undefined, '원문 줄 빠짐은 줄 수만')
+  console.log('jobInspect.test.ts: 공개를 막은 항목 판정 한 곳·실패 진단(코드만) 통과')
+}
+
+// 대표 2026-12-17 ⑤ 설계 4: 직무마다 다른 근무시간이 공통 근무시간 칸에 섞이면 공개를 막는다(같은 시간 반복은 막지 않음)
+{
+  const { blockingItems, inspectDiagnosis } = await import('./jobInspect.ts')
+  const description = 'Full-time — Ca FT: 07h00–15h00\nPart-time — Ca PT: 07h00–12h30'
+  const base = { id: 9101, source_text: description, description, pin: 'exact', category: 'x', occupation_code: '51312', company: 'AN café' }
+  const mixed = inspectJob({ ...base, postingFields: { hours: '07h00–15h00, 07h00–12h30', employment_type: 'x', application_deadline: 'x', num_hires: 1 } })
+  const m = mixed.items.find((i) => i.key === 'hours_review')
+  assert(!!m && !m.ok && blockingItems(mixed).some((i) => i.key === 'hours_review'), '직무별 시간이 공통 칸에 섞이면 공개 차단: ' + JSON.stringify(mixed.items.filter((i) => !i.ok)))
+  assert(inspectDiagnosis(mixed).blocking.some((x) => x.key === 'hours_review' && x.sub === 'mixed_roles'), '진단 코드 mixed_roles')
+  const empty = inspectJob({ ...base, postingFields: { hours: '', employment_type: 'x', application_deadline: 'x', num_hires: 1 } })
+  assert(!empty.items.some((i) => i.key === 'hours_review'), '직무별 시간이 다르고 공통 칸이 비어 있으면 정상')
+  const same = 'Full-time — 08h00–17h00\nPart-time — 08h00–17h00'
+  const one = inspectJob({ ...base, source_text: same, description: same, postingFields: { hours: '08h00–17h00', employment_type: 'x', application_deadline: 'x', num_hires: 1 } })
+  assert(!one.items.some((i) => i.key === 'hours_review'), '직무 시간이 같으면 공통 칸에 있어도 섞임 아님')
+  const twice = one.items.find((i) => i.key === 'hours_twice')
+  assert(!twice || !blockingItems(one).some((i) => i.key === 'hours_twice'), '같은 시간 반복은 공개를 막지 않는다')
+  console.log('jobInspect.test.ts: 직무별 근무시간 섞임 차단 통과')
+}
+// 2026-12-25 #8446(번호는 가짜): 상세 칸 줄의 번호는 연락 버튼에 없는 것도 지우고(대표 2026-12-08) 긴 권유 문구도 뺀다 — 화면이 규정대로 뺀 것을 '원문 줄 빠짐'으로 막지 않는다
+{
+  const promo = 'Các bạn sinh viên mới tốt nghiệp đang tìm kiếm cơ hội việc làm trong lĩnh vực sản xuất điện tử hãy mạnh dạn ứng tuyển nhé!'
+  const contact = 'Liên hệ: 0900000001(Phượng) hoặc 0900000002(Dung)'
+  const lost = (source: string) => {
+    const phones = ['0900000001']
+    const description = buildDescriptionFromSources([{ name: 'source_text', text: source }], { title: 'KỸ THUẬT LINE', company: 'X', phones }).description
+    return inspectJob({ id: 8446, title: 'KỸ THUẬT LINE', company: 'X', phones, description, source_text: source }).items.find((i) => i.key === 'source_lost')!
+  }
+  const ok = lost(`Mô tả công việc\n- Vận hành line sản xuất\n${contact}\n${promo}`)
+  assert(ok.ok, '번호를 지운 연락처 줄·긴 권유 문구는 빠짐이 아님: ' + ok.detail)
+  const gone = inspectJob({ id: 8446, description: 'Mô tả công việc\n- Vận hành line sản xuất', source_text: `- Vận hành line sản xuất\n${contact}` }).items.find((i) => i.key === 'source_lost')!
+  assert(!gone.ok, '이름까지 사라진 연락처 줄은 그대로 빠짐으로 잡는다')
+  console.log('jobInspect.test.ts: 규정대로 지운 번호·긴 권유 문구는 빠짐 아님 통과')
 }

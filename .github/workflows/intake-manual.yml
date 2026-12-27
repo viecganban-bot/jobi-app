@@ -1,0 +1,74 @@
+name: 대표 제공 글 → 받는 곳(api/intake) 1건 보내기 (수동)
+
+# 대표 2026-12-12 "새 입구를 만들지 말 것. 입구는 api/intake 하나 — 대표가 준 글을 수집기가 보내는 것과 같은 형식으로 넣어 3분 경로로 처리".
+# 대표가 직접 준 글(본문·원문 글 주소·사진 주소) 1건을 Facebook 수집기와 같은 변환·같은 보내기 모듈로 받는 곳에 보낸다(crawler/intake_manual.py).
+# 판정(회사 이름·주소·위치·직업분류·연락처·중복·공개)은 전부 받는 곳이 한다. 이 실행은 판정하지 않고, 받는 곳의 답(등록 번호·보류/거절 사유 종류·시각)만 낸다.
+# - 열쇠는 받기 전용 열쇠 하나(원문 1건 보내기만 됨 — DB 열쇠 아님, 기존 공고 지정 수정 불가). 보내는 단계에만 준다. master에서만 돈다(ops-keys 환경).
+# - 공개 저장소다: 입력(본문·전화번호·글 주소·사진 주소)은 실행 설정의 환경 값·명령 줄로 받지 않고 스크립트가 실행 이벤트 파일에서 직접 읽는다 → 실행 기록에 찍히지 않는다.
+#   스크립트는 처리 결과·공고 번호·사유 종류·시각만 출력한다(시험 crawler/test_intake_manual.py). 이 파일에 입력 값을 출력·전달하는 줄을 더하지 않는다.
+# - dry_run = 받는 곳의 저장 없는 시험 실행(판정 종류·걸린 시간만 답함, 공고·보류함·원본 이력을 만들지 않음).
+# - replay_source·replay_job_ids = 보관 원문 다시 판정(저장 없음): 수집원 이름·공고 번호만 보내고, 받는 곳이 원문 보관함의 원래 글을 지금 코드로 판정해
+#   수정 전(저장된 공고·실제 공개)·수정 뒤(등록 가능 판정)·실제 AI·지도 호출 수를 답한다(원문 글자 없음).
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: '본문(원문 글자 그대로) — 보관 원문 다시 판정(replay_job_ids)이면 비워 둔다'
+        required: false
+        default: ''
+      link:
+        description: '원문 글 주소(예: Facebook 글 주소) — 글 주소나 사진 주소 중 하나는 있어야 DB 출처 규칙(R3)을 통과한다'
+        required: false
+        default: ''
+      images:
+        description: '사진 주소(여러 개면 줄바꿈·공백으로) — 우리 저장소로 복사되는 것은 Facebook 사진 주소(fbcdn)뿐'
+        required: false
+        default: ''
+      source:
+        description: '출처 기록'
+        required: false
+        default: '대표 제공(원문 Facebook 등)'
+      posted_on:
+        description: '원문 게시일(YYYY-MM-DD, 원문에서 날짜를 확인한 경우만 — 비우면 들어온 차례로 최신 판단). 중복 판정에만 쓰고 화면에 내지 않는다'
+        required: false
+        default: ''
+      dry_run:
+        description: '저장 없는 시험 실행(받는 곳이 판정 종류·걸린 시간만 답함)'
+        type: boolean
+        required: false
+        default: false
+      replay_source:
+        description: '보관 원문 다시 판정(저장 없음, 대표 2026-12-17): 수집원 이름(예: facebook) — 원문 보관함의 그 수집원 원래 글 전부(최대 20, 공고 번호 없는 원문 포함, 같은 원문은 한 번)를 지금 판정 코드로 다시 판정. 넣으면 위 본문 칸은 쓰지 않는다'
+        required: false
+        default: ''
+      replay_job_ids:
+        description: '보관 원문 다시 판정: 공고 번호(쉼표 구분, 최대 20) — 그 공고가 나온 원문 글을 다시 판정(replay_source와 함께 써도 됨)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: intake-manual
+  cancel-in-progress: false
+
+jobs:
+  send:
+    if: github.ref == 'refs/heads/master'
+    environment: ops-keys
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'  # vietnam-provinces(crawler/requirements.txt 판)은 Python 3.12 이상
+      - name: 의존성 설치 (수집기와 같은 패키지 — 브라우저는 받지 않음)
+        run: python -m pip install -q -r crawler/requirements.txt
+      - name: 받는 곳으로 보내기
+        env:
+          INTAKE_RECEIVE_KEY: ${{ secrets.INTAKE_RECEIVE_KEY }}  # 받기 전용 열쇠(원문 1건 보내기만, DB 열쇠 아님). 값은 출력하지 않음
+        run: python crawler/intake_manual.py

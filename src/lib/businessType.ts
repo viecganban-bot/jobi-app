@@ -12,6 +12,17 @@ import { bare, detailSections } from './jobDetailSections.ts'
 import { buildDescriptionFromSources } from './jobDescriptionBuild.ts'
 import { mentionsIndustrialPark } from './industrialPark.ts'
 
+/**
+ * 판정 기록 방식(2026-12-10): 같은 입력(src_hash)으로 이미 판정한 공고는 다시 하지 않는다. 단 일시적인 외부 오류(Google·AI 검색 호출 실패, 429·529 등)로 끝난 것은
+ * 판정한 것이 아니므로 입력 지문을 찍지 않고 시도 횟수만 올려 다음 실행에 다시 하게 한다(최대 MAX_ATTEMPTS번 — 영구 반복 금지). 오류 없이 '못 정함'이면 지문을 찍어 끝낸다.
+ */
+export const BUSINESS_MAX_ATTEMPTS = 3
+export function businessAttempt(note: string, found: boolean, attemptsBefore: number): { settled: boolean; attempts: number } {
+  const attempts = attemptsBefore + 1
+  const transient = !found && /(?:google|web):error/.test(note)
+  return { settled: !transient || attempts >= BUSINESS_MAX_ATTEMPTS, attempts }
+}
+
 export const SERVICE_CODE = '5'
 export const SERVICE_NAME = 'Nhân viên dịch vụ và bán hàng'
 
@@ -104,6 +115,18 @@ export function businessFromGoogle(job: BusinessJob, place: { id: string; types:
   if (!evidence || !kind || !indirectBusinessAllowed(job)) return null
   return { code: SERVICE_CODE, kind, evidence, duty: dutyLine(job.source_text), method: 'google', place_id: place.id,
     google_types: [place.primaryType, ...place.types].filter((x): x is string => !!x).slice(0, 8) }
+}
+
+/** 같은 글의 다른 지점(원문·회사 이름이 같은 수집 공고)이 이미 정한 업종 판정을 이 공고에 그대로 쓴다(2026-12-16 Jollibee: 같은 글 지점이 지점별 Google 장소로 갈려
+ *  한 지점만 코드 없이 남음). 가게 업종은 회사가 정하므로 지점 위치와 상관없다. 원문·회사가 글자까지 같고 근거(업체 이름)가 이 공고 원문에도 있을 때만 — 다른 글·다른 회사 결과는 쓰지 않는다.
+ *  새 검색 없음, 형제의 판정 출처(method·url 등)를 그대로 남긴다. */
+export function businessFromSibling(job: BusinessJob, sibling: (BusinessJob & { found?: Partial<BusinessType> | null }) | null | undefined): BusinessType | null {
+  const f = sibling?.found
+  if (!f || f.code !== SERVICE_CODE || !f.kind || !f.evidence || !f.method) return null
+  if (nfc(String(sibling!.source_text ?? '')) !== nfc(String(job.source_text ?? '')) || nfc(String(sibling!.company ?? '')).trim() !== nfc(String(job.company ?? '')).trim()) return null
+  const evidence = companyInSource(job)
+  if (!evidence || evidence !== f.evidence || !indirectBusinessAllowed(job)) return null
+  return { ...(f as BusinessType), duty: dutyLine(job.source_text) }
 }
 
 /** 공고 주소의 "번지 + 도로" 부분(예: "216 Nguyễn Trãi"). 없으면 null — 검색 결과를 같은 매장으로 인정할 수 없다. */

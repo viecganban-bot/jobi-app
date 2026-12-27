@@ -9,11 +9,13 @@ Chợ Tốt(vieclamtot.com) 박닌 공고 읽기 시험 — DB 저장 없음(Lee
 """
 
 import json
+import os
 import random
 import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
@@ -21,6 +23,7 @@ LIST_URL = "https://www.vieclamtot.com/viec-lam-bac-ninh"
 GATEWAY = "https://gateway.chotot.com/v1/public/ad-listing"
 WARN = re.compile(r"tạm khóa|bị khóa|vượt quá giới hạn|quá nhiều lượt|captcha|robot", re.I)
 PHONE = re.compile(r"0\d{9,10}")
+CONTACT_QUERIES = ["công nhân Bắc Ninh", "công nhân Bắc Giang"]
 
 
 def get(url: str) -> tuple[int, str]:
@@ -111,6 +114,42 @@ def main() -> int:
     if not ads and not gw_ads:
         ok = False
 
+    # 연락처 확보 시험(Lee 2026-11-29): 박닌·박장 검색어로 본문 속 번호만 센다(상세 최대 5건 합산).
+    # 가려진 phone 칸·'전화 보기' 클릭은 쓰지 않는다. 번호는 끝 3자리만 출력한다. 기존 읽기 시험 뒤에 이어서 실행.
+    limit = 5
+    checked = with_body = 0
+    for query in CONTACT_QUERIES:
+        if checked >= limit:
+            break
+        pause()
+        st, body = get(f"{GATEWAY}?limit=30&o=0&cg=13000&q={urllib.parse.quote(query)}")
+        print("== 2b) 검색어", query, "상태", st)
+        if st == 403 or WARN.search(body[:3000]):
+            print("::error::gateway 차단 — 중단(우회하지 않음)")
+            return 2
+        try:
+            found = json.loads(body).get("ads") or []
+        except (json.JSONDecodeError, AttributeError):
+            found = []
+        local = [a for a in found if re.search(r"Bắc Ninh|Bắc Giang", f"{a.get('region_name','')} {a.get('area_name','')} {a.get('region_name_v3','')}")]
+        print("  검색 결과", len(found), "건 | 박닌·박장", len(local), "건")
+        for a in local:
+            if checked >= limit:
+                break
+            lid = a.get("list_id")
+            pause()
+            st, body = get(f"{GATEWAY}/{lid}")
+            try:
+                ad = json.loads(body).get("ad") or {}
+            except (json.JSONDecodeError, AttributeError):
+                print("  ", lid, "JSON 아님", st)
+                continue
+            checked += 1
+            nums = PHONE.findall(re.sub(r"(?<=\d)[ .\-](?=\d)", "", str(ad.get("body") or "")))
+            with_body += bool(nums)
+            print("  ", lid, "|", str(ad.get("company_name") or ad.get("account_name") or "")[:40], "| 날짜", ad.get("date"), "| 지역", ad.get("area_name"),
+                  "| 본문 번호", ", ".join(mask(n) for n in nums[:3]) or "없음", "| zalo표시", ad.get("is_zalo_show"), "| phone 칸", mask(ad.get("phone")))
+    print("== 연락처 시험 요약: 확인", checked, "건 | 본문 번호 있음", with_body, "건")
     sample = [a.get("list_id") for a in (ads or gw_ads)[:2] if a.get("list_id")]
     for lid in sample:
         pause()

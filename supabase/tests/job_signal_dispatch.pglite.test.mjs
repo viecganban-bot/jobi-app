@@ -53,4 +53,32 @@ assert.ok(call.headers.Authorization === 'Bearer test-token' && call.headers['Us
 // 안전망은 요청이 없어도 보냄
 assert.equal((await q(`select public.job_signal_send(true) n`))[0].n, 2, '하루 1번 안전망')
 assert.equal((await q(`select has_table_privilege('anon', 'public.job_signal_queue', 'select') p`))[0].p, false)
+
+// ── 20261210110000_job_signal_no_self_call.sql: 후처리(job-ocr-check 연결)가 쓴 직업코드·분류 변경은 자기 자신을 부르지 않는다.
+const mig2 = readFileSync(new URL('../migrations/20261210110000_job_signal_no_self_call.sql', import.meta.url), 'utf8')
+await db.exec(mig2); await db.exec(mig2) // 두 번 적용해도 같음
+const reset = () => db.exec(`update public.job_signal_queue set requested_at = null, last_source = null`)
+const src = async () => (await q(`select last_source from public.job_signal_queue where workflow = 'job-ocr-check.yml'`))[0].last_source
+await reset()
+await db.exec(`insert into public.local_jobs(id, title, active) values (2, 't2', false)`)
+assert.equal(await src(), 'job:insert', '새 공고 → 신호(출처 기록)')
+await reset()
+await db.exec(`set application_name = 'job-ocr-check'; update public.local_jobs set occupation_code = '9401', category = 'am_thuc_do_uong' where id = 2; reset application_name`)
+assert.equal(await since('job-ocr-check.yml'), null, '후처리가 쓴 직업코드·분류 변경은 신호 없음(자기 호출 제거)')
+await db.exec(`update public.local_jobs set occupation_code = '51200' where id = 2`)
+assert.equal(await src(), 'job:result_by_other', '관리자·수집기 등 다른 연결이 직업코드를 바꾸면 신호(필요한 후속 처리 유지)')
+await reset()
+await db.exec(`set application_name = 'job-ocr-check'; update public.local_jobs set source_text = '원문 바뀜' where id = 2; reset application_name`)
+assert.equal(await src(), 'job:input', '후처리 연결이라도 원문(입력) 변경은 신호')
+await reset()
+await db.exec(`update public.local_jobs set active = true where id = 2`)
+assert.equal(await src(), 'job:input', '공개 여부 변경은 신호')
+await reset()
+await db.exec(`insert into public.job_work_locations(job_id) values (2)`)
+assert.equal(await src(), 'location:job_work_locations', '위치 변경은 신호(출처 기록)')
+await reset()
+await db.exec(`update public.crawl_source_state set paused = false`)
+assert.equal((await q(`select last_source from public.job_signal_queue where workflow = 'crawl-guard.yml'`))[0].last_source, 'crawl_state')
+assert.equal((await q(`select count(*)::int n from pg_proc where proname = 'job_signal_request'`))[0].n, 1, '신호 요청 함수는 하나(예전 한 칸짜리 정의를 지움)')
+assert.equal((await q(`select has_function_privilege('anon', 'public.job_signal_request(text, text)', 'execute') p`))[0].p, false)
 console.log('job_signal_dispatch: 입력 변경만 신호·30초 모아 한 번·멈춤 감시·안전망·형식·공개 차단 검사 통과')

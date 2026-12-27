@@ -29,6 +29,7 @@ export function CompanyReviews({ company }: Props) {
     if (user?.email) return `user:${user?.email}`
     const em = loadProfile().email?.trim()
     if (em) return `email:${em}`
+    if (typeof sessionStorage === 'undefined') return '' // 서버에서 그릴 때는 손님 번호가 없다
     let gid = sessionStorage.getItem('vgb_guest_id')
     if (!gid) {
       gid = `guest:${crypto.randomUUID()}`

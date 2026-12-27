@@ -2,11 +2,12 @@
 set -euo pipefail
 : "${PG_TEST_URL:?PG_TEST_URL is required}"
 : "${PR_BASE_SHA:?PR_BASE_SHA is required}"
+# 이벤트 뒤 기준 브랜치가 앞으로 가도 남이 한 migration이 이 PR의 것으로 섞이지 않게 기준 커밋을 한 곳(effective-base.mjs)에서 보정(2026-11-26)
+PR_BASE_SHA=$(node scripts/ci/effective-base.mjs "$PR_BASE_SHA" "${GITHUB_BASE_REF:-master}" "${PR_HEAD_SHA:-}" 2>/dev/null || echo "$PR_BASE_SHA")
 psql "$PG_TEST_URL" -X -v ON_ERROR_STOP=1 -f scripts/ci/postgres-location-fixture.sql
 mapfile -t changed < <(git diff --name-only "$PR_BASE_SHA" HEAD -- 'supabase/migrations/*.sql')
 echo "Regression: always apply the current location-memory migration on fresh PostgreSQL" 
 psql "$PG_TEST_URL" -X -v ON_ERROR_STOP=1 -1 -f scripts/ci/reference-location-fixed.sql
-bomunttl_checked=0
 # 바뀐 migration마다 같은 방식(2026-11-09 공통화 — 예전에는 파일 이름별 예외를 하나씩 덧붙였음, 27곳):
 #   ① supabase/tests/<이름>.setup.sql 이 있으면 먼저 실행(빈 시험 DB에 없는 칸·함수 등 준비, psql \i 로 앞선 migration을 불러도 됨)
 #   ② migration 적용(한 트랜잭션)
@@ -27,16 +28,27 @@ for file in "${changed[@]}"; do
   setup="supabase/tests/$stem.setup.sql"; local_check="supabase/tests/$stem.local.sql"; prod_check="supabase/tests/${stem}_production_check.sql"
   echo "PostgreSQL migration: $file (시험 이름 $stem)"
   [[ -f "$setup" ]] && psql "$PG_TEST_URL" -X -v ON_ERROR_STOP=1 -f "$setup"
+  # 3순위 2차: 적용 전후 공고 공개 상태·위치 원본(핀 되는 줄/안 되는 줄)·위치 보류함을 찍어 차이를 요약에 남긴다(읽기만, 같은 폐기용 DB).
+  psql "$PG_TEST_URL" -X -v ON_ERROR_STOP=1 -f scripts/ci/public-location-snapshot.sql > /tmp/loc-before.txt
   psql "$PG_TEST_URL" -X -v ON_ERROR_STOP=1 -1 -f "$file"
   [[ -f "$local_check" ]] && psql "$PG_TEST_URL" -X -v ON_ERROR_STOP=1 -f "$local_check"
   if [[ -f "$prod_check" ]] && { [[ -f "$setup" ]] || [[ -f "$local_check" ]]; }; then
     psql "$PG_TEST_URL" -X -v ON_ERROR_STOP=1 -f "$prod_check"
   fi
+  # 실제 PostgreSQL 연결 2개 이상 동시 요청·권한 시험(2026-11-26, 이름 규칙 supabase/tests/<이름>.concurrent.mjs — 이 스크립트는 고치지 않고 파일만 추가).
+  # 같은 서버 안에 시험용 DB를 새로 만들어 migration 적용 전(경쟁 재현)·후(차단)를 겹친 연결로 시험하고 지운다. 운영 DB 접속 없음.
+  conc="supabase/tests/$stem.concurrent.mjs"
+  [[ -f "$conc" ]] && node "$conc"
+  # 적용 뒤 = migration과 그 시험 파일(local·production_check)까지 끝난 상태 — 함수 본문만 바꾸는 migration은 시험 파일이 실제 쓰기를 해야 차이가 보인다.
+  psql "$PG_TEST_URL" -X -v ON_ERROR_STOP=1 -f scripts/ci/public-location-snapshot.sql > /tmp/loc-after.txt
+  bash scripts/ci/public-location-diff.sh "$file" /tmp/loc-before.txt /tmp/loc-after.txt
+  # 같은 적용 결과를 기존 격리 화면 검사(location-canonical-browser-fixtures)에 넘긴다 — 공개 API 응답 → 지도 핀 → PC·모바일 화면.
+  if [[ -n "${ISOLATED_FIXTURE_DIR:-}" ]]; then
+    mkdir -p "$ISOLATED_FIXTURE_DIR"
+    psql "$PG_TEST_URL" -X -v ON_ERROR_STOP=1 -f scripts/ci/isolated-db-fixture.sql > "$ISOLATED_FIXTURE_DIR/$stem.json"
+    [[ -s "$ISOLATED_FIXTURE_DIR/$stem.json" ]] || rm -f "$ISOLATED_FIXTURE_DIR/$stem.json"
+  fi
 done
-# 입구 전환: 공고 내용 파일 변환기·파일이 바뀌면 실제 PostgreSQL에서 ingest_job 경로를 시험한다.
-if [[ "$bomunttl_checked" == 0 ]] && git diff --name-only "$PR_BASE_SHA" HEAD -- scripts/ops/ingest-sql.mjs 'scripts/ops/jobs/*.json' test-fixtures/ops .github/workflows/ops-insert-job.yml | grep -q .; then
-  bash scripts/ci/bomunttl-postgres.sh; bomunttl_checked=1
-fi
 # Recreate the exact dollar-delimiter failure seen in production in a clean DB.
 # The original migration must be rejected by PostgreSQL, not just static lint.
 if true; then

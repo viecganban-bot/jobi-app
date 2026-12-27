@@ -1,0 +1,36 @@
+{
+  "note": "대표 제공 글 실행(crawler/intake_manual.py)이 받는 곳에 보내는 묶음의 기준 사례. crawler/test_intake_manual.py가 실제 변환 결과와 대조하고, 격리 E2E(scripts/ops/intake-flow-e2e.mjs)가 이 묶음을 그대로 받는 곳 요청 처리에 보낸다. RUNID는 E2E가 실행마다 바꾸는 자리, posted_at의 TODAY는 실행 날짜 자리. 전화번호·회사·주소는 모두 가짜다.",
+  "inputs": {
+    "text": "CÔNG TY TNHH MANUALRUNID VINA tuyển công nhân đóng gói\nMô tả công việc:\n- Đóng gói linh kiện điện tử\nQuyền lợi:\n- Lương 8 - 10 triệu/tháng\nThời gian làm việc: 8h - 17h\nĐịa điểm làm việc:\n- Lô M1RUNID, KCN Yên Phong, Bắc Ninh\n- Lô M2RUNID, KCN Quế Võ, Bắc Ninh\nLiên hệ: 0912345679",
+    "link": "https://www.facebook.com/groups/vieclambacninh/posts/123456789012345/?__cft__[0]=AZtracking&__tn__=%2CO%2CP-R",
+    "images": "",
+    "source": "대표 제공(원문 Facebook 등)",
+    "dry_run": "false"
+  },
+  "job": {
+    "title": "CÔNG TY TNHH MANUALRUNID VINA tuyển công nhân đóng gói",
+    "company": "Nhà tuyển dụng Facebook",
+    "location": "",
+    "employer_phone": "0912345679",
+    "contact_zalo": "",
+    "description": "[source:facebook] CÔNG TY TNHH MANUALRUNID VINA tuyển công nhân đóng gói\nMô tả công việc:\n- Đóng gói linh kiện điện tử\nQuyền lợi:\n- Lương 8 - 10 triệu/tháng\nThời gian làm việc: 8h - 17h\nĐịa điểm làm việc:\n- Lô M1RUNID, KCN Yên Phong, Bắc Ninh\n- Lô M2RUNID, KCN Quế Võ, Bắc Ninh\nLiên hệ: 0912345679",
+    "source_text": "CÔNG TY TNHH MANUALRUNID VINA tuyển công nhân đóng gói\nMô tả công việc:\n- Đóng gói linh kiện điện tử\nQuyền lợi:\n- Lương 8 - 10 triệu/tháng\nThời gian làm việc: 8h - 17h\nĐịa điểm làm việc:\n- Lô M1RUNID, KCN Yên Phong, Bắc Ninh\n- Lô M2RUNID, KCN Quế Võ, Bắc Ninh\nLiên hệ: 0912345679",
+    "contact_name": null,
+    "age_min": null,
+    "age_max": null,
+    "employment_type": null,
+    "employment_type_extra": null,
+    "urgent": false,
+    "category": "san_xuat_xay_dung",
+    "posted_at": "TODAY",
+    "application_deadline": null,
+    "active": true,
+    "origin": "crawler",
+    "admin_hidden": false,
+    "image_url": null,
+    "images": null,
+    "source_url": "https://www.facebook.com/123456789012345",
+    "source": "대표 제공(원문 Facebook 등)",
+    "_company_from_text": true
+  }
+}

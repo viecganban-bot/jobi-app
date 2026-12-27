@@ -14,11 +14,8 @@
 | `lib/privateStore.mjs` | 비공개 저장소 읽기/쓰기·서버 API 호출 공용 헬퍼 |
 | `migrate_out_to_private_store.mjs` | 이 PC에 이미 있는 `out/`·`backups/` 파일을 비공개 저장소로 옮기고 대조(`--delete-local`로 로컬 삭제) |
 | `backup_to_private_store.mjs` | 삭제·대량 수정 전 테이블 백업을 비공개 저장소에 저장 |
-| `bn_vietmap_search_dryrun.mjs` | chotot 좌표 후보 VietMap 검색 dry-run(서버 API 경유, 결과는 비공개 저장소) |
 | `../generate-location-candidates.ts` | 새 공고 좌표 후보 생성(서버 API + 관리자 RPC) |
 
-## 이미 실행이 끝난 1회용 스크립트(다시 실행하지 말 것)
+## 이미 실행이 끝난 1회용 스크립트
 
-`bn_apply_*.py`, `bn_prepare_chotot_insert.py`, `bn_collect_*`, `bn_build_*`, `bn_poi_*`, `bn_overpass_fetch.mjs`, `cleanup_local_jobs_delete.sql`은
-2026-10-07 박닌 chotot 수집·반영 때 쓴 도구로, 로컬 `out/` 파일과 `crawler/.env` 키를 전제로 한다. 저장 원칙에 어긋나므로 **재실행 금지** —
-같은 일이 다시 필요하면 위 비공개 저장소 방식으로 새로 만든다(이 파일들을 고쳐 쓰지 말고 교체).
+2026-10-07 박닌 chotot 수집·반영 도구(`bn_*`)는 2026-12-13 #1503 구조 정리에서 지웠다(이력은 git).

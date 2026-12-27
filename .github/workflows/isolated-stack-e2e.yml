@@ -1,0 +1,158 @@
+name: 격리 실제 스택 E2E (인증·PostgREST·웹/앱·PG17 구조 대조)
+# 대표 2026-11-26 지시 3·5·6번: 운영 DB·운영 열쇠 없이, 이 실행 안에서만 뜨는 Supabase 로컬 스택(실제 GoTrue·PostgREST·Storage·PostgreSQL 17)에
+# 저장소 migration 전체를 올려 ① 운영과 같은 PG 주 버전에서 CHECK 검사식·함수 줄 지문을 대조하고 ② 실제 로그인·권한(is_account_active 포함)·웹/앱 화면을 이어서 확인한다.
+# 기존 검사 워크플로로는 못 한다: 기존 E2E(admin-line-pick-e2e 등)는 운영 열쇠·운영 주소를 쓰고, migration-postgres는 PG16 서비스에 일부 migration만 올린다.
+# 비밀값 없음(secrets 미사용) — 로컬 스택이 만든 일회용 열쇠만 쓴다. 운영 구조 지문은 이미 끝난 ops-run-sql 실행 기록(공개 로그)에서 읽는다.
+on:
+  workflow_dispatch:
+    inputs:
+      prod_catalog_run: { description: '운영 구조 지문(schema-catalog-read) ops-run-sql 실행 번호', default: '45828209586' }
+      prod_lines_run: { description: '운영 함수 줄 지문(schema-function-lines-read) ops-run-sql 실행 번호', default: '45837472926' }
+  # 통합 가지(대표 2026-12-13): group/* 가지에 올라온 커밋마다 돈다 — 최종 PR(통합 가지 → master)의 승인 요청 전 조건이다(봇 병합은 push 실행을 시작하지 못해 병합 봇이 직접 부른다).
+  push:
+    branches: ['group/**']
+  pull_request:
+    paths:
+      - '.github/workflows/isolated-stack-e2e.yml'
+      - 'scripts/ci/isolated-stack-setup.mjs'
+      - 'scripts/ops/isolated-stack-e2e.mjs'
+      - 'scripts/ops/public-contact-*.mjs'
+      # 받는 곳 공개 → 공개 뒤 화면 감사 → 자동 비공개(#1503 5-1·5-2): 검증 스크립트와 그 검증이 그대로 돌리는 운영 실행기·부품
+      - 'scripts/ops/intake-audit-e2e.mjs'
+      - 'scripts/ops/intake-flow-e2e.mjs'
+      - 'api/intake.js'
+      - 'api/_lib/intake-store.ts'
+      - 'src/lib/intakeEngine.ts'
+      - 'scripts/ci/local-stack-reroute.mjs'
+      - 'scripts/ops/detail-read.mjs'
+      - 'scripts/ops/job-inspect.mjs'
+      - 'scripts/ops/screen-collect.mjs'
+      - 'scripts/ops/inspect-scope.mjs'
+      - 'src/lib/screenAudit.ts'
+      - 'api/_lib/intake-finish.mjs'
+      - 'api/_lib/intake-runtime.mjs'
+      - 'supabase/migrations/*job_intake_publish*.sql'
+      - 'scripts/ci/restore-drill.sh'
+      - 'supabase/tests/baseline/**'
+permissions:
+  contents: read
+  actions: read   # 이미 끝난 ops-run-sql 실행 기록(공개 로그) 읽기 전용
+jobs:
+  isolated-stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PROD_CATALOG_RUN: ${{ inputs.prod_catalog_run || '45828209586' }}
+      PROD_LINES_RUN: ${{ inputs.prod_lines_run || '45837472926' }}
+      GH_TOKEN: ${{ github.token }}
+      OLD_REF: 2a6b249   # 업데이트 호환 시험의 옛 버전(앱 화면이 처음 갖춰진 2026-11-26 아침 master). 바꾸려면 이 줄만 고친다.
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with: { version: 3.6.0 }  # latest는 GitHub API로 버전을 물어 한도 초과로 실패(12-13 group/1503 두 번) — 성공 실행이 쓴 버전으로 고정
+      - name: 격리 스택 시작 (PostgreSQL 17 + GoTrue + PostgREST + Storage)
+        run: |
+          # supabase CLI는 .git이 있는 가장 가까운 폴더를 프로젝트 루트로 본다 — 저장소(supabase/ 폴더에 migration이 있음)와 섞이지 않게 빈 폴더를 따로 git 저장소로 만든다.
+          STACK="$RUNNER_TEMP/stack"; mkdir -p "$STACK" && git -C "$STACK" init -q
+          (cd "$STACK" && supabase init)
+          # 새 CLI는 config.jsonc, 예전 CLI는 config.toml — 둘 다 같은 키(major_version)를 17로 맞춘다.
+          CONF=$(ls "$STACK"/supabase/config.jsonc "$STACK"/supabase/config.toml 2>/dev/null | head -1)
+          sed -i -E 's/("?major_version"?[[:space:]]*[=:][[:space:]]*)[0-9]+/\117/' "$CONF"
+          grep -n "major_version" "$CONF"
+          (cd "$STACK" && supabase start -x studio,imgproxy,mailpit,postgres-meta,edge-runtime,logflare,vector,supavisor,realtime)
+          (cd "$STACK" && supabase status -o env) > "$RUNNER_TEMP/stack.env"
+          set -a; . "$RUNNER_TEMP/stack.env"; set +a
+          echo "::add-mask::$ANON_KEY"; echo "::add-mask::$SERVICE_ROLE_KEY"
+          { echo "LOCAL_API_URL=$API_URL"; echo "LOCAL_DB_URL=$DB_URL"; echo "LOCAL_ANON_KEY=$ANON_KEY"; echo "LOCAL_SERVICE_KEY=$SERVICE_ROLE_KEY"; } >> "$GITHUB_ENV"
+          echo "서버 버전: $(psql "$DB_URL" -Atc 'show server_version')"
+      - name: 기반 + migration 전체 적용
+        run: node scripts/ci/isolated-stack-setup.mjs
+      - name: 운영과 같은 주 버전(17)에서 구조 지문 대조 (CHECK 검사식·함수·표·권한)
+        continue-on-error: true
+        run: |
+          psql "$LOCAL_DB_URL" -X -f scripts/ops/jobs/schema-catalog-read.sql > iso-catalog.txt
+          # gh run view --log는 아주 긴 줄(구조 지문 한 줄이 수십 KB)을 잘라 버리므로, 실행 기록 전체(zip)에서 작업 전체 기록 파일 하나를 읽는다.
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PROD_CATALOG_RUN/logs" > prod-catalog.zip
+          unzip -p prod-catalog.zip "$(unzip -Z1 prod-catalog.zip | grep -v / | head -1)" > prod-catalog.log
+          node scripts/ops/schema-catalog-compare.mjs prod-catalog.log iso-catalog.txt --json > compare.json || true
+          node --input-type=module -e "
+            import fsm from 'node:fs'; const require = (m) => m === 'fs' ? fsm : null;
+            const r = JSON.parse(fsm.readFileSync('compare.json','utf8'));
+            let out = '## 운영(PG17) ↔ 격리(PG17) 구조 대조\n';
+            for (const [k, v] of Object.entries(r)) out += '- ' + k + ': 다름 ' + v.differ.length + ' / 운영에만 ' + v.onlyProd.length + ' / 격리에만 ' + v.onlyIso.length + '\n';
+            for (const [k, v] of Object.entries(r)) { if (v.differ.length) out += '\n### ' + k + ' — 지문이 다른 항목\n' + v.differ.slice(0, 80).map((n) => '- ' + n).join('\n') + '\n'; if (v.onlyIso.length) out += '\n### ' + k + ' — 격리에만 있는 항목\n' + v.onlyIso.slice(0, 80).map((n) => '- ' + n).join('\n') + '\n'; }
+            const { parseCatalog } = await import('./scripts/ops/schema-catalog-compare.mjs');
+            const P = parseCatalog(require('fs').readFileSync('prod-catalog.log','utf8'),'p'), I = parseCatalog(require('fs').readFileSync('iso-catalog.txt','utf8'),'i');
+            const rk = (x) => x.schema + '.' + x.name + '(' + (x.params ?? []).map((q) => q.mode + ':' + q.udt).join(',') + ')';
+            const pm = new Map(P.routines.rows.map((x) => [rk(x), x])), im = new Map(I.routines.rows.map((x) => [rk(x), x]));
+            out += '\n### 함수 차이 종류(본문 지문/실행 권한/search_path 중 무엇이 다른지)\n';
+            for (const n of r.routines.differ) { const a = pm.get(n), b = im.get(n); if (a && b) out += '- ' + n.slice(0, 70) + ': ' + [a.body_md5 !== b.body_md5 && '본문', JSON.stringify(a.exec) !== JSON.stringify(b.exec) && '실행권한 운영=' + JSON.stringify(a.exec) + ' 격리=' + JSON.stringify(b.exec), JSON.stringify(a.search_path) !== JSON.stringify(b.search_path) && 'search_path'].filter(Boolean).join(' + ') + '\n'; }
+            out += '\n### 열 차이 종류\n';
+            for (const n of r.columns.differ) { const [t, c] = n.split('.'); const a = P.columns.rows.find((x) => x.t === t && x.c === c), b = I.columns.rows.find((x) => x.t === t && x.c === c); if (a && b) out += '- ' + n + ': ' + ['udt', 'null', 'len', 'ident', 'def_md5'].filter((f) => a[f] !== b[f]).map((f) => f + (f === 'def_md5' ? '(지문 다름)' : ' 운영=' + a[f] + ' 격리=' + b[f])).join(', ') + '\n'; }
+            const chk = r.constraints?.differ ?? [];
+            out += '\n### CHECK 검사식 지문이 다른 제약 (' + chk.length + ')\n' + chk.slice(0, 120).map((n) => '- ' + n).join('\n') + '\n';
+            console.log(out); require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY, out);
+          "
+      - name: 함수 본문 줄 지문 대조 (같은 주 버전)
+        continue-on-error: true
+        run: |
+          psql "$LOCAL_DB_URL" -X -f scripts/ops/jobs/schema-function-lines-read.sql > iso-lines.txt
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PROD_LINES_RUN/logs" > prod-lines.zip
+          unzip -p prod-lines.zip "$(unzip -Z1 prod-lines.zip | grep -v / | head -1)" > prod-lines.log
+          node scripts/ops/schema-catalog-compare.mjs prod-lines.log iso-lines.txt --lines | tee lines.json
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: 옛 버전 빌드 (실제 업데이트 호환 시험용 — 옛 커밋 소스 그대로)
+        run: |
+          git worktree add "$RUNNER_TEMP/old" "$OLD_REF"
+          (cd "$RUNNER_TEMP/old" && npm ci && npm run build)
+      - name: 다음 버전 빌드 (같은 소스에서 내 정보 화면 파일 한 줄(실행되는 코드)만 바꿔 조각 파일 이름이 달라지게 — 현재 버전에서 그다음 배포로 넘어가는 경우 시험용)
+        run: |
+          git worktree add "$RUNNER_TEMP/next" HEAD
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/next/node_modules"
+          echo "console.debug('next-build-marker')" >> "$RUNNER_TEMP/next/src/app/account/MeScreen.tsx"
+          (cd "$RUNNER_TEMP/next" && npm run build)
+      - name: 앱 띄우기 (새 빌드 4173 · 옛 빌드 4174 · 다음 빌드 4175 · 전환 프록시 4180)
+        run: |
+          npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
+          (cd "$RUNNER_TEMP/old" && npx vite preview --port 4174 --strictPort > "$RUNNER_TEMP/preview-old.log" 2>&1 &)
+          (cd "$RUNNER_TEMP/next" && npx vite preview --port 4175 --strictPort > "$RUNNER_TEMP/preview-next.log" 2>&1 &)
+          node scripts/ops/switch-proxy.mjs 4180 4174 4173 4175 > "$RUNNER_TEMP/proxy.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://localhost:4173/ >/dev/null && curl -fsS http://localhost:4174/ >/dev/null && curl -fsS http://localhost:4175/ >/dev/null && curl -fsS http://localhost:4180/ >/dev/null && exit 0; sleep 1; done
+          cat preview.log "$RUNNER_TEMP/preview-old.log" "$RUNNER_TEMP/proxy.log"; exit 1
+      - name: 실제 로그인·PostgREST 권한·is_account_active·웹/앱 교차 E2E
+        run: BASE_URL=http://localhost:4173 UPDATE_BASE=http://localhost:4180 SCREENSHOT_DIR=isolated-stack-proof node scripts/ops/isolated-stack-e2e.mjs
+      # 공개 응답 연락처 노출 차단(대표 2026-12-22): 페이지 소스·공개 API·목록·지도·검색·상세 응답에 번호·담당자가 없고, 버튼을 누른 뒤에만 연락되며, 관리자·기업 기능은 그대로인지.
+      - name: 연락처 노출 차단 — 공개 API·페이지 소스·화면 클릭·관리자
+        if: ${{ !cancelled() }}
+        run: BASE_URL=http://localhost:4173 node scripts/ops/public-contact-e2e.mjs
+      # 받는 곳이 저장하면서 공개한 공고(5-1)를 운영과 같은 실행기(검사표 → 화면 대조 → 검사표)가 실제 브라우저로 감사해, 전화번호 노출·상세 화면 안 뜸만 자동으로 내리는지(5-2).
+      # 조회 장애 때 여러 공고를 한꺼번에 내리지 않는지, 예전 경로 공고는 그대로인지도 같이 본다. 운영 DB·운영 열쇠 없음(같은 격리 스택·같은 빌드).
+      - name: 받는 곳 공개 → 공개 뒤 화면 감사 → 자동 비공개 (#1503 5-1·5-2)
+        if: ${{ !cancelled() }}
+        run: BASE_URL=http://localhost:4173 node scripts/ops/intake-audit-e2e.mjs
+      # 받는 곳 종단(5-3): 가짜 원문 1건(지점 3곳 중 1곳은 못 찾음)을 받는 곳 요청 처리로 보내 위치 확인 → 등록 → 공개 → 비로그인 공개 조회 → 앱 화면까지, 걸린 시간과 함께 본다.
+      # AI 답·바깥 지도 응답만 가짜다(위치 원본 쓰기·위치 판정·중복 판정·공개는 실제 DB 함수). 운영 DB·운영 열쇠 없음.
+      - name: 받는 곳 종단 — 가짜 원문 → 공개 조회 → 앱 화면 (#1503 5-3)
+        if: ${{ !cancelled() }}
+        run: BASE_URL=http://localhost:4173 node scripts/ops/intake-flow-e2e.mjs
+      # 06 데이터 저장공간 무비용 격리 복구 드릴(#1171): 위 E2E가 남긴 가짜 데이터가 든 격리 DB를 덤프→새 DB로 복원→구조 지문·행 수 대조. 운영 DB·개인정보 없음.
+      - name: 격리 복구 드릴 (덤프 → 복원 → 구조·행 수 대조)
+        run: bash scripts/ci/restore-drill.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-stack-proof
+          path: |
+            isolated-stack-proof/
+            compare.json
+            lines.json
+            restore-drill.log
+            drill-counts.diff
+            drill-catalog.txt
+          if-no-files-found: ignore
+          retention-days: 14

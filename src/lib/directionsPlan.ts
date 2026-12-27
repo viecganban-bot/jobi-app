@@ -5,7 +5,7 @@ import { googleSearchText } from './companyPlaceSearch'
 
 // 길찾기 3단계 (2026-10-08 사용자 지시) — 위에서부터 하나만 보여준다.
 //   1) 승인 좌표가 있으면         "Chỉ đường"      — 사람이 승인한(또는 자동 승인 기준을 통과한) 근무지 좌표
-//   2) 없고 KCN 정문 좌표가 있으면 "Đến cổng KCN"   — 출처 있는 KCN 정문 좌표(공장 정문 아님)
+//   2) 없고 KCN 정문 좌표가 있으면 "Đến KCN"   — 출처 있는 KCN 정문 좌표(공장 정문 아님)
 //   3) 둘 다 없고 정확한 거리 주소가 있으면 "Chỉ đường" — 주소 글자로 Google Maps에 넘김(2026-10-12 사용자 결정 A안,
 //      VietMap 최신 반영이 늦어서). 번지+도로명 + 일치하는 동/구/성만. KCN·Lô·Khu 주소, 행정구역이 서로 다른 주소는 제외.
 //   3') 그것도 없으면 회사명+동/구/성으로 Google Maps 검색(2026-10-13 사용자 지시: 길찾기를 숨기지 않는다).
@@ -15,7 +15,7 @@ import { googleSearchText } from './companyPlaceSearch'
 
 export const DIRECTIONS_LABEL = {
   approved: 'Chỉ đường',
-  gate: 'Đến cổng KCN',
+  gate: 'Đến KCN',
   call: 'Gọi hỏi đường',
 } as const
 
@@ -37,6 +37,8 @@ export function planDirections(input: {
   addressQuery?: string | null
   addressNote?: string
   phone?: string | null
+  /** 공개 공고: 번호 없이 전화 가능 여부만(번호는 누를 때 받는다, 대표 2026-12-22) */
+  callable?: boolean
 }): DirectionsPlan {
   const links = input.approvedLinks.flatMap((link) => {
     const coordinates = googleDestination(link.href)
@@ -58,7 +60,7 @@ export function planDirections(input: {
   if (hasPhone) {
     return { tier: 'call', label: DIRECTIONS_LABEL.call, href: `tel:${digits}`, phone: input.phone!.trim() }
   }
-  return { tier: 'none' }
+  return input.callable ? { tier: 'call', label: DIRECTIONS_LABEL.call, href: '', phone: '' } : { tier: 'none' }
 }
 
 // Accept only coordinate directions URLs from the existing approval/gate helpers.
@@ -90,8 +92,8 @@ export function planJobDirections(job: Job): DirectionsPlan {
   const googlePoint = only && only.pointKind === 'area' && only.pointEvidence?.source === 'Google'
     && typeof only.lat === 'number' && typeof only.lng === 'number' ? { lat: only.lat, lng: only.lng } : null
   return planDirections({ approvedLinks, gateHref: gate ? `https://www.google.com/maps/dir/?api=1&destination=${gate.lat},${gate.lng}` : null,
-    gateNote: gate ? 'Cổng KCN — chưa xác minh vị trí nhà xưởng.' : undefined, googlePoint: addressQuery ? null : googlePoint,
-    addressQuery: addressQuery ?? searchQuery?.query, addressNote: addressQuery ? undefined : searchQuery?.note, phone: contactOf(job).phone })
+    gateNote: gate ? 'Vị trí khu công nghiệp — chưa xác minh vị trí nhà máy, hãy gọi để hỏi.' : undefined, googlePoint: addressQuery ? null : googlePoint,
+    addressQuery: addressQuery ?? searchQuery?.query, addressNote: addressQuery ? undefined : searchQuery?.note, phone: contactOf(job).phone, callable: job.hasPhone })
 }
 
 export const COMPANY_AREA_NOTE = 'Vị trí do Google Maps tìm theo tên công ty và khu vực — chưa xác minh, nên gọi nhà tuyển dụng để xác nhận.'

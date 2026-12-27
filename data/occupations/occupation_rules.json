@@ -1,0 +1,382 @@
+{
+ "note": "공식 직업코드(QĐ 34/2020) 자동 분류 규칙 — 웹 작성 화면 안내·복수 직무 태그(src/lib/occupationReader.mjs)가 읽는 표시 전용 규칙(Lee 2026-12-09 — 저장되는 직업분류는 AI가 정하며 이 규칙으로 저장하지 않음). 순서가 우선순위(구체적인 것 먼저). pattern은 성조·대소문자를 뺀 글자 기준 정규식. title_only는 제목에서만 인정.",
+ "body_scan_chars": 1500,
+ "rules": [
+  {
+   "code": "3122",
+   "name_vi": "Giám sát viên sản xuất",
+   "pattern": "\\b(truong nhom|to truong|truong ca|truong chuyen|giam sat|quan doc|leader)\\b[^\\n]{0,20}?\\b(dan nhan|dan tem|dong goi|dong kien|san xuat|lap rap|chuyen|xuong)\\b|\\bquan doc\\b",
+   "title_only": true
+  },
+  {
+   "code": "82022",
+   "name_vi": "Thợ lắp ráp thiết bị điện tử/linh kiện điện tử",
+   "pattern": "(lam|lap rap|ghep|cam) linh kien( (dien tu|tai nghe|dien thoai|camera))?|linh kien (dien tu|tai nghe|dien thoai|camera)|lap rap (dien tu|bo mach)|bo mach dien tu"
+  },
+  {
+   "code": "7212",
+   "name_vi": "Thợ hàn và thợ cắt kim loại bằng nhiệt",
+   "pattern": "\\btho han\\b|\\bhan (tig|mig|co2|dien|inox)\\b|\\bcong nhan han\\b"
+  },
+  {
+   "code": "7223",
+   "name_vi": "Thợ lắp ráp và vận hành máy công cụ kim loại",
+   "pattern": "\\bcnc\\b|\\btien phay\\b|\\bvan hanh may (tien|phay)\\b"
+  },
+  {
+   "code": "8344",
+   "name_vi": "Thợ vận hành xe bốc dỡ",
+   "pattern": "\\blai xe nang\\b|\\bxe nang\\b"
+  },
+  {
+   "code": "8331",
+   "name_vi": "Lái xe buýt và xe điện",
+   "pattern": "\\blai xe (buyt|bus|dua don|dua ruoc)\\b|\\btai xe (buyt|bus|dua don|dua ruoc)\\b"
+  },
+  {
+   "code": "8332",
+   "name_vi": "Lái xe tải hạng vừa và xe tải hạng nặng",
+   "pattern": "\\blai xe (tai|container|dau keo)\\b|\\btai xe (container|dau keo|xe tai)\\b"
+  },
+  {
+   "code": "8322",
+   "name_vi": "Lái xe con, taxi và xe tải hạng nhẹ",
+   "pattern": "\\blai xe\\b|\\btai xe\\b"
+  },
+  {
+   "code": "9621",
+   "name_vi": "Người đưa thư, người giao hàng và người khuân vác hành lý",
+   "pattern": "\\bshipper\\b|\\bgiao hang\\b"
+  },
+  {
+   "code": "3434",
+   "name_vi": "Đầu bếp trưởng",
+   "pattern": "\\bbep truong\\b"
+  },
+  {
+   "code": "9402",
+   "name_vi": "Người phụ bếp",
+   "pattern": "\\bphu bep\\b"
+  },
+  {
+   "code": "5120",
+   "name_vi": "Đầu bếp",
+   "pattern": "\\bdau bep\\b|\\bbep chinh\\b|\\bbep (au|a|viet|han|nhat)\\b"
+  },
+  {
+   "code": "5132",
+   "name_vi": "Nhân viên pha chế",
+   "pattern": "\\bpha che\\b|\\bbarista\\b|\\bbartender\\b"
+  },
+  {
+   "code": "5230",
+   "name_vi": "Nhân viên thu ngân và bán vé",
+   "pattern": "\\bthu ngan\\b"
+  },
+  {
+   "code": "5222",
+   "name_vi": "Nhân viên giám sát cửa hàng",
+   "pattern": "\\bquan ly cua hang\\b|\\bcua hang truong\\b|\\bgiam sat cua hang\\b"
+  },
+  {
+   "code": "5244",
+   "name_vi": "Nhân viên bán hàng qua trung tâm liên lạc",
+   "pattern": "\\btelesales?\\b|\\bban hang qua dien thoai\\b"
+  },
+  {
+   "code": "5131",
+   "name_vi": "Bồi bàn",
+   "pattern": "\\bboi ban\\b|\\bchay ban\\b|\\b(nhan vien )?phuc vu\\b",
+   "title_only": true
+  },
+  {
+   "code": "5223",
+   "name_vi": "Nhân viên trợ giúp bán hàng",
+   "pattern": "\\b(nhan vien |tu van )?ban hang\\b",
+   "title_only": true
+  },
+  {
+   "code": "5401",
+   "name_vi": "Nhân viên an ninh (trừ công an)",
+   "pattern": "\\bbao ve\\b",
+   "title_only": true
+  },
+  {
+   "code": "7512",
+   "name_vi": "Thợ nướng bánh, thợ làm bánh ngọt và bánh kẹo",
+   "pattern": "\\btho (lam |nuong )?banh\\b"
+  },
+  {
+   "code": "5242",
+   "name_vi": "Nhân viên thuyết minh giới thiệu hàng hóa",
+   "pattern": "\\bnhan vien (pg|pb)\\b|\\b(pg|pb)\\b|\\bthuyet minh (quang cao|san pham)\\b",
+   "title_only": true
+  },
+  {
+   "code": "9510",
+   "name_vi": "Lao động trên đường phố và lao động có liên quan",
+   "pattern": "\\bphat to roi\\b"
+  },
+  {
+   "code": "9629",
+   "name_vi": "Lao động giản đơn khác chưa được phân vào đâu",
+   "pattern": "\\bcaddy\\b"
+  },
+  {
+   "code": "5164",
+   "name_vi": "Nhân viên chăm sóc và làm đẹp động vật",
+   "pattern": "\\bcham soc thu cung\\b|\\bgrooming\\b"
+  },
+  {
+   "code": "3332",
+   "name_vi": "Nhân viên tổ chức hội thảo và sự kiện",
+   "pattern": "\\bnhan vien su kien\\b|\\bto chuc su kien\\b"
+  },
+  {
+   "code": "5241",
+   "name_vi": "Nhân viên làm mẫu",
+   "pattern": "\\bnguoi mau\\b"
+  },
+  {
+   "code": "3334",
+   "name_vi": "Nhân viên môi giới bất động sản và quản lý tài sản/bất động sản",
+   "pattern": "\\bmoi gioi (bat dong san|bds|nha dat)\\b"
+  },
+  {
+   "code": "4221",
+   "name_vi": "Nhân viên và tư vấn viên du lịch",
+   "pattern": "\\btu van (vien )?du lich\\b|\\bapp du lich\\b|\\b(kinh doanh|sale|ban) tour\\b|\\bdat tour\\b"
+  },
+  {
+   "code": "3322",
+   "name_vi": "Nhân viên đại diện bán hàng hóa thương mại",
+   "pattern": "\\bnhan vien kinh doanh\\b|\\bnv kinh doanh\\b|\\bsales executive\\b"
+  },
+  {
+   "code": "2643",
+   "name_vi": "Nhà biên dịch, phiên dịch và nhà ngôn ngữ khác",
+   "pattern": "\\bphien dich\\b|\\bbien dich\\b|\\bthong dich\\b"
+  },
+  {
+   "code": "4227",
+   "name_vi": "Phỏng vấn viên điều tra và nghiên cứu thị trường",
+   "pattern": "\\b(khao sat|nghien cuu) thi truong\\b|\\bphong van vien\\b"
+  },
+  {
+   "code": "2519",
+   "name_vi": "Nhà chuyên môn về phát triển phần mềm ứng dụng và nhà phân tích chưa được phân vào đâu",
+   "pattern": "\\bkiem thu phan mem\\b|\\btester\\b"
+  },
+  {
+   "code": "2163",
+   "name_vi": "Nhà thiết kế sản phẩm và may mặc",
+   "pattern": "\\bthiet ke (thoi trang|san pham|phu kien)\\b"
+  },
+  {
+   "code": "2655",
+   "name_vi": "Diễn viên",
+   "pattern": "\\bdien vien\\b"
+  },
+  {
+   "code": "3431",
+   "name_vi": "Nhiếp ảnh gia",
+   "pattern": "\\bnhiep anh( gia)?\\b|\\btho chup anh\\b|\\bphotographer\\b"
+  },
+  {
+   "code": "3521",
+   "name_vi": "Kỹ thuật viên truyền hình và nghe - nhìn",
+   "pattern": "\\bky thuat (anh sang|am thanh)\\b|\\b(am thanh anh sang|anh sang am thanh)\\b"
+  },
+  {
+   "code": "3240",
+   "name_vi": "Kỹ thuật viên thú y và phụ tá",
+   "pattern": "\\b(ky thuat vien|phu ta) thu y\\b"
+  },
+  {
+   "code": "2396",
+   "name_vi": "Giáo viên công nghệ thông tin",
+   "pattern": "\\bgiao vien tin hoc\\b"
+  },
+  {
+   "code": "3423",
+   "name_vi": "Người hướng dẫn tập luyện và giải trí, người chỉ đạo chương trình",
+   "pattern": "\\b(giao vien|huan luyen vien|hlv|huong dan vien) (yoga|pilates)\\b"
+  },
+  {
+   "code": "34223",
+   "name_vi": "Nhân viên hướng dẫn tập thể hình",
+   "pattern": "\\b(huan luyen vien|hlv) (the hinh|gym|ca nhan)\\b|\\bpersonal trainer\\b"
+  },
+  {
+   "code": "5312",
+   "name_vi": "Người phụ tá cho giáo viên",
+   "pattern": "\\btro giang\\b"
+  },
+  {
+   "code": "9111",
+   "name_vi": "Người quét dọn và giúp việc gia đình",
+   "pattern": "\\bgiup viec (gia dinh|nha)\\b|\\bosin\\b|\\bdon nha\\b"
+  },
+  {
+   "code": "9112",
+   "name_vi": "Người quét dọn và giúp việc trong văn phòng, khách sạn và các cơ sở khác",
+   "pattern": "\\btap vu\\b|\\blao cong\\b|\\bve sinh (cong nghiep|van phong|toa nha)\\b|\\bdon (dep|phong) (khach san|van phong)\\b|\\bbuong phong\\b"
+  },
+  {
+   "code": "9121",
+   "name_vi": "Thợ giặt là bằng tay",
+   "pattern": "\\bgiat (la|ui)\\b"
+  },
+  {
+   "code": "5311",
+   "name_vi": "Nhân viên chăm sóc trẻ em",
+   "pattern": "\\bbao mau\\b|\\btrong tre\\b|\\bcham soc tre\\b"
+  },
+  {
+   "code": "3221",
+   "name_vi": "Y tá/điều dưỡng, kỹ thuật viên chăm sóc bệnh nhân",
+   "pattern": "\\bdieu duong\\b|\\by ta\\b"
+  },
+  {
+   "code": "2341",
+   "name_vi": "Giáo viên tiểu học (cấp I)",
+   "pattern": "\\bgiao vien tieu hoc\\b"
+  },
+  {
+   "code": "5141",
+   "name_vi": "Thợ làm đầu",
+   "pattern": "\\bcat toc\\b|\\btho toc\\b|\\blam toc\\b|\\buon nhuom\\b"
+  },
+  {
+   "code": "5142",
+   "name_vi": "Nhân viên làm đẹp và nhân viên có liên quan",
+   "pattern": "\\bspa\\b|\\bnail\\b|\\blam mong\\b|\\bnoi mi\\b"
+  },
+  {
+   "code": "2411",
+   "name_vi": "Kế toán và các nhà chuyên môn có liên quan",
+   "pattern": "\\bke toan truong\\b"
+  },
+  {
+   "code": "4311",
+   "name_vi": "Nhân viên kế toán",
+   "pattern": "\\bke toan\\b"
+  },
+  {
+   "code": "4132",
+   "name_vi": "Nhân viên nhập dữ liệu",
+   "pattern": "\\bnhap lieu\\b"
+  },
+  {
+   "code": "4226",
+   "name_vi": "Lễ tân (tổng hợp)",
+   "pattern": "\\ble tan\\b"
+  },
+  {
+   "code": "4222",
+   "name_vi": "Nhân viên trung tâm thông tin liên lạc",
+   "pattern": "\\btong dai vien\\b|\\bcall ?center\\b"
+  },
+  {
+   "code": "4229",
+   "name_vi": "Nhân viên thông tin khách hàng chưa được phân vào đâu",
+   "pattern": "\\bcham soc khach hang\\b|\\bcskh\\b"
+  },
+  {
+   "code": "4406",
+   "name_vi": "Nhân viên tổ chức nhân sự",
+   "pattern": "\\bnhan vien nhan su\\b|\\bhanh chinh nhan su\\b|\\bhcns\\b"
+  },
+  {
+   "code": "4110",
+   "name_vi": "Nhân viên tổng hợp",
+   "pattern": "\\bhanh chinh\\b|\\bnhan vien van phong\\b",
+   "title_only": true
+  },
+  {
+   "code": "2513",
+   "name_vi": "Nhà phát triển web và truyền thông đa phương tiện",
+   "pattern": "\\blap trinh (web|html)\\b|\\bweb developer\\b"
+  },
+  {
+   "code": "2512",
+   "name_vi": "Nhà phát triển phần mềm",
+   "pattern": "\\blap trinh\\b|\\bdeveloper\\b|\\bbackend\\b|\\bfrontend\\b"
+  },
+  {
+   "code": "2166",
+   "name_vi": "Nhà thiết kế đồ họa và truyền thông đa phương tiện",
+   "pattern": "\\bthiet ke do hoa\\b|\\bgraphic design"
+  },
+  {
+   "code": "2431",
+   "name_vi": "Nhà chuyên môn về quảng cáo và tiếp thị",
+   "pattern": "\\bmarketing\\b"
+  },
+  {
+   "code": "4321",
+   "name_vi": "Nhân viên ghi chép tồn kho",
+   "pattern": "\\bthu kho\\b|\\bnhan vien kho\\b|\\bquan ly kho\\b"
+  },
+  {
+   "code": "9333",
+   "name_vi": "Người mang vác hàng",
+   "pattern": "\\bboc (xep|vac)\\b|\\bkhuan vac\\b"
+  },
+  {
+   "code": "7411",
+   "name_vi": "Thợ lắp điện cho tòa nhà và thợ điện có liên quan",
+   "pattern": "\\btho dien\\b|\\bdien (dan dung|cong nghiep|nuoc)\\b"
+  },
+  {
+   "code": "7231",
+   "name_vi": "Thợ cơ khí và sửa chữa xe có động cơ",
+   "pattern": "\\bsua (xe|o to|xe may)\\b|\\bco khi o to\\b"
+  },
+  {
+   "code": "9313",
+   "name_vi": "Thợ phụ xây dựng",
+   "pattern": "\\bphu ho\\b|\\bphu xay dung\\b"
+  },
+  {
+   "code": "7112",
+   "name_vi": "Thợ nề và các thợ có liên quan",
+   "pattern": "\\btho (xay|ne)\\b"
+  },
+  {
+   "code": "7115",
+   "name_vi": "Thợ mộc và thợ làm đồ gỗ",
+   "pattern": "\\btho moc\\b|\\bmoc noi that\\b"
+  },
+  {
+   "code": "7131",
+   "name_vi": "Thợ sơn và thợ liên quan khác",
+   "pattern": "\\btho son\\b"
+  },
+  {
+   "code": "8153",
+   "name_vi": "Thợ vận hành máy may",
+   "pattern": "\\bcong nhan may\\b|\\bmay cong nghiep\\b"
+  },
+  {
+   "code": "7531",
+   "name_vi": "Thợ may, thợ làm da thú và thợ làm mũ",
+   "pattern": "\\btho may\\b"
+  },
+  {
+   "code": "7543",
+   "name_vi": "Thợ phân loại và kiểm tra sản phẩm (trừ thực phẩm và đồ uống)",
+   "pattern": "\\bkiem hang\\b|\\bkiem tra chat luong\\b|\\bkcs\\b|\\bqc\\b"
+  },
+  {
+   "code": "9321",
+   "name_vi": "Lao động đóng gói thủ công",
+   "pattern": "\\bdong goi\\b"
+  },
+  {
+   "code": "9329",
+   "name_vi": "Lao động công nghiệp khác chưa được phân vào đâu",
+   "pattern": "\\bcong nhan\\b|\\blao dong pho thong\\b|\\bldpt\\b"
+  }
+ ]
+}

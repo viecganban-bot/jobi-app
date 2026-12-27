@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { createAdminBusinessSearchHandler, validate, normalizeHits, normalizeDetail } from './_lib/admin-business-search.js'
+import { createAdminBusinessSearchHandler, validate, normalizeHits, normalizeDetail, googleErrorReason } from './_lib/admin-business-search.js'
 function assert(cond: boolean, msg: string) { if (!cond) throw new Error(`FAIL: ${msg}`) }
 function makeRes() {
   const res: { code: number; body: any; headers: Record<string, string>; status: (c: number) => typeof res; json: (b: unknown) => typeof res; setHeader: (k: string, v: string) => void } = {
@@ -54,4 +54,17 @@ console.log('admin business-search: no TS import, search/detail split, Goong nor
   await createAdminBusinessSearchHandler({ key: () => 'K', async fetchJson() { throw new Error('no') }, async fetchGoogle() { return { ok: true, json: { places: [{ id: 'p1', displayName: { text: 'Bảo An VCC' }, formattedAddress: 'Bắc Ninh', location: { latitude: 21.1, longitude: 106.1 } }] } } } } as any)({ method: 'POST', body: { provider: 'google', company: 'Bảo An VCC', area: 'Bắc Ninh' } } as any, r2)
   assert(r2.code === 200 && r2.body.hits[0].lat === 21.1 && r2.body.hits[0].name === 'Bảo An VCC', 'google hits carry coordinates')
   console.log('admin business-search: google provider passed')
+}
+
+{ // 2026-12-15 Google 429 원인 확인: 거절 이유를 돌려주되 열쇠·프로젝트 번호·메일은 가린다
+  const body = { error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: "Quota exceeded for quota metric 'SearchTextRequest' for consumer 'project_number:123456789012' key AIzaSyFAKEFAKE a@b.com", details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'RATE_LIMIT_EXCEEDED', metadata: { quota_metric: 'places.googleapis.com/search_text_requests', quota_limit: 'SearchTextRequestPerMinutePerProject', quota_limit_value: '600', consumer: 'projects/123456789012' } }] } }
+  const r = googleErrorReason(body)
+  assert(r?.status === 'RESOURCE_EXHAUSTED' && r?.reason === 'RATE_LIMIT_EXCEEDED' && r?.quota_limit === 'SearchTextRequestPerMinutePerProject' && r?.quota_limit_value === '600', `reason kept: ${JSON.stringify(r)}`)
+  assert(!/123456789012|AIza|a@b\.com/.test(JSON.stringify(r)), `secrets masked: ${JSON.stringify(r)}`)
+  assert(r?.message?.includes('(…9012)'), `project number last 4 kept: ${r?.message}`)
+  assert(googleErrorReason(null) === null && googleErrorReason({}) === null, 'no body -> null')
+  const r3 = makeRes()
+  await createAdminBusinessSearchHandler({ key: () => 'K', async fetchJson() { throw new Error('no') }, async fetchGoogle() { return { ok: false, status: 429, reason: r } } } as any)({ method: 'POST', body: { provider: 'google', company: 'X', area: 'Bắc Ninh' } } as any, r3)
+  assert(r3.code === 502 && r3.body.upstreamStatus === 429 && r3.body.upstreamReason?.reason === 'RATE_LIMIT_EXCEEDED', `reason passed through: ${JSON.stringify(r3.body)}`)
+  console.log('admin-business-search: Google 거절 이유 전달·가림 통과')
 }

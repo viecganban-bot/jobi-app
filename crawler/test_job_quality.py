@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 
 import classifier
+from job_criteria import deadline_passed as is_expired  # #973: 마감 판정은 job_criteria 한 곳(job_quality.is_expired는 입구로 합치며 지움)
 import job_quality
 from classifier import classify, map_to_new_taxonomy
 from job_quality import (
@@ -14,7 +15,6 @@ from job_quality import (
     compute_job_updates,
     detect_explicit_urgent_hiring,
     extract_salary_from_text,
-    extract_work_days_free_text,
     extract_work_hours_free_text,
     gate_auto_publish,
     guess_all_provinces_from_text,
@@ -22,15 +22,10 @@ from job_quality import (
     guess_work_location_provinces,
     has_application_path,
     has_excluded_money_terms,
-    is_expired,
     looks_like_location,
     normalize_location,
     normalize_salary,
-    parse_listing_card_lines,
-    find_education_badge,
-    pick_detail_company_name,
     split_work_locations,
-    strip_salary_badge_label,
     validate_job_payload,
 )
 
@@ -208,8 +203,11 @@ def test_payload_validation() -> None:
     assert_true("missing source tag: vieclam24h" in errors, "missing source tag error")
     assert_true("invalid category: security" in errors, "invalid category error")
 
-    expired_job = {**good_job, "application_deadline": "2026-08-22"}
-    assert_true("deadline is expired" in validate_job_payload(expired_job, today="2026-08-22"), "expired job error")
+    expired_job = {**good_job, "application_deadline": "2026-08-21"}
+    # #973: 마감 지남은 품질 오류가 아니다 — 새 공고는 등록 입구가 원문과 함께 보류함에 남긴다(test_ingest_gateway), 기존 공고 갱신은 upsert_job_record가 막는다.
+    assert_false("deadline is expired" in validate_job_payload(expired_job, today="2026-08-22"), "expired job is not dropped here (kept by the ingest entrance)")
+    deadline_day_job = {**good_job, "application_deadline": "2026-08-22"}
+    assert_false("deadline is expired" in validate_job_payload(deadline_day_job, today="2026-08-22"), "the deadline day itself is not expired")
 
     # 2026-09-05 사용자 지시로 정정(실사례 오탐 — vieclam24h-blind-10 독립검증
     # 표본 3): 제목이 일반 영업직이고 "thu hồi công nợ"가 본문에만(주문·납품
@@ -648,6 +646,7 @@ def test_compute_job_updates() -> None:
     # Nothing changed → no fields to update at all.
     unchanged_job = {**existing}
     assert_equal(compute_job_updates(existing, unchanged_job), {}, "no change yields empty update dict")
+    assert_equal(compute_job_updates(existing, {**unchanged_job, "salary": "  ", "description": ""}), {}, "blank values never overwrite existing info")
 
     # Only the deadline moved — only that one field should be in the result,
     # not salary/description/location which stayed identical.
@@ -658,7 +657,13 @@ def test_compute_job_updates() -> None:
         "deadline-only change isolates that field",
     )
 
-    # Multiple tracked fields changed at once.
+    # 다시 수집 갱신 규칙은 이 함수 한 곳(TopCV·공통 입구 공유, Lee 2026-12-09): 짧아진 설명·날짜 모양이 아닌 마감으로는 기존 값을 덮지 않는다.
+    assert_equal(compute_job_updates(existing, {**existing, "description": "[source:vieclam24h] ## Mô tả"}), {}, "shorter description never overwrites")
+    assert_equal(compute_job_updates(existing, {**existing, "description": existing["description"] + " thêm chi tiết"}), {"description": existing["description"] + " thêm chi tiết"}, "longer description is taken")
+    assert_equal(compute_job_updates(existing, {**existing, "application_deadline": "Hết hạn sớm"}), {}, "non-date deadline never overwrites")
+
+    # Multiple tracked fields changed at once — 급여는 값이 다르다는 것만으로 바꾸지 않는다(빈 칸만 채움, Lee 2026-12-09 — 받는 곳 supplementUpdates와 같음).
+    # (예전 기대값 {"salary": …, "location": …}은 다른 급여로 덮던 결함을 담고 있었다.) 위치 글자는 다시 수집의 위치 판정이 쓸지 정한다.
     multi_changed = {
         **existing,
         "salary": "10 - 20 triệu",
@@ -666,9 +671,18 @@ def test_compute_job_updates() -> None:
     }
     assert_equal(
         compute_job_updates(existing, multi_changed),
-        {"salary": "10 - 20 triệu", "location": "Bình Dương"},
-        "multiple changed fields all included",
+        {"location": "Bình Dương"},
+        "changed salary is not replaced; changed location goes to the location decision",
     )
+    assert_equal(compute_job_updates({**existing, "salary": None, "hours": ""}, {**existing, "salary": "10 - 20 triệu", "hours": "8h-17h"}),
+                 {"salary": "10 - 20 triệu", "hours": "8h-17h"}, "blank fields are filled")
+    assert_equal(compute_job_updates(existing, {**existing, "application_deadline": "2026-08-30"}), {}, "earlier deadline never replaces a later one")
+    assert_equal(compute_job_updates({**existing, "application_deadline": None}, {**existing, "application_deadline": "2026-08-30"}),
+                 {"application_deadline": "2026-08-30"}, "deadline fills a blank deadline")
+    assert_equal(compute_job_updates(existing, {**existing, "hours": "8h-17h", "work_days": "T2-T7"}), {},
+                 "fields not read from the DB row are unknown — never treated as blank")
+    assert_equal(compute_job_updates({**existing, "recruitment_regions": []}, {**existing, "recruitment_regions": ["Bắc Ninh"]}),
+                 {"recruitment_regions": ["Bắc Ninh"]}, "empty list is blank")
 
     # A re-scrape that yields None for a field (e.g. deadline missing this
     # time) must never be treated as "cleared it out" — None is ignored, the
@@ -689,70 +703,6 @@ def test_compute_job_updates() -> None:
         {},
         "title/category are never part of the update payload",
     )
-
-
-def test_parse_listing_card_lines() -> None:
-    # Regression fixture for local_jobs id 4094: a "Không cần CV" badge line
-    # rendered before the real title on this card, so title/company used to
-    # swap. This is the exact real card text, reconstructed live from the
-    # actual vieclam24h listing (see title-badge investigation).
-    badge_first = [
-        'Không cần CV',
-        'Giám Sát Kỹ Thuật Hiện Trường (Cấp Thoát Nước)',
-        'Công Ty TNHH Điện Bảo An',
-        '12 - 16 triệu',
-        'TP.HCM',
-        'Còn 22 ngày',
-    ]
-    result = parse_listing_card_lines(badge_first)
-    assert_equal(result['title'], 'Giám Sát Kỹ Thuật Hiện Trường (Cấp Thoát Nước)', 'badge line skipped for title')
-    assert_equal(result['company'], 'Công Ty TNHH Điện Bảo An', 'real title no longer bumped into company')
-
-    # Other confirmed badge lines are skipped the same way.
-    assert_equal(
-        parse_listing_card_lines(['HOT', 'Nhân Viên Bán Hàng', 'Công Ty ABC'])['title'],
-        'Nhân Viên Bán Hàng',
-        '"HOT" badge skipped',
-    )
-    assert_equal(
-        parse_listing_card_lines(['Tin ưu tiên', 'Nhân Viên Kho', 'Công Ty XYZ'])['title'],
-        'Nhân Viên Kho',
-        '"Tin ưu tiên" badge skipped',
-    )
-
-    # Regression fixture for local_jobs id 3665: the title itself mentions a
-    # city ("... _ Hà Nội") and the card has no separate location line — the
-    # title line must never be picked as location just because it contains a
-    # city name.
-    title_has_city = ['Nhân Viên Kỹ Thuật _ Hà Nội', 'Công Ty Cổ Phần Thương Mại & Dịch Vụ TTC Việt Nam', '8 - 12 triệu']
-    result = parse_listing_card_lines(title_has_city)
-    assert_equal(result['title'], 'Nhân Viên Kỹ Thuật _ Hà Nội', 'title kept as-is')
-    assert_equal(result['location'], '', 'no separate location line -> location stays empty, not the title')
-
-    # A card with a real, separate location line still finds it correctly —
-    # excluding the title from the search doesn't break the normal case.
-    normal = ['Nhân Viên Bán Hàng Siêu Thị', 'Công Ty CP Bán Lẻ ABC', '8 - 10 triệu', 'Hồ Chí Minh', 'Còn 10 ngày']
-    result = parse_listing_card_lines(normal)
-    assert_equal(result['location'], 'Hồ Chí Minh', 'separate location line still found')
-
-    # Regression fixture for local_jobs id 3981: no badge line, has its own
-    # separate location line — the fix must not change this at all (no badge
-    # among the first lines, so title/company/location come out identical to
-    # before this fix).
-    job_3981 = [
-        'Nhân Viên Hành Chính Nhắc Phí Tại Văn Phòng',
-        'Công Ty TNHH Vietnam Concentrix Services',
-        '9 - 25 triệu',
-        'Hồ Chí Minh',
-        'HOT',
-        'Tin ưu tiên',
-        'Không cần CV',
-        'Còn 4 ngày',
-    ]
-    result = parse_listing_card_lines(job_3981)
-    assert_equal(result['title'], 'Nhân Viên Hành Chính Nhắc Phí Tại Văn Phòng', '3981: title unchanged')
-    assert_equal(result['company'], 'Công Ty TNHH Vietnam Concentrix Services', '3981: company unchanged')
-    assert_equal(result['location'], 'Hồ Chí Minh', '3981: location unchanged')
 
 
 def test_normalize_location_province_fallback() -> None:
@@ -916,59 +866,6 @@ def test_exact_address_takes_priority_over_approximate() -> None:
     assert_equal(work_locations, exact_addresses, "exact structured address list wins; approximate province guessing is never consulted")
 
 
-def test_detail_page_company_and_salary_extraction() -> None:
-    # 실측 fixture — 2026-09-04, vieclam24h.vn 실제 공고 10건에서 확인된 회사명/
-    # 급여 추출 결함의 회귀 테스트. --dry-run-urls로 10건 전수 비교한 결과,
-    # 회사명은 10건 중 9건이 사이트 자체가 "..."로 자른 축약 텍스트로 잘못
-    # 저장됐고(첫 번째 -ntd 링크만 썼기 때문 — 실제 전체 회사명은 하단 회사 정보
-    # 블록의 링크에만 있음), 급여는 10건 중 7건이 상세페이지 "Mức lương" 배지값과
-    # 다르거나 아예 "Thỏa thuận"으로 잘못 대체됐다(본문 자유 텍스트 정규식만 썼기
-    # 때문). 아래는 그 10건 중 대표 사례를 그대로 옮긴 것 — 특정 공고 id를
-    # 코드에서 분기하지 않고, 공통 파서(pick_detail_company_name/
-    # strip_salary_badge_label)로 전부 통과해야 한다.
-    real_company_candidate_lists = [
-        (["Công Ty Cổ Phần Dịch ...", "", "Công Ty Cổ Phần Dịch Vụ Bảo Vệ Sao Vàng Fb", "Xem trang công ty"],
-         "Công Ty Cổ Phần Dịch Vụ Bảo Vệ Sao Vàng Fb"),
-        (["Công Ty TNHH Dịch Vụ ...", "", "Công Ty TNHH Dịch Vụ Bảo Vệ Vincom", "Xem trang công ty"],
-         "Công Ty TNHH Dịch Vụ Bảo Vệ Vincom"),
-        (["Công Ty Cổ Phần Chè ...", "", "Công Ty Cổ Phần Chè Thành Ngọc", "Xem trang công ty"],
-         "Công Ty Cổ Phần Chè Thành Ngọc"),
-        (["Công Ty TNHH DV Nha ...", "", "Công Ty TNHH DV Nha Khoa Sài Gòn Hoàn Mỹ", "Xem trang công ty"],
-         "Công Ty TNHH DV Nha Khoa Sài Gòn Hoàn Mỹ"),
-        (["Công Ty TNHH Ốc Vít ...", "", "Công Ty TNHH Ốc Vít Bảo Chứng", "Xem trang công ty"],
-         "Công Ty TNHH Ốc Vít Bảo Chứng"),
-        # 축약되지 않은 짧은 상호는 첫 후보가 이미 전체 이름이므로 그대로 유지.
-        (["Dntn Khách Sạn Tràng An", "", "Dntn Khách Sạn Tràng An", "Xem trang công ty"],
-         "Dntn Khách Sạn Tràng An"),
-        # 후보 전부가 "..."로 끝나는 극단적인 경우 — 첫 후보로 안전하게 폴백.
-        (["Công Ty ABC ...", "Công Ty ABC ..."], "Công Ty ABC ..."),
-        ([], ""),
-    ]
-    for candidates, expected in real_company_candidate_lists:
-        assert_equal(pick_detail_company_name(candidates), expected, f"company candidates {candidates!r}")
-
-    real_salary_badges = [
-        ("Mức lương7.5 - 9 triệu", "7.5 - 9 triệu"),
-        ("Mức lương9 - 20 triệu", "9 - 20 triệu"),
-        ("Mức lương6 - 8 triệu", "6 - 8 triệu"),
-        ("Mức lương11 - 13 triệu", "11 - 13 triệu"),
-        ("", ""),
-    ]
-    for raw, expected in real_salary_badges:
-        assert_equal(strip_salary_badge_label(raw), expected, f"salary badge {raw!r}")
-
-    # 실측 fixture — "Trình độ" 배지는 배지 행에만 있고(표에는 없음), 일부
-    # 공고는 이 배지 자체가 아예 없다(학력 요건이 없다는 뜻 — 원문 누락이지
-    # 파서 실패가 아니다).
-    real_badge_rows = [
-        (["Mức lương7.5 - 9 triệu", "Khu vực tuyểnTP.HCM", "Kinh nghiệm1 năm", "Trình độKhông yêu cầu"], "Không yêu cầu"),
-        (["Mức lương9 - 20 triệu", "Khu vực tuyểnQuảng Ninh", "Kinh nghiệmChưa có kinh nghiệm"], ""),
-        (["Mức lương11 - 13 triệu", "Khu vực tuyểnTP.HCM", "Kinh nghiệmChưa có kinh nghiệm", "Trình độKhông yêu cầu"], "Không yêu cầu"),
-    ]
-    for badges, expected in real_badge_rows:
-        assert_equal(find_education_badge(badges), expected, f"badge row {badges!r}")
-
-
 def test_extract_work_hours_free_text_preserves_split_shifts() -> None:
     # 실측 회귀(2026-09-04, 사용자 지시 — 신규 20건 블라인드 시험 14번 공고
     # "Kỹ Sư Kỹ Thuật Điện (M&E)"에서 발견): 오전/오후 분할 근무가 한 문장에
@@ -1012,13 +909,9 @@ def test_hours_and_work_days_extraction_fix() -> None:
         "Nghỉ trưa: 12:00 – 13:00"
     )
     s4_hours = extract_work_hours_free_text(sample_4_desc)
-    s4_days = extract_work_days_free_text(sample_4_desc)
     assert_true(s4_hours != "", "sample_4: hours must not be empty")
     assert_true("08:00" in s4_hours and "17:00" in s4_hours, f"sample_4: hours must preserve 'Thứ Hai – Thứ Sáu: 08:00 – 17:00', got {s4_hours!r}")
     assert_true("12:00" in s4_hours, f"sample_4: hours must preserve Saturday's '08:00 – 12:00', got {s4_hours!r}")
-    assert_true(s4_days != "", "sample_4: work_days must not be empty")
-    assert_true("Thứ Hai" in s4_days and "Thứ Sáu" in s4_days, f"sample_4: work_days must preserve the Mon-Fri range, got {s4_days!r}")
-    assert_true("Thứ Bảy" in s4_days, f"sample_4: work_days must preserve Saturday, got {s4_days!r}")
 
     # 표본 8 — 실제 원문 3줄(라벨 "Thời gian làm việc:"은 별도 문단, 시간/
     # 요일 정보는 그 아래 li 3개).
@@ -1028,10 +921,7 @@ def test_hours_and_work_days_extraction_fix() -> None:
         "Tăng ca nếu làm ngày lễ, cuối tuần : 200% lương cơ bản"
     )
     s8_hours = extract_work_hours_free_text(sample_8_desc)
-    s8_days = extract_work_days_free_text(sample_8_desc)
     assert_true("08h00" in s8_hours and "17h00" in s8_hours, f"sample_8: hours must preserve '08h00 – 17h00', got {s8_hours!r}")
-    assert_true("Thứ 7" in s8_days, f"sample_8: work_days must preserve Saturday afternoon off, got {s8_days!r}")
-    assert_true("Chủ nhật" in s8_days, f"sample_8: work_days must preserve Sunday off, got {s8_days!r}")
 
     # 표본 9 — 실제 원문(단일 문장, "Thời gian làm việc:" 라벨 + 시간 +
     # 요일 + 점심시간 + 일요일 휴무가 한 문장에 전부 있음).
@@ -1040,15 +930,11 @@ def test_hours_and_work_days_extraction_fix() -> None:
         "(nghỉ trưa từ 12:00 đến 14:00, nghỉ ngày Chủ nhật)."
     )
     s9_hours = extract_work_hours_free_text(sample_9_desc)
-    s9_days = extract_work_days_free_text(sample_9_desc)
     assert_true("08:30" in s9_hours and "20:00" in s9_hours, f"sample_9: hours must preserve '08:30 đến 20:00', got {s9_hours!r}")
-    assert_true("thứ Hai" in s9_days and "thứ Bảy" in s9_days, f"sample_9: work_days must preserve 'thứ Hai đến thứ Bảy', got {s9_days!r}")
-    assert_true("Chủ nhật" in s9_days, f"sample_9: work_days must preserve Sunday off, got {s9_days!r}")
 
     # 추측 금지 확인: 세 표본 원문 어디에도 "교대조"/"buổi sáng"(표본 4의
     # 토요일 줄에는 실제로 없음) 같은 단어가 없으므로, 출력에도 나타나면
     # 안 된다 — 있지도 않은 의미를 새로 만들어 붙이지 않았는지 직접 확인.
-    assert_true("buổi sáng" not in s4_days, f"sample_4: 'buổi sáng' is not in the source text for Saturday — must not be invented, got {s4_days!r}")
     assert_true("ca " not in s4_hours.lower(), f"sample_4: source never mentions shifts ('ca') — must not invent shift wording, got {s4_hours!r}")
 
     # 점심 휴게시간 오분류 방지: "Nghỉ trưa: 12:00 – 13:00" /
@@ -1236,19 +1122,118 @@ def test_extract_phones_only_real_vietnam_mobile_numbers() -> None:
         assert extract_phones(bad) == [], bad
     for good in ("0987 654 321", "0901.234.567", "0388-123-456", "0566123456", "0777123456", "0812345678"):
         assert extract_phones(good) == [good.replace(" ", "").replace(".", "").replace("-", "")], good
+    # 실제 공고 정답지 회귀(Lee 2026-11-29, 번호는 같은 모양의 가짜 값): 점으로 나눈 휴대폰·11자리 유선이 " - "·"/"로 이어진 줄에서 모두 읽힌다.
+    # 예전엔 구분자를 먼저 지워 이웃한 번호가 한 덩어리가 되어 휴대폰까지 둘 다 버려졌고, 유선(02x…)은 아예 읽히지 않았다.
+    assert extract_phones("Liên hệ: 091.234.5678 - 023.912.34567 - 0922.333.444") == ["0912345678", "02391234567", "0922333444"]
+    assert extract_phones("0912 345 678 / 028.3456.7890") == ["0912345678", "02834567890"]
+    assert extract_phones("(Mr Nam) 024 3825 1234") == ["02438251234"]
+    for bad in ("02111111111", "0211111111", "0901234567890", "Lương 15.000.000 - 20.000.000"):
+        assert extract_phones(bad) == [], bad
+    # 0으로 가린 화면 값(#872 기존 39건 재추출 47470570246, Việc Làm Nhà Máy 'Điện thoại: 0972 000000')은 번호가 아니다 — 가짜 연락처로 등록되지 않게
+    assert extract_phones("Người liên hệ: Ms Nguyệt Email: hr@t 000000000000 Điện thoại: 0972 000000") == []
+    assert extract_phones("0354 000000 / 0912 345 678") == ["0912345678"] and extract_phones("0912 300 000") == ["0912300000"]
+
+
+def test_deadline_day_is_open_like_the_screen_and_db() -> None:
+    """1-B(F2): 마감 당일은 열림, 지난 날만 만료 — 화면(isJobOpen)·알림 RPC와 같은 기준. 오늘은 베트남 날짜."""
+    assert_false(is_expired("2026-11-23", today="2026-11-23"), "the deadline day itself is still open")
+    assert_true(is_expired("2026-11-22", today="2026-11-23"), "the day after the deadline is expired")
+    assert_false(is_expired("", today="2026-11-23"), "no deadline stays open")
+    from datetime import datetime, timezone
+    from job_criteria import today_vn
+    assert_equal(today_vn(datetime(2026, 11, 22, 18, 30, tzinfo=timezone.utc)), "2026-11-23", "UTC 18:30 is already the next day in Vietnam")
+    assert_equal(today_vn(datetime(2026, 11, 22, 16, 59, tzinfo=timezone.utc)), "2026-11-22", "UTC 16:59 is still the same day in Vietnam")
+
+
+def test_contact_needs_enough_digits_like_the_db_gate() -> None:
+    """1-B(F3): '연락처 있음' = 전화·Zalo에 숫자 8자리 이상(DB 공개 게이트와 같은 기준). 정상 연락처는 어떤 표기든 통과해야 한다."""
+    normal = ["0912345678", "0912 345 678", "091.234.5678", "+84 912 345 678", "84912345678", "(028) 3822 1234", "028-3822-1234", "09123456"]
+    for value in normal:
+        assert_true(has_application_path(value, "", ""), f"normal phone is accepted: {value!r}")
+        assert_true(has_application_path("", value, ""), f"normal zalo value is accepted: {value!r}")
+    assert_true(has_application_path("", "https://zalo.me/0912345678", ""), "zalo link with the number is accepted")
+    for value in ["", "0912345", "abc", "---", "zalo", "N/A"]:
+        assert_false(has_application_path(value, "", ""), f"not a contact: {value!r}")
+        assert_false(has_application_path("", value, ""), f"not a zalo contact: {value!r}")
+    assert_true(has_application_path("---", "", "https://vieclam24h.vn/abc.html"), "a valid source page is still its own path (unchanged)")
+    from job_criteria import CRITERIA, MIN_CONTACT_DIGITS
+    assert_equal(MIN_CONTACT_DIGITS, 8, "contact needs 8 digits (the DB publish-gate value)")
+    assert_true(CRITERIA["deadline"]["open_through_deadline_day"] is True, "deadline day is open (shared with the screen)")
+    assert_equal(len(CRITERIA["required_fields"]), 9, "the confirmed nine required fields")
+
+
+def test_email_counts_as_public_contact_but_not_as_phone_zalo_test_criterion() -> None:
+    """Lee 2026-11-30: 전체 채용공고 연락처 인정 기준 = 전화·Zalo 8자리 또는 원문 이메일. 연락처 확보 시험의 기준(has_enough_contact)은 전화·Zalo 그대로."""
+    from job_criteria import has_email_contact, has_enough_contact
+    from job_quality import has_application_path
+    text = "Cần tuyển công nhân. Gửi hồ sơ về tuyendung@congty-abc.com.vn hoặc gọi sau"
+    assert has_email_contact(text) and has_email_contact("", "HR@Example.COM")
+    assert not has_email_contact("abc@", "@xyz.com", "email: không có", "a@b", None, "")
+    assert not has_enough_contact("tuyendung@congty-abc.com.vn", ""), "전화·Zalo 시험 기준은 이메일을 세지 않는다"
+    assert has_application_path("", "", "", source_page_valid=False, has_apply_affordance=False, contact_text=text)
+    assert not has_application_path("", "", "", source_page_valid=False, has_apply_affordance=False, contact_text="liên hệ trực tiếp")
+
+def test_log_lines_mask_phone_and_email() -> None:
+    """공개 저장소 실행 기록: 제목·오류 줄의 전화번호(10자리 휴대폰·11자리 유선)·이메일은 가린다(C-12). 번호 읽기는 extract_phones와 같은 정규식."""
+    import job_quality as jq
+    from source_fields import JobErrors, RuleRejections
+    assert jq.mask_contacts("Tuyển NV LH 0912.345.678 / 023.636.56136 hr@cty.vn") == "Tuyển NV LH [số] / [số] [email]"
+    assert jq.mask_contacts(None) == "" and jq.mask_contacts("Tuyển 20 người") == "Tuyển 20 người"
+    errs, rej = JobErrors(), RuleRejections()
+    errs.add("Tuyển gấp 0912345678", ValueError("x 0987654321"), key="id:1")
+    rej.add("no_contact", "Tuyển gấp 0912345678")
+    assert "0912345678" not in str(errs.failed) and "0987654321" not in str(errs.failed) and "0912345678" not in str(rej.samples)
+
+
+def test_province_centers_are_search_bias_only() -> None:
+    """#1380 묶음 4: 성 중심 좌표는 지오코딩 검색 치우침·범위에만 쓰고 핀으로 쓰지 않는다(지도 위치 절대 원칙). 성 목록과 좌표 표는 같은 성만 가진다."""
+    import pathlib
+    import re
+    from job_quality import LISTING_CITY_KEYWORDS, PROVINCE_COORDS
+    assert set(PROVINCE_COORDS) == set(LISTING_CITY_KEYWORDS), "성 목록과 성 중심 좌표 표가 어긋남"
+    here = pathlib.Path(__file__).parent
+    users = [f.name for f in here.glob("*.py") if not f.name.startswith("test_") and f.name != "job_quality.py"
+             and re.search(r"^\s*from job_quality import[^\n]*\bPROVINCE_COORDS\b", f.read_text(encoding="utf8"), re.M)]
+    assert users == ["geocode.py"], f"성 중심 좌표를 쓰는 곳이 늘었음: {users}"
+    geo = (here / "geocode.py").read_text(encoding="utf8")
+    assert re.search(r"REGION_BIAS_CENTERS[^\n]*=\s*\{[^}]*PROVINCE_COORDS", geo), "geocode는 검색 치우침 표로만 받는다"
+
+
+def test_province_names_single_source() -> None:
+    """#1380 C·#1388: 성 이름·별칭·좌표는 policy/province-names.json 한 곳 — job_quality.py는 그 파일만 읽고 따로 들고 있지 않는다.
+    값은 이전과 같다(29개 성·순서·좌표·영어 표기 인식)."""
+    import json
+    import pathlib
+    import re
+    import job_quality
+    root = pathlib.Path(__file__).resolve().parents[1]
+    data = json.loads((root / "policy/province-names.json").read_text("utf-8"))
+    assert job_quality.LISTING_CITY_KEYWORDS == [e["name"] for e in data["listing"]]
+    assert {n: list(c) for n, c in job_quality.PROVINCE_COORDS.items()} == {e["name"]: [e["lat"], e["lng"]] for e in data["listing"]}
+    src = (root / "crawler/job_quality.py").read_text("utf-8")
+    assert not re.search(r"^LISTING_CITY_KEYWORDS\s*=|^PROVINCE_COORDS[^\n]*=\s*\{|re\.compile\(r\"\\b(?:hanoi|hcm)", src, re.M), "성 목록·좌표·별칭은 job_quality.py에 다시 적지 않는다"
+    # 화면(administrativeArea.ts)이 쓰는 원래 성 key에 모두 들어 있다 — 같은 성을 두 곳에서 다르게 부르지 않는다.
+    keys = {p["key"] for p in data["provinces"]}
+    assert len(data["listing"]) == 29 and len(data["provinces"]) == 63 and all(e["key"] in keys for e in data["listing"])
+    # 이전 결과 그대로: 베트남어·영어·약어 표기 인식과 첫 등장 순서.
+    assert job_quality.LISTING_CITY_KEYWORDS[:2] == ["Hồ Chí Minh", "Hà Nội"] and job_quality.LISTING_CITY_KEYWORDS[-1] == "Cà Mau"
+    assert job_quality.PROVINCE_COORDS["Hồ Chí Minh"] == (10.7769, 106.7009) and job_quality.PROVINCE_COORDS["Gia Lai"] == (13.9833, 108.0)
+    assert job_quality.guess_all_provinces_from_text("Yen Hoa Ward, Hanoi; TPHCM; Đà Nẵng") == ["Hà Nội", "Hồ Chí Minh", "Đà Nẵng"]
+    assert job_quality.guess_all_provinces_from_text("Hanoi, TP.HCM") == ["Hà Nội", "Hồ Chí Minh"]
+    assert job_quality.guess_province_from_text("Ho Chi Minh City") == "Hồ Chí Minh"
+    assert job_quality.guess_province_from_text("Bình Dương") is None
 
 
 def main() -> int:
     tests = [
+        test_province_centers_are_search_bias_only, test_province_names_single_source,
         test_classifier, test_quality_helpers, test_payload_validation,
         test_debt_collection_quality_filter_fix,
         test_work_locations, test_address_pipeline_standard, test_compute_job_updates,
-        test_parse_listing_card_lines,
         test_normalize_location_province_fallback, test_guess_province_from_text_recognizes_english_province_names,
         test_location_validation_and_multi_province,
         test_work_location_context_filtering, test_unknown_location_never_defaults_to_a_city,
         test_exact_address_takes_priority_over_approximate,
-        test_detail_page_company_and_salary_extraction,
         test_extract_work_hours_free_text_preserves_split_shifts,
         test_hours_and_work_days_extraction_fix,
         test_compute_all_locations_c1_verified_requires_every_location_source_verified,
@@ -1256,6 +1241,10 @@ def main() -> int:
         test_valid_categories_matches_new_taxonomy_and_classify_output_passes_validation,
         test_title_first_classification_company_not_used_for_cafe_cleaning,
         test_extract_phones_only_real_vietnam_mobile_numbers,
+        test_deadline_day_is_open_like_the_screen_and_db,
+        test_contact_needs_enough_digits_like_the_db_gate,
+        test_email_counts_as_public_contact_but_not_as_phone_zalo_test_criterion,
+        test_log_lines_mask_phone_and_email,
     ]
     for test in tests:
         test()

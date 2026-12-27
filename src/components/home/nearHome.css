@@ -1,0 +1,213 @@
+/* 메인 "내 주변 일자리"·오늘 신규·B/C등급 광고(대표 2026-12-23 시안). PC(.hmx)와 모바일이 같은 부품을 쓴다. */
+:root { --near-green: #0b6b3f; --near-green-soft: #e8f6ea; }
+
+.near-link { color: var(--near-green); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.near-link:hover { text-decoration: underline; }
+/* 글자·아이콘 위에 겹친 선택 칸(보이는 것은 글자, 누르면 브라우저 선택 목록) */
+.near-pick { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+.near-pick select { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); opacity: 0; cursor: pointer; font-size: 16px; }
+.near-pick:focus-within { outline: 2px solid var(--near-green); outline-offset: 4px; border-radius: 4px; }
+
+.job-photo { position: relative; display: block; overflow: hidden; background: #f1f5f9; }
+.job-photo > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.job-photo--mark { border: 1px solid #dfe3e8; background: #fff; box-sizing: border-box; }   /* 로고는 자르지 않고 흰 칸 안에 전체 */
+.job-photo--mark > img { padding: 10px; object-fit: contain; box-sizing: border-box; }
+.job-photo--name { display: flex; align-items: center; justify-content: center; padding: 8px; border: 1px solid #dfe3e8; background: #fff; box-sizing: border-box; }
+.job-photo--name b { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: #0f172a; font-size: 13px; line-height: 18px; text-align: center; overflow-wrap: anywhere; }
+.job-photo--brand { display: flex; align-items: center; justify-content: center; background-image: linear-gradient(135deg, rgba(255, 255, 255, .16), rgba(0, 0, 0, .22)); }
+.job-photo--brand > img { width: auto; height: auto; max-width: 56%; max-height: 56%; padding: 6px; background: #fff; border-radius: 8px; object-fit: contain; box-sizing: border-box; }
+
+/* ── 칩 ── */
+.near-chips { display: flex; gap: 8px; }
+.near-chips button, .near-more select { height: 36px; padding: 0 14px; border: 1px solid #dfe3e8; border-radius: 999px; background: #fff; color: #1f2937; font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.near-chips button { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.near-chips button[aria-pressed="true"] { background: var(--near-green); border-color: var(--near-green); color: #fff; font-weight: 700; }
+
+/* ── 목록 ── */
+.near-side__head { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 8px 0; font-size: 14px; font-weight: 600; color: #1f2937; }
+.near-scroll { scrollbar-width: thin; scrollbar-color: #b9c4bd transparent; }
+.home-jobs-grid.near-list { display: block; }
+.near-list__label { position: sticky; top: 0; z-index: 1; margin: 0; padding: 6px 0; background: #dbe1e8; font-size: 12px; font-weight: 700; color: var(--near-green); }
+.home-jobs-grid.near-list a.near-item { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #e8ebee; color: #1f2937; text-decoration: none; }
+.home-jobs-grid.near-list .near-list__group:last-of-type a.near-item:last-child { border-bottom: 0; }
+.near-item__photo { height: 88px; border-radius: 12px; }
+.near-item__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 14px; line-height: 20px; }
+.near-item__body > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.near-item__title { font-size: 15px; font-weight: 600; color: #111827; }
+.near-item:hover .near-item__title { color: var(--near-green); }
+.near-item__where { display: flex; align-items: center; gap: 4px; color: var(--near-green); font-size: 13px; }
+.near-item__where svg { flex: none; color: #dc2626; }
+.near-item__where span { overflow: hidden; text-overflow: ellipsis; }
+.near-item__count { color: #6b7280; font-size: 13px; }
+.near-list__more { padding: 12px; text-align: center; color: #6b7280; font-size: 13px; }
+.hmx-empty { margin: 0; padding: 24px; text-align: center; color: #64748b; }
+
+/* ── PC 지도·목록 ── */
+.hme.hmx {
+  --hmx-h: calc((clamp(425px, calc(25vh + 215px), 485px) + 100px) * 2 / 3);   /* 대표 2026-12-22: 목록·지도 칸 높이 */
+  display: grid; height: auto; overflow: visible; background: transparent; border: 0; border-radius: 0;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto;
+  grid-template-areas: "head head" "bar bar" "hint hint" "map panel" "all all";
+  column-gap: 16px; row-gap: 14px;
+}
+.near-head { grid-area: head; display: flex; align-items: baseline; gap: 12px; }
+.near-head h2, .home-row h2 { margin: 0; font-size: 20px; font-weight: 800; color: #111827; }
+.near-head__origin { color: #6b7280; font-size: 13px; }
+.near-head .near-link { margin-left: auto; }
+.hmx-bar { grid-area: bar; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.near-more { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.near-more select { padding: 0 8px 0 12px; font-size: 13px; color: #4b5563; max-width: 170px; }
+.near-range { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #4b5563; white-space: nowrap; }
+.near-range input { width: clamp(96px, calc(100vw - 1000px), 192px); height: 24px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
+/* 막대 두께 2배: 8 → 16px, 손잡이 16 → 24px(대표 2026-12-26). 채워진 끝은 손잡이 가운데에 맞춘다. */
+.near-range input::-webkit-slider-runnable-track { height: 16px; border: 1px solid #b4bcc6; border-radius: 8px; box-sizing: border-box; background: linear-gradient(var(--near-green), var(--near-green)) 0 / calc(12px + (100% - 24px) * var(--fill)) 100% no-repeat #fff; }
+.near-range input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -5px; border: 0; border-radius: 50%; background: var(--near-green); }
+.near-range input::-moz-range-track { height: 16px; border: 1px solid #b4bcc6; border-radius: 8px; box-sizing: border-box; background: #fff; }
+.near-range input::-moz-range-progress { height: 16px; border-radius: 8px; background: var(--near-green); }
+.near-range input::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--near-green); }
+.near-range input:focus-visible { outline: 2px solid var(--near-green); outline-offset: 3px; border-radius: 12px; }
+.near-range button { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 1px solid #d9dee5; border-radius: 50%; background: #fff; color: #64748b; cursor: pointer; }
+.hmx-hint { grid-area: hint; margin: 0; }
+.hmx-mapcard { grid-area: map; height: var(--hmx-h); min-width: 0; }
+.hme.hmx .hme__map { isolation: isolate; height: 100%; min-height: 0; border-radius: 16px; }
+.hmx .vietmapgl-ctrl-top-left, .hmx .maplibregl-ctrl-top-left, .hmx .leaflet-top.leaflet-left { top: 48px; }   /* 확대 단추를 건수 표시 아래로 */
+.near-side { min-width: 0; }
+.hmx .near-side { grid-area: panel; height: var(--hmx-h); display: flex; flex-direction: column; }
+.hme.hmx .hme__panel { flex: 1; min-height: 0; height: auto; border: 0; padding: 0 8px 0 0; overflow-y: auto; }
+.near-all { grid-area: all; justify-self: end; }
+.near-total { position: absolute; top: 12px; left: 12px; z-index: 1050; margin: 0; padding: 7px 14px; border-radius: 999px; background: #fff; box-shadow: 0 1px 5px rgba(15, 23, 42, .2); color: var(--near-green); font-size: 14px; font-weight: 600; pointer-events: none; }
+.near-locate { position: absolute; right: 12px; bottom: 34px; z-index: 1050; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 1px 6px rgba(15, 23, 42, .28); color: var(--near-green); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+
+/* ── 핀 작은 창 ── */
+.near-pop { position: absolute; z-index: 1100; padding: 8px; box-sizing: border-box; border-radius: 14px; background: #fff; box-shadow: 0 8px 26px rgba(15, 23, 42, .28); pointer-events: none; }
+.near-pop__job { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; align-items: center; padding: 4px 0; }
+.near-pop__photo { height: 76px; border-radius: 10px; }
+.near-pop__job > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; line-height: 17px; color: #4b5563; }
+.near-pop__job > div > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.near-pop strong { font-size: 13px; color: #111827; }
+.near-pop__dist { display: flex; align-items: center; gap: 3px; color: var(--near-green); }
+.near-pop__pay { color: #111827; font-weight: 700; }
+.near-pop p { margin: 2px 0 0; font-size: 12px; text-align: center; color: #4b5563; }
+.hme-job__photo { height: 150px; margin-bottom: 12px; border-radius: 12px; }
+.hme-tag--near { color: var(--near-green); }
+
+/* ── 가로 줄(오늘 신규·B·C) ── */
+.home-row { --cols: 3; --gap: 16px; margin: 28px 0 0; padding-top: 28px; border-top: 1px solid #a6b0bb; }
+/* 구역마다 같은 선(대표 2026-12-26 A안): 주요 일자리도 위에 선 */
+.layout--d .home-page section.pjs { margin-top: 28px; padding-top: 28px; border-top: 1px solid #a6b0bb; }
+.home-row__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.home-row__head > div:first-child { min-width: 0; }
+.home-row__head p { margin: 4px 0 0; color: #6b7280; font-size: 14px; }
+.home-row__arrows { display: flex; gap: 8px; }
+.home-row__arrows button { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 1px solid #b9d3c4; border-radius: 50%; background: #fff; color: var(--near-green); cursor: pointer; }
+.home-row__arrows button:disabled { border-color: #e5e8eb; color: #c3c9cf; cursor: default; }
+.home-row__track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols)); gap: var(--gap); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.home-row__track::-webkit-scrollbar { display: none; }
+.home-row__track > a { min-width: 0; scroll-snap-align: start; color: #111827; text-decoration: none; }
+.home-row__track > a:focus-visible { outline: 2px solid var(--near-green); outline-offset: -2px; border-radius: 14px; }
+
+.new-card { display: flex; flex-direction: column; font-size: 14px; line-height: 21px; }
+.new-card > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.new-card__pic { position: relative; margin-bottom: 8px; border-radius: 14px; }
+.new-card__pic .job-photo { height: 200px; }
+.new-card__pic > b { position: absolute; top: 12px; left: 12px; padding: 5px 12px; border-radius: 999px; background: #fff; color: var(--near-green); font-size: 13px; font-weight: 600; line-height: 18px; }
+.new-card > strong { font-size: 16px; font-weight: 600; line-height: 24px; }
+.new-card__meta { color: #6b7280; }
+
+/* PC 새 일자리 흰 카드(오른쪽 작은 사진) — 위아래 줄과 같은 4칸, 높이는 25% 낮게(대표 2026-12-26: 높이가 다 같으면 재미없음) */
+.home-row.new-today--plain { --cols: 4; --gap: 14px; }
+.home-row__track > a.new-plain { position: relative; display: flex; flex-direction: column; box-sizing: border-box; min-height: 159px; padding: 12px 16px; border: 1px solid #e2e6ea; border-radius: 18px; background: #fff; font-size: 14px; line-height: 21px; }
+.home-row__track > a.new-plain:hover { border-color: var(--near-green); }
+.new-plain > em { position: absolute; top: 10px; right: 10px; padding: 3px 9px; border-radius: 999px; background: #e9f5ee; color: var(--near-green); font-size: 12px; font-style: normal; font-weight: 600; line-height: 18px; }
+.new-plain__name { display: flex; align-items: center; gap: 8px; min-height: 32px; color: #4b5563; font-size: 14px; }
+.new-plain__name i { min-width: 0; overflow: hidden; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+.new-plain__name img { width: 32px; height: 32px; flex: none; border-radius: 6px; object-fit: contain; }
+.new-plain > strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 2px 0 3px; font-size: 16px; font-weight: 600; line-height: 22px; }
+.new-plain__pay { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.new-plain__meta { display: flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 2px; color: #6b7280; font-size: 13px; }
+.new-plain__meta i { min-width: 0; overflow: hidden; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+.new-plain__meta svg { flex: none; color: var(--near-green); }
+/* 공식 캐릭터(흰둥이) 전신, 배경은 대표가 보낸 원본 그림의 바탕색 */
+.home-row__track > a.new-plain--all { overflow: hidden; border-color: #e6dfcd; background: linear-gradient(165deg, #f3efe5, #faf5ec); color: var(--near-green); }
+.new-plain--all::before { content: ''; position: absolute; right: 24px; bottom: 5px; width: 92px; height: 12px; border-radius: 50%; background: radial-gradient(closest-side, rgb(120 95 60 / .28), transparent); }
+.new-plain--all img { position: absolute; right: 12px; bottom: 10px; width: auto; height: 138px; }
+.new-plain--all span { position: relative; display: flex; flex-direction: column; gap: 6px; max-width: 150px; }
+.new-plain--all b { font-size: 17px; line-height: 24px; }
+.new-plain--all small { color: #6d6552; font-size: 13px; line-height: 18px; }
+.home-row__track > a.new-plain:hover { text-decoration: none; }
+.home-row__track > a.new-plain--pic { overflow: hidden; padding-right: 128px; }
+.new-plain__pic { position: absolute; top: 0; right: 0; bottom: 0; width: 112px; }
+.new-plain__pic .job-photo { height: 100%; }
+.new-today--plain .home-row__track:has(> .new-plain--empty) { grid-auto-columns: 100%; }
+.home-row__track > a.new-plain--empty { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; min-height: 96px; padding: 18px 24px; color: #4b5563; font-size: 15px; }
+.new-plain--empty b { display: flex; align-items: center; gap: 4px; flex: none; color: var(--near-green); font-weight: 600; }
+
+.ad-badge { width: fit-content; margin: 10px 0 0 auto; padding: 2px 8px; border: 1px solid #dfe3e8; border-radius: 6px; background: #fff; color: #8a929c; font-size: 11px; line-height: 16px; }
+.ad-image__card { position: relative; display: block; height: 250px; border-radius: 18px; overflow: hidden; background: #1f2937; }
+.ad-image__card > .job-photo { height: 100%; }
+.ad-image__card::after { content: ''; position: absolute; inset: 0; background: rgba(15, 23, 42, .38); }
+.ad-image .job-photo .ai-badge, .ad-image .job-photo .photo-badge { z-index: 2; left: 10px !important; right: auto !important; top: 10px; bottom: auto !important; }
+.ad-image__logo { position: absolute; z-index: 1; top: 10px; right: 10px; display: flex; align-items: center; justify-content: center; width: 116px; height: 64px; padding: 8px 10px; box-sizing: border-box; border-radius: 14px; background: #fff; }
+.ad-image__logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.ad-image__logo b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; color: #1f2937; font-size: 13px; line-height: 18px; text-align: center; }
+.ad-image__text { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 6px; padding: 14px 18px; border-radius: 14px; background: rgba(15, 23, 42, .55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; }
+.ad-image__text strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 17px; line-height: 24px; }
+.ad-image__text > span { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 20px; color: #e2e8f0; }
+.ad-image__text > span > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-image__text b { flex: none; max-width: 65%; color: #fff; font-weight: 600; }
+
+.home-row.ad-basic { --cols: 4; --gap: 14px; }   /* 기존 공고 목록과 같은 카드·같은 칸 폭 */
+.ad-basic .home-row__track { grid-template-columns: none; }
+.ad-basic--grid .home-row__track { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }   /* PC: 4칸씩 아래로 */
+.all-jobs { position: relative; display: flex; align-items: center; height: 112px; margin-top: 20px; padding-left: 150px; overflow: hidden; border: 1px solid #e6dfcd; border-radius: 14px; background: linear-gradient(165deg, #f3efe5, #faf5ec); color: var(--near-green); text-decoration: none; }
+.all-jobs:hover { background: #efe8d8; color: var(--near-green); text-decoration: none; }
+.all-jobs:focus-visible { outline: 2px solid var(--near-green); outline-offset: 2px; }
+.all-jobs img { position: absolute; left: 40px; bottom: 6px; height: 100px; }
+.all-jobs b { display: block; font-size: 21px; font-weight: 800; }
+.all-jobs small { display: block; margin-top: 4px; color: #6b7280; font-size: 14px; }
+
+@media (max-width: 760px) {
+  .hme-mobile-toolbar .near-link { min-height: 0; padding: 4px 0; border: 0; background: none; color: var(--near-green); font-size: 13px; }
+  .hme-mobile-toolbar > .near-chips { width: 100%; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .hme-mobile-toolbar > .near-chips button { height: 34px; min-height: 34px; padding: 0 12px; border-radius: 999px; font-size: 13px; }
+  .hme-mobile-toolbar > .near-chips button[aria-pressed="true"] { background: var(--near-green); border-color: var(--near-green); }
+  .near-side { padding: 12px 14px; background: #fff; }
+  .near-side__head { padding-right: 0; }
+  .near-list__label { background: #fff; }
+  .near-side__scope { margin: 0 0 4px; color: #6b7280; font-size: 13px; }
+  .near-side__scope strong { color: var(--near-green); }
+  .hme .hme__panel.near-scroll { max-height: 430px; padding: 0; border: 0; overflow-y: auto; }
+  .home-jobs-grid.near-list a.near-item { grid-template-columns: 104px minmax(0, 1fr); }
+  .near-item__photo { height: 80px; }
+  .near-all { display: block; padding-top: 10px; text-align: right; }
+  /* 카드 2개 반이 보이게 — 옆으로 더 있다는 표시 */
+  .home-row { --cols: 2.2; --gap: 10px; margin: 14px 0 0; padding: 18px 14px; border-top: 0; background: #fff; }
+  .home-row.ad-basic { --cols: 1.2; --gap: 14px; padding-top: 18px; }
+  .home-row h2 { font-size: 17px; }
+  .new-card__pic .job-photo { height: 118px; }
+  .new-card__pic > b { top: 8px; left: 8px; padding: 3px 9px; font-size: 11px; }
+  .new-card > strong, .ad-image__text strong { font-size: 14px; }
+  .new-card__meta, .new-card__pay { font-size: 13px; }
+  .home-row.ad-image { --cols: 1.4; }
+  .home-row.ad-image .home-row__track { grid-template-rows: repeat(2, auto); }
+  .ad-image__card { height: 180px; }
+  .ad-image__logo { width: 92px; height: 50px; border-radius: 11px; }
+  .ad-image__text { left: 8px; right: 8px; bottom: 8px; padding: 10px 12px; gap: 3px; }
+  .ad-image__text strong { line-height: 20px; }
+}
+
+/* ── 전체 목록 화면으로 넘어온 조건 ── */
+.near-conditions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.near-conditions button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid #b9d3c4; border-radius: 999px; background: var(--near-green-soft); color: var(--near-green); font: inherit; font-size: 13px; cursor: pointer; }
+.near-conditions p { flex-basis: 100%; margin: 0; color: #6b7280; font-size: 13px; }
+
+/* PC 주목할 기업: 4칸씩 아래로 3줄(대표 2026-12-25), 높이는 주요 일자리 카드(260px)보다 20% 낮게(대표 2026-12-24). 모바일은 2줄 가로 스크롤 그대로 */
+@media (min-width: 761px) {
+  .home-row.ad-image { --cols: 4; --gap: 14px; }
+  .ad-image .home-row__track { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+  .ad-image__card { height: 208px; }
+  .ad-image__card::after { background: linear-gradient(to bottom, rgba(15, 23, 42, .06) 30%, rgba(15, 23, 42, .6)); }
+  .ad-image__logo { width: 104px; height: 54px; border-radius: 12px; }
+  .ad-image__text { left: 10px; right: 10px; bottom: 10px; padding: 10px 14px; gap: 4px; }
+  .ad-image__text strong { font-size: 15px; line-height: 21px; }
+}

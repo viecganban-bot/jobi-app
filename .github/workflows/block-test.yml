@@ -1,0 +1,31 @@
+name: 블록 단독 시험 (수동)
+
+# 대표 지시 2026-12-01(#1171): GitHub Actions 화면에서 버튼 하나로 한 블록의 시험만 돌려 결과(초록/빨강)를 직접 확인한다.
+# 기존 시험 실행기 scripts/run-tests.mjs --block=NN(#1316)을 그대로 부른다. 필수 검사가 아니고 PR·push로 돌지 않는다. DB·비밀값을 쓰지 않는다.
+on:
+  workflow_dispatch:
+    inputs:
+      block:
+        description: 시험할 블록 번호
+        type: choice
+        default: '02'
+        options: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12']
+
+permissions:
+  contents: read
+
+jobs:
+  block-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 블록 ${{ inputs.block }} 단독 시험
+        env:
+          BLOCK: ${{ inputs.block }}
+        run: node --experimental-strip-types scripts/run-tests.mjs --block="$BLOCK"

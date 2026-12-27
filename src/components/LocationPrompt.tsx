@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { isAutomation, markPromptAsked, promptAlreadyAsked, requestUserLocation } from '../lib/userLocation'
+import { allowedBefore, isAutomation, markPromptAsked, promptAlreadyAsked, requestUserLocation } from '../lib/userLocation'
 
 // 첫 방문 위치 허용 창(2026-10-20 Lee 확정 문구). 한 번만 띄우고, 거절해도 앱은 그대로 쓸 수 있다.
 export function LocationPrompt() {
@@ -15,7 +15,8 @@ export function LocationPrompt() {
       let state: PermissionState | null = null
       try { state = (await navigator.permissions?.query({ name: 'geolocation' as PermissionName }))?.state ?? null } catch { state = null }
       if (!alive) return
-      if (state === 'granted') { void requestUserLocation(); return }
+      // '이번만 허용'한 브라우저는 다음 방문에 granted가 아니다 — 지난번에 허용했으면 다시 위치를 받는다(대표 2026-12-24).
+      if (state === 'granted' || (state !== 'denied' && allowedBefore() && !pathname.startsWith('/admin'))) { void requestUserLocation(); return }
       if (pathname.startsWith('/admin') || promptAlreadyAsked() || state === 'denied') return
       setOpen(true)
     })()

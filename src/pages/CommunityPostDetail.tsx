@@ -1,277 +1,149 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { CATEGORY_ICONS, CATEGORY_LABELS } from '../data/categories'
-import { useAuth } from '../context/AuthContext'
-import {
-  POST_CATEGORY_META,
-  addComment,
-  getPost,
-  incrementViews,
-  loadComments,
-  loadLikedPostIds,
-  toggleLike,
-  type CommunityPost,
-  type PostComment,
-} from '../lib/communityStorage'
-import type { JobCategory } from '../types/job'
+// 익명 게시판 글 보기(대표 2026-12-26 승인 시안): 회사 · 별명만 표시, 답글 한 단계, 글쓴이 댓글에는 '작성자' 표시(DB가 정함).
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Heart, MessageCircle } from 'lucide-react'
+import { TranslateNotice } from '../components/TranslateNotice'
+import { Avatar, CompanyInput, Nick, useLoginGate, useMask } from '../components/community/boardParts'
 import { ReportButton } from '../components/ReportButton'
+import { PHONE_MESSAGE, boardError, channelOf, companyPath, hasPhone, shortCount } from '../lib/communityBoard'
+import {
+  addComment, getPost, incrementViews, loadComments, loadLikedCommentIds, loadLikedPostIds, toggleCommentLike, toggleLike, type CommunityPost, type PostComment,
+} from '../lib/communityStorage'
+import { useT } from '../lib/i18n'
+import { timeAgo as sharedTimeAgo } from '../lib/timeAgo'
+import { useCommunityTranslation } from '../lib/useCommunityTranslation'
+const timeAgo = (iso: string) => sharedTimeAgo(iso, { dateStyle: 'long' })
 
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime()
-  const m = Math.floor(diff / 60_000)
-  if (m < 1) return 'Vừa xong'
-  if (m < 60) return `${m} phút trước`
-  const h = Math.floor(m / 60)
-  if (h < 24) return `${h} giờ trước`
-  const d = Math.floor(h / 24)
-  if (d < 7) return `${d} ngày trước`
-  return new Date(iso).toLocaleDateString('vi-VN', { day: 'numeric', month: 'long', year: 'numeric' })
-}
-
-function Stars({ rating }: { rating: number }) {
-  return (
-    <span className="stars" aria-label={`${rating} sao`}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <span key={n} className={`star-btn${rating >= n ? ' star-btn--on' : ''}`}>★</span>
-      ))}
-    </span>
-  )
-}
+const Who = ({ company, name, isAuthor }: { company?: string; name: string; isAuthor?: boolean }) => (
+  <span className="cb-who"><span>{company && <span translate="no">{company} · </span>}<b><Nick name={name} /></b></span>{isAuthor && <em>Tác giả</em>}</span>
+)
 
 export function CommunityPostDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const location = useLocation()
-  const { user } = useAuth()
-
-  const [post, setPost] = useState<CommunityPost | undefined>(undefined)
+  const { user, need } = useLoginGate()
+  const mask = useMask()
+  const t = useT()
+  const [post, setPost] = useState<CommunityPost>()
   const [comments, setComments] = useState<PostComment[]>([])
   const [liked, setLiked] = useState(false)
-  const [likePending, setLikePending] = useState(false)
+  const [likedComments, setLikedComments] = useState<Set<string>>(new Set())
+  const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
-
-  const [commentBody, setCommentBody] = useState('')
-  const [commentName, setCommentName] = useState('')
-  const [commentError, setCommentError] = useState('')
-  const [posting, setPosting] = useState(false)
+  const [replyTo, setReplyTo] = useState<PostComment>()
+  const [menu, setMenu] = useState('')
+  const [body, setBody] = useState('')
+  const [nick, setNick] = useState<string>()
+  const [company, setCompany] = useState<string>()
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const userId = user?.id
+  const [original, setOriginal] = useState(false)
+  const trPost = useCommunityTranslation('post', useMemo(() => (id ? [id] : []), [id]))
+  const trComment = useCommunityTranslation('comment', useMemo(() => comments.map((c) => c.id), [comments]))
 
   const reload = useCallback(async () => {
     if (!id) return
     setLoading(true)
     try {
-      const [p, c, likedIds] = await Promise.all([
-        getPost(id),
-        loadComments(id),
-        user ? loadLikedPostIds(user.id) : Promise.resolve(new Set<string>()),
-      ])
-      setPost(p)
-      setComments(c)
-      setLiked(likedIds.has(id))
-      setLoadError('')
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Không thể tải bài viết.')
-    } finally {
-      setLoading(false)
-    }
-  }, [id, user])
-
+      const [p, c] = await Promise.all([getPost(id), loadComments(id)])
+      setPost(p); setComments(c); setLoadError('')
+    } catch { setLoadError('Không thể tải bài viết.') } finally { setLoading(false) }
+  }, [id])
   useEffect(() => { reload() }, [reload])
   useEffect(() => { if (id) incrementViews(id) }, [id])
+  useEffect(() => {
+    if (!id || !userId) return
+    loadLikedPostIds(userId).then((s) => setLiked(s.has(id))).catch(() => undefined)
+    loadLikedCommentIds(userId).then(setLikedComments).catch(() => undefined)
+  }, [id, userId])
 
-  const redirectHref = `/dang-nhap?redirect=${encodeURIComponent(location.pathname)}`
-
-  const handleLike = async () => {
-    if (!post) return
-    if (!user) { navigate(redirectHref); return }
-    if (likePending) return
-    setLikePending(true)
+  const like = async () => {
+    if (!post || need() || !userId || busy) return
+    setBusy(true)
     try {
-      const now = await toggleLike(post.id, user.id, liked)
+      const now = await toggleLike(post.id, userId, liked)
       setLiked(now)
-      setPost((prev) => (prev ? { ...prev, likes: now ? prev.likes + 1 : Math.max(0, prev.likes - 1) } : prev))
-    } catch {
-      // best-effort — reload() on next visit resyncs
-    } finally {
-      setLikePending(false)
-    }
+      setPost((p) => p && { ...p, likes: Math.max(0, p.likes + (now ? 1 : -1)) })
+    } catch { /* 다음에 열 때 다시 맞춰진다 */ } finally { setBusy(false) }
   }
-
-  const handleComment = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!post) return
-    if (!user) { navigate(redirectHref); return }
-    if (!commentBody.trim()) { setCommentError('Vui lòng nhập nội dung bình luận.'); return }
-    if (!commentName.trim()) { setCommentError('Vui lòng nhập tên hiển thị.'); return }
-
-    setPosting(true)
+  const likeComment = async (c: PostComment) => {
+    if (need() || !userId || busy) return
+    setBusy(true)
     try {
-      const comment = await addComment(post.id, commentBody.trim(), user.id, commentName.trim())
-      setComments((prev) => [...prev, comment])
-      setPost((prev) => (prev ? { ...prev, commentsCount: prev.commentsCount + 1 } : prev))
-      setCommentBody('')
-      setCommentError('')
-    } catch (err) {
-      setCommentError(err instanceof Error ? err.message : 'Không thể đăng bình luận.')
-    } finally {
-      setPosting(false)
-    }
+      const now = await toggleCommentLike(c.id, userId, likedComments.has(c.id))
+      setLikedComments((s) => { const n = new Set(s); if (now) n.add(c.id); else n.delete(c.id); return n })
+      setComments((cs) => cs.map((x) => (x.id === c.id ? { ...x, likes: Math.max(0, (x.likes ?? 0) + (now ? 1 : -1)) } : x)))
+    } catch { /* 위와 같음 */ } finally { setBusy(false) }
+  }
+  const send = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!post || need() || !userId || saving) return
+    const n = (nick ?? mask.nick).trim(), co = (company ?? mask.company).trim()
+    if (!body.trim()) { setError('Vui lòng nhập nội dung bình luận.'); return }
+    if (!n) { setError('Vui lòng nhập biệt danh.'); return }
+    if ([body, n, co].some(hasPhone)) { setError(PHONE_MESSAGE); return }
+    setSaving(true)
+    try {
+      const c = await addComment(post.id, body.trim(), userId, n, { company: co || undefined, parentId: replyTo?.id })
+      setComments((cs) => [...cs, c])
+      setPost((p) => p && { ...p, commentsCount: p.commentsCount + 1 })
+      mask.save(n, co); setBody(''); setReplyTo(undefined); setError('')
+    } catch (err) { setError(boardError(err, 'Không thể đăng bình luận.')) } finally { setSaving(false) }
   }
 
-  if (loading) {
-    return (
-      <div className="page post-detail-page">
-        <p>Đang tải…</p>
+  if (loading) return <div className="cb"><p className="cb-card cb-empty" role="status">Đang tải…</p></div>
+  if (loadError || !post) return (
+    <div className="cb"><div className="cb-card cb-empty"><h1>Không tìm thấy bài viết</h1><p>{loadError || 'Bài viết này đã bị xoá hoặc không tồn tại.'}</p><Link to="/cong-dong" className="cb-line">Quay lại cộng đồng</Link></div></div>
+  )
+  const ch = channelOf(post)
+  const comment = (c: PostComment, reply = false) => (
+    <div key={c.id} className={reply ? 'cb-reply' : 'cb-comment'}>
+      <div className="cb-comment__top"><Who company={c.company} name={c.authorName} isAuthor={c.isAuthor} /><small>{timeAgo(c.createdAt)}</small></div>
+      <p translate="no">{original ? c.body : trComment(c.id, c.body)}</p>
+      <div className="cb-nums">
+        <button type="button" className={likedComments.has(c.id) ? 'is-on' : ''} aria-pressed={likedComments.has(c.id)} aria-label="Thích" onClick={() => likeComment(c)}><Heart size={16} aria-hidden />{c.likes ?? 0}</button>
+        <button type="button" onClick={() => { if (!need()) setReplyTo(c) }}>Trả lời</button>
+        {menu === c.id ? <ReportButton targetType="community_post" targetId={`comment:${c.id}`} snapshot={{ title: c.body.slice(0, 120), author: c.authorName, url: `/cong-dong/${post.id}` }} />
+          : <button type="button" className="cb-more" aria-label="Thêm" onClick={() => setMenu(c.id)}>⋯</button>}
       </div>
-    )
-  }
-
-  if (loadError || !post) {
-    return (
-      <div className="page not-found">
-        <h1>Không tìm thấy bài viết</h1>
-        <p>{loadError || 'Bài viết này đã bị xoá hoặc không tồn tại.'}</p>
-        <Link to="/cong-dong" className="btn btn--primary">
-          Quay lại cộng đồng
-        </Link>
-      </div>
-    )
-  }
-
-  const meta = POST_CATEGORY_META[post.category]
+    </div>
+  )
+  const roots = comments.filter((c) => !c.parentId || !comments.some((x) => x.id === c.parentId))
 
   return (
-    <div className="page post-detail-page">
-      <button className="back-link" onClick={() => navigate('/cong-dong')}>
-        ← Quay lại cộng đồng
-      </button>
-
-      <article className="post-detail">
-        {/* Header */}
-        <header className="post-detail__header">
-          <div className="post-detail__badges">
-            <span className={`post-cat-badge ${meta.colorClass}`}>
-              {meta.icon} {meta.label}
-            </span>
-            {post.jobCategory && (
-              <span className="community-card__job-cat">
-                {CATEGORY_ICONS[post.jobCategory as JobCategory]}{' '}
-                {CATEGORY_LABELS[post.jobCategory as JobCategory] ?? post.jobCategory}
-              </span>
-            )}
-          </div>
-
-          <h1 className="post-detail__title">{post.title}</h1>
-
-          <div className="post-detail__meta">
-            {post.rating !== undefined && (
-              <span className="post-detail__rating">
-                <Stars rating={post.rating} />
-                <span className="post-detail__rating-text">{post.rating}/5 sao</span>
-              </span>
-            )}
-            {post.company && (
-              <span className="post-detail__company">🏢 {post.company}</span>
-            )}
-            <span className="post-detail__author">✍️ {post.authorName}</span>
-            <span className="post-detail__date">🕐 {timeAgo(post.createdAt)}</span>
-            <span className="post-detail__views">👁 {post.views}</span>
-          </div>
-          <ReportButton
-            targetType="community_post"
-            targetId={post.id}
-            snapshot={{ title: post.title, author: post.authorName, url: `/cong-dong/${post.id}` }}
-          />
-        </header>
-
-        {/* Media */}
-        {post.photoUrls.length > 0 && (
-          <div className="post-detail__gallery">
-            {post.photoUrls.map((url) => (
-              <img key={url} src={url} alt="" loading="lazy" />
-            ))}
-          </div>
-        )}
-
-        {/* Body */}
-        <div className="post-detail__body">
-          {post.body.split('\n').map((line, i) =>
-            line.trim() === '' ? <br key={i} /> : <p key={i}>{line}</p>,
-          )}
-        </div>
-
-        {/* Like */}
-        <div className="post-detail__like-row">
-          <button
-            className={`community-like-btn community-like-btn--lg${liked ? ' community-like-btn--active' : ''}`}
-            onClick={handleLike}
-            disabled={likePending}
-          >
-            ♥ {liked ? 'Đã thích' : 'Thích'} · {post.likes}
-          </button>
-          <span className="post-detail__share">
-            💬 {post.commentsCount} bình luận
-          </span>
+    <div className="cb cb--read">
+      <div className="cb-bar"><button type="button" aria-label="Quay lại cộng đồng" onClick={() => navigate('/cong-dong')}>‹</button><Link to={post.channel ? `/cong-dong?kenh=${post.channel}` : '/cong-dong'}>{ch.label}</Link></div>
+      <article className="cb-card cb-read">
+        <header className="cb-post__head"><Avatar {...ch} /><div><Who company={post.company} name={post.authorName} /><small><span>{timeAgo(post.createdAt)}</span> · <span>{`${shortCount(post.views)} lượt xem`}</span></small></div></header>
+        <TranslateNotice original={original} onToggle={() => setOriginal((v) => !v)} />
+        <h1 translate="no">{original ? post.title : trPost(post.id, post.title)}</h1>
+        <div className="cb-read__body" translate="no">{original ? post.body : trPost(post.id, post.body)}</div>
+        {post.photoUrls.length > 0 && <div className="cb-read__photos">{post.photoUrls.map((u) => <img key={u} src={u} alt="" loading="lazy" />)}</div>}
+        {post.company && <Link className="cb-tocompany" to={companyPath(post.company)}><b translate="no">{post.company}</b><span>Đánh giá và việc đang tuyển ›</span></Link>}
+        <div className="cb-nums">
+          <button type="button" className={liked ? 'is-on' : ''} aria-pressed={liked} aria-label="Thích" onClick={like}><Heart size={20} aria-hidden />{shortCount(post.likes)}</button>
+          <span aria-label="Bình luận"><MessageCircle size={20} aria-hidden />{shortCount(post.commentsCount)}</span>
+          <span className="cb-nums__end"><ReportButton targetType="community_post" targetId={post.id} snapshot={{ title: post.title, author: post.authorName, url: `/cong-dong/${post.id}` }} /></span>
         </div>
       </article>
-
-      {/* Comments */}
-      <section className="post-comments">
-        <h2 className="post-comments__title">Bình luận ({comments.length})</h2>
-
-        {comments.length === 0 ? (
-          <p className="post-comments__empty">Chưa có bình luận. Hãy là người đầu tiên!</p>
-        ) : (
-          <ul className="post-comments__list">
-            {comments.map((c) => (
-              <li key={c.id} className="post-comment">
-                <div className="post-comment__head">
-                  <span className="post-comment__author">{c.authorName}</span>
-                  <span className="post-comment__time">{timeAgo(c.createdAt)}</span>
-                </div>
-                <p className="post-comment__body">{c.body}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {/* Comment form */}
+      <section className="cb-card cb-comments">
+        <h2><span>Bình luận</span> {comments.length}</h2>
+        {roots.length === 0 && <p className="cb-empty">Chưa có bình luận. Hãy là người đầu tiên!</p>}
+        {roots.map((c) => <div key={c.id}>{comment(c)}{comments.filter((r) => r.parentId === c.id).map((r) => comment(r, true))}</div>)}
         {user ? (
-          <form className="post-comment-form" onSubmit={handleComment}>
-            <h3 className="post-comment-form__title">Thêm bình luận</h3>
-            <label className="field">
-              <span className="field__label">Tên hiển thị</span>
-              <input
-                className="field__input"
-                value={commentName}
-                onChange={(e) => setCommentName(e.target.value)}
-                placeholder="Tên hoặc biệt danh"
-                maxLength={40}
-              />
-            </label>
-            <label className="field">
-              <span className="field__label">Nội dung</span>
-              <textarea
-                className="field__input field__textarea"
-                rows={3}
-                value={commentBody}
-                onChange={(e) => setCommentBody(e.target.value)}
-                placeholder="Chia sẻ ý kiến của bạn..."
-              />
-            </label>
-            {commentError && <p className="form-error" role="alert">{commentError}</p>}
-            <button type="submit" className="btn btn--primary btn--sm" disabled={posting}>
-              {posting ? 'Đang đăng…' : 'Đăng bình luận'}
-            </button>
+          <form className="cb-form cb-say" onSubmit={send}>
+            {replyTo && <div className="cb-replyto"><span>Trả lời</span> <b translate="no">{replyTo.authorName}</b><button type="button" aria-label="Bỏ trả lời" onClick={() => setReplyTo(undefined)}>×</button></div>}
+            <textarea className="cb-input" rows={2} value={body} placeholder={t('Viết bình luận ẩn danh')} aria-label={t('Viết bình luận ẩn danh')} onChange={(e) => setBody(e.target.value)} />
+            <div className="cb-two">
+              <label><span>Biệt danh</span><input className="cb-input" value={nick ?? mask.nick} maxLength={40} onChange={(e) => setNick(e.target.value)} /></label>
+              <label><span>Công ty (không bắt buộc)</span><CompanyInput value={company ?? mask.company} onChange={setCompany} /></label>
+            </div>
+            {error && <p className="cb-error" role="alert">{error}</p>}
+            <button type="submit" className="cb-write" disabled={saving}>{saving ? 'Đang đăng…' : 'Đăng bình luận'}</button>
           </form>
-        ) : (
-          <div className="post-comment-form post-comment-form--locked">
-            <p>Đăng nhập để bình luận.</p>
-            <Link to={redirectHref} className="btn btn--primary btn--sm">
-              Đăng nhập
-            </Link>
-          </div>
-        )}
+        ) : <button type="button" className="cb-asklogin" onClick={() => need()}>Đăng nhập để bình luận ẩn danh</button>}
       </section>
     </div>
   )

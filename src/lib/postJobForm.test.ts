@@ -1,4 +1,4 @@
-import { normalizeVnPhone, composeSalary, composeHours, composeAge, composeHires, composeLocation, composeDescription } from './postJobForm.ts'
+import { loadSavedPostContact, savePostContact, POST_CONTACT_KEY, normalizeVnPhone, composeSalary, composeHours, composeAge, composeHires, composeLocation, composeDescription } from './postJobForm.ts'
 import { detailSections } from './jobDetailSections.ts'
 
 const eq = (a: unknown, b: unknown, m: string) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m}: ${JSON.stringify(a)} !== ${JSON.stringify(b)}`) }
@@ -32,4 +32,13 @@ const desc = composeDescription({ work: 'Lắp ráp linh kiện', overtime: '45k
 const keys = detailSections(desc).sections.map((s) => s.key)
 eq(keys, ['01', '03', '05', '06'], 'description headings map to detail sections')
 eq(composeDescription({ work: ' ', overtime: '', environment: '', process: '', benefitOther: '' }), null, 'work content required')
-console.log('postJobForm: phone/salary/hours/age/hires/address/description helpers pass')
+// 저장한 담당자(웹 공고 등록과 같은 저장 이름·모양, V3 등록 5단계 "Lưu thông tin người liên hệ")
+const mem = (init?: string) => { let v = init ?? null; return { getItem: (k: string) => (k === POST_CONTACT_KEY ? v : null), setItem: (k: string, x: string) => { if (k === POST_CONTACT_KEY) v = x }, peek: () => v } }
+eq(loadSavedPostContact(mem()), null, 'nothing saved')
+const m1 = mem(); eq(savePostContact({ name: ' Nguyễn Văn A ', phone: ' 0912345678 ' }, m1), true, 'save ok')
+eq(JSON.parse(m1.peek()!), { name: 'Nguyễn Văn A', phone: '0912345678' }, 'saved shape equals the web PostJob shape (trimmed name/phone)')
+eq(loadSavedPostContact(m1), { name: 'Nguyễn Văn A', phone: '0912345678' }, 'load what the web PostJob saved')
+eq(loadSavedPostContact(mem('{bad json')), null, 'broken value is ignored')
+eq(loadSavedPostContact(mem('{"name":"","phone":""}')), null, 'empty contact is ignored')
+eq(savePostContact({ name: 'a', phone: '1' }, { getItem: () => null, setItem: () => { throw new Error('quota') } }), false, 'storage failure does not throw')
+console.log('postJobForm: phone/salary/hours/age/hires/address/description/saved-contact helpers pass')

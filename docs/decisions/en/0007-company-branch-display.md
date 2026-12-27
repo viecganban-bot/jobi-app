@@ -4,6 +4,7 @@
 1. If the company name is already shown in the job title, do not repeat it on the second line of the top section. If a single branch name is confirmed from the source, show only that branch name on that line.
 2. If the posting has no branch name, do not render the entire second line, and do not retain blank height or spacing.
 3. If a posting includes multiple branches, do not arbitrarily select a representative branch for the top section. Display each branch in the order in which it appears in the source within the existing ③ Khu vực làm việc section.
+4. (Clarified by Lee on 2026-11-30) If the title does not contain the company name, show the company name on the second line. If the title contains it, do not repeat it and show only the branch name; if there is no branch name either, do not render the second line (this fills the gap between items 1 and 2).
 
 ## Common Processing Conditions
 - Do not process based on a specific job number or company name.
@@ -15,3 +16,4 @@
 
 ## Basis of Approval
 Lee's chat decision on 2026-11-01: "Yes" to all previous questions 1, 2, and 3.
+Lee's decision on 2026-11-30 (issue #1270): item 4 — show the company name on the second line when the title lacks it (matches the current implementation in src/lib/companyBranch.ts).

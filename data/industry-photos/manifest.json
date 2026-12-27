@@ -1,0 +1,3476 @@
+{
+  "_doc": "대표 이미지 목록(Lee 2026-11-27 승인 설계, 이미지 840장 계획 중 현재 일부). 이미지를 추가할 때는 파일을 public/images에 넣고 images에 한 줄만 더하면 되고 코드는 고치지 않는다. id = 고유 번호(고정 배정이 저장하므로 바꾸거나 재사용하지 않는다), group = 업종(category), roles = 맞는 공식 직업코드 앞자리(없으면 그 업종의 일반 사진), env = 근무환경(cardPhoto.ENV_KEYS 중 하나, 없으면 null), kind = stock(실제 사진)·ai(우리가 만든 그림), source = SOURCES.json 열쇠(stock), origin = 제작 출처(ai). 선택 순서: ① 세부 직무+근무환경 ② 세부 직무 ③ 업종 일반 ④ groups[업종].fallback(legacy = 기존 선택, neutral = 중립 기본 사진). 출처·라이선스(source/origin, SOURCES.json)는 지우지 않는다. [2026-12-14 재설계] 새 칸: envs(써도 되는 환경)·also_roles·fits(환경 일반 사진이 맞는 직무: any 또는 코드 앞자리)·product(공장 제품)·neutral·scene(실제 장면)·review(장면을 눈으로 확인한 기록 — 없으면 배정 후보 아님)·stage(v2 = 새 대조 전용, 전환 전 옛 선택은 건너뜀). 분류는 파일 이름이 아니라 scene 기준. 설계: docs/plans/2026-12-14-image-system-redesign.md",
+  "environment_groups": {
+    "nha_hang": "am_thuc_do_uong",
+    "nha_hang_nuong": "am_thuc_do_uong",
+    "nha_hang_lau": "am_thuc_do_uong",
+    "nha_hang_pho": "am_thuc_do_uong",
+    "cafe": "am_thuc_do_uong",
+    "ban_hang_sieu_thi": "quan_ly_ban_hang",
+    "ban_hang_dien_may": "quan_ly_ban_hang",
+    "ban_hang_dien_thoai": "quan_ly_ban_hang",
+    "ban_hang_noi_that": "quan_ly_ban_hang",
+    "ban_hang_thoi_trang": "quan_ly_ban_hang",
+    "ban_hang_tien_loi": "quan_ly_ban_hang",
+    "nha_may": "san_xuat_xay_dung",
+    "nha_may_dien_tu": "san_xuat_xay_dung",
+    "nha_may_nhua": "san_xuat_xay_dung",
+    "kho_hang": "san_xuat_xay_dung",
+    "khach_san": "dich_vu"
+  },
+  "images": [
+    {
+      "id": "dich_vu-cleaning-001",
+      "file": "/images/industry/dich_vu.jpg",
+      "group": "dich_vu",
+      "roles": [
+        "911"
+      ],
+      "env": null,
+      "kind": "stock",
+      "source": "dich_vu",
+      "scene": "카펫을 청소기로 청소하는 장면(사람은 다리만 보임)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "dich_vu-salon-001",
+      "file": "/images/template/04-dich-vu.jpg",
+      "group": "dich_vu",
+      "roles": [
+        "514"
+      ],
+      "env": null,
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "scene": "직원 없는 미용실 실내",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "dich_vu-salon-002",
+      "file": "/images/template/04b-dich-vu.jpg",
+      "group": "dich_vu",
+      "roles": [
+        "514"
+      ],
+      "env": null,
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "scene": "미용실에서 손님을 응대하는 미용사",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "kitchen_assistant_restaurant_001",
+      "file": "/images/industry/kitchen_assistant_restaurant/kitchen_assistant_restaurant_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "9402"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(kitchen_assistant_restaurant, 직무 kitchen_assistant·환경 restaurant)",
+      "sha256": "f05bc8844113c4a5557e5b857ac25d1d597174d64e2d22ab61b2cb1974cc7a4e",
+      "scene": "식당 주방에서 재료를 손질하는 보조",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "ordering_cafe_001",
+      "file": "/images/industry/ordering_cafe/ordering_cafe_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "cafe",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(ordering_cafe, 직무 ordering·환경 cafe)",
+      "sha256": "af103b8b1d6707a4ee29e776732ddf3d53bfef2277e2eb06e3e11ca80fcb5058",
+      "scene": "손님 테이블에서 주문을 받는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "dishwashing_restaurant_001",
+      "file": "/images/industry/dishwashing_restaurant/dishwashing_restaurant_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "9402"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(dishwashing_restaurant, 직무 dishwashing·환경 restaurant)",
+      "sha256": "d304207d912ba1a82af135ab7c641fde45a21681c27ff051265309a0b46747c0",
+      "scene": "식당 주방에서 그릇·냄비를 설거지하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_restaurant_001",
+      "file": "/images/industry/serving_restaurant/serving_restaurant_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(serving_restaurant, 직무 serving·환경 restaurant)",
+      "sha256": "80731acdd3c085d698ae45a6927498c953765767a08cdf09c04f9812cf4acde0",
+      "scene": "식당 홀에서 손님 테이블에 음식을 내는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cashier_restaurant_001",
+      "file": "/images/industry/cashier_restaurant/cashier_restaurant_001.webp",
+      "group": "quan_ly_ban_hang",
+      "roles": [
+        "5230"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cashier_restaurant, 직무 cashier·환경 restaurant)",
+      "sha256": "ddb9387e5936395d06907873a85116e52864cd7a238a7af56268724198104d86",
+      "scene": "식당 계산대에서 결제를 받는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cooking_restaurant_001",
+      "file": "/images/industry/cooking_restaurant/cooking_restaurant_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5120"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cooking_restaurant, 직무 cooking·환경 restaurant)",
+      "sha256": "b43ae5951f16d926d36ebd784e6036a75a5433ec9452d3f170191893b059fe42",
+      "scene": "주방에서 조리하는 요리사",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_001",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_001.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "bd3cc99ed5a8e4598b3afa60396a1acfa21ea5dbb66d8cf5896a1cb924251fe3",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "delivery_appliances_001",
+      "file": "/images/industry/delivery_appliances/delivery_appliances_001.webp",
+      "group": "lai_xe_giao_hang",
+      "roles": [
+        "9621"
+      ],
+      "env": "ban_hang_dien_may",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(delivery_appliances, 직무 delivery·환경 appliances)",
+      "sha256": "d1f4aefbd5de02719a9086f67170cd7d5b92c38993f3453edd303ac48b907413",
+      "scene": "트럭 앞에서 가전 상자를 나르는 배송 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "dishwashing_restaurant_002",
+      "file": "/images/industry/dishwashing_restaurant/dishwashing_restaurant_002.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "9402"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(dishwashing_restaurant, 직무 dishwashing·환경 restaurant)",
+      "sha256": "6b6e4d0cfa8eec842e7892534417cf7022310d485ddac738772c8275ebf5bcc9",
+      "scene": "식당 주방에서 그릇·냄비를 설거지하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "quality_inspection_electronics_001",
+      "file": "/images/industry/quality_inspection_electronics/quality_inspection_electronics_001.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [
+        "7543"
+      ],
+      "env": "nha_may_dien_tu",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(quality_inspection_electronics, 직무 quality_inspection·환경 electronics)",
+      "sha256": "c86dbf7a6b2b27509913375b51f277155260f5e3a0bf7c63c3aae750dded6c56",
+      "scene": "전자 공장에서 부품 트레이를 검사하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      },
+      "envs": [
+        "nha_may_dien_tu",
+        "nha_may"
+      ]
+    },
+    {
+      "id": "ordering_noodle_restaurant_001",
+      "file": "/images/industry/ordering_noodle_restaurant/ordering_noodle_restaurant_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang_pho",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(ordering_noodle_restaurant, 직무 ordering_noodle·환경 restaurant)",
+      "sha256": "211bc363a0f4859f98f187f5e4a2224371060e9cad005de51327d687874bd5dd",
+      "scene": "손님 테이블에서 주문을 받는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "forklift_warehouse_001",
+      "file": "/images/industry/forklift_warehouse/forklift_warehouse_001.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [
+        "8344"
+      ],
+      "env": "kho_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(forklift_warehouse, 직무 forklift·환경 warehouse)",
+      "sha256": "a0fe723989b2ac67fc0c6f87647115c9ee60fc4fce6a05b0a7275095d0554637",
+      "scene": "창고에서 지게차를 운전하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cooking_pho_001",
+      "file": "/images/industry/cooking_pho/cooking_pho_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5120"
+      ],
+      "env": "nha_hang_pho",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cooking_pho, 직무 cooking·환경 pho)",
+      "sha256": "bf5bc916900eedff0a468b24fb812e83ad665c5822756d58ba6092c732f0c62b",
+      "scene": "주방에서 조리하는 요리사",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "barista_cafe_001",
+      "file": "/images/industry/barista_cafe/barista_cafe_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5132"
+      ],
+      "env": "cafe",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(barista_cafe, 직무 barista·환경 cafe)",
+      "sha256": "da9df3adf3797ac50f4d44e0b93b8430c8487e419b68dcf6d8bc601349bbb8a8",
+      "scene": "카페 바에서 커피·음료를 만드는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "ordering_noodle_restaurant_002",
+      "file": "/images/industry/ordering_noodle_restaurant/ordering_noodle_restaurant_002.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang_pho",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(ordering_noodle_restaurant, 직무 ordering_noodle·환경 restaurant)",
+      "sha256": "0782d5f2b266b9a3928d7a0da9dd82600e74f32775bee1848439204a22703e67",
+      "scene": "손님 테이블에서 주문을 받는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "packing_electronics_001",
+      "file": "/images/industry/packing_electronics/packing_electronics_001.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [
+        "9321"
+      ],
+      "env": "nha_may_dien_tu",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(packing_electronics, 직무 packing·환경 electronics)",
+      "sha256": "9d8dd56e6c208381d721ed062c7e7000a7f918536f6a9cd5344c2c59a3111ede",
+      "scene": "전자 공장 라인에서 부품을 상자에 포장하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      },
+      "envs": [
+        "nha_may_dien_tu",
+        "nha_may"
+      ]
+    },
+    {
+      "id": "sorting_plastics_001",
+      "file": "/images/industry/sorting_plastics/sorting_plastics_001.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [
+        "9329"
+      ],
+      "env": "nha_may_nhua",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(sorting_plastics, 직무 sorting·환경 plastics)",
+      "sha256": "85c30dfbec2eabb56345a391ae63162cf90a8952ef9d2bccf9eed3a466c2d050",
+      "scene": "플라스틱 부품 공장에서 부품을 선별하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      },
+      "envs": [
+        "nha_may_nhua",
+        "nha_may"
+      ]
+    },
+    {
+      "id": "inventory_warehouse_001",
+      "file": "/images/industry/inventory_warehouse/inventory_warehouse_001.webp",
+      "group": "van_phong",
+      "roles": [
+        "4321"
+      ],
+      "env": "kho_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(inventory_warehouse, 직무 inventory·환경 warehouse)",
+      "sha256": "5491485d3cfb07ba8bc1e1330778a21c21fe64f2dd43efb4324503a49ee60be3",
+      "scene": "창고 선반 사이에서 재고를 확인·정리하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "inventory_warehouse_002",
+      "file": "/images/industry/inventory_warehouse/inventory_warehouse_002.webp",
+      "group": "van_phong",
+      "roles": [
+        "4321"
+      ],
+      "env": "kho_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(inventory_warehouse, 직무 inventory·환경 warehouse)",
+      "sha256": "5da9f9bf1b81bbc83d22134595c69c6ae327ab8fad0b349c42d5cac8b86d6d2a",
+      "scene": "창고 선반 사이에서 재고를 확인·정리하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "inventory_warehouse_003",
+      "file": "/images/industry/inventory_warehouse/inventory_warehouse_003.webp",
+      "group": "van_phong",
+      "roles": [
+        "4321"
+      ],
+      "env": "kho_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(inventory_warehouse, 직무 inventory·환경 warehouse)",
+      "sha256": "00443e8dc6f98e51dec67fe1a26cf14287f2c3ff812973357a7cebe397b79fe6",
+      "scene": "창고 선반 사이에서 재고를 확인·정리하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "inventory_warehouse_004",
+      "file": "/images/industry/inventory_warehouse/inventory_warehouse_004.webp",
+      "group": "van_phong",
+      "roles": [
+        "4321"
+      ],
+      "env": "kho_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(inventory_warehouse, 직무 inventory·환경 warehouse)",
+      "sha256": "a259a2e50d737df00ef9179b2006f04e4181404c3c76174d260f68dc3cd7f08b",
+      "scene": "창고 선반 사이에서 재고를 확인·정리하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "inventory_warehouse_005",
+      "file": "/images/industry/inventory_warehouse/inventory_warehouse_005.webp",
+      "group": "van_phong",
+      "roles": [
+        "4321"
+      ],
+      "env": "kho_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(inventory_warehouse, 직무 inventory·환경 warehouse)",
+      "sha256": "a6703e643cd3ce650fdeaa8ea96819aca40998e86a467881938c81090ff2ce08",
+      "scene": "창고 선반 사이에서 재고를 확인·정리하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "inventory_warehouse_006",
+      "file": "/images/industry/inventory_warehouse/inventory_warehouse_006.webp",
+      "group": "van_phong",
+      "roles": [
+        "4321"
+      ],
+      "env": "kho_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(inventory_warehouse, 직무 inventory·환경 warehouse)",
+      "sha256": "6e3cbf10c2002e6ad8a3836b4dc505f34962cf25666fa3488ac9757f252499bb",
+      "scene": "창고 선반 사이에서 재고를 확인·정리하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_002",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_002.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "2d97180ff539e93ec82355fbec713c47b3b4e7bf3fef86b5c7efa8bcf2808a70",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_003",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_003.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "5a757bfe7125da7b35dd31dcc8cce6f8302d9ab314eaab4f6d13d5a15e3437a5",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_004",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_004.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "7ad8835b4c55192609672830fa9317f0fb516572d4bcf52b16a4801565b75b23",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_005",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_005.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "ed705f171eeb7e3cfa2bddb8d536025500a979649dd1984af7bd23cf36e98819",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_006",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_006.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "f27896e9c65c35bf845be65064e2e9a34c5d467d06ff98390667d95c88249ef5",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_007",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_007.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "adbc858e7fd6cffc061a355eceaca3a83018be357f76f5433d5705d1dd1b3cf9",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_008",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_008.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "b5d3e09f365c5d18c8f3d16dcfa43d34e9a3f0fcd08c46ccbd7bcbab48fc5fc4",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_cafe_001",
+      "file": "/images/industry/cleaning_cafe/cleaning_cafe_001.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "cafe",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_cafe, 직무 cleaning·환경 cafe)",
+      "sha256": "b4d41377b8e3085fe4f4dd1ee2ff66342c5c2874c254b1e1fe6b8b23a55f7937",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_cafe_002",
+      "file": "/images/industry/cleaning_cafe/cleaning_cafe_002.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "cafe",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_cafe, 직무 cleaning·환경 cafe)",
+      "sha256": "90d11f5ce098c1240d8c9ff33c401e4d3256068eb29435bb3017a3e4b7e66ab5",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_cafe_003",
+      "file": "/images/industry/cleaning_cafe/cleaning_cafe_003.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "cafe",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_cafe, 직무 cleaning·환경 cafe)",
+      "sha256": "f9dcad7c32d864d22ac5995f1ba3ba76663585942200a34b0fec7bf4ca5bdd52",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "barista_cafe_002",
+      "file": "/images/industry/barista_cafe/barista_cafe_002.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5132"
+      ],
+      "env": "cafe",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(barista_cafe, 직무 barista·환경 cafe)",
+      "sha256": "35a9c70ba6ed90de4ba6dc61b5ad4ad21d0138c237a9df62987d0724920f71da",
+      "scene": "카페 바에서 커피·음료를 만드는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "barista_cafe_003",
+      "file": "/images/industry/barista_cafe/barista_cafe_003.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5132"
+      ],
+      "env": "cafe",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(barista_cafe, 직무 barista·환경 cafe)",
+      "sha256": "4426b16001fe60b4ea46f9c94cd2c274814576da9efc74f690119062b3e208a4",
+      "scene": "카페 바에서 커피·음료를 만드는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "barista_cafe_004",
+      "file": "/images/industry/barista_cafe/barista_cafe_004.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5132"
+      ],
+      "env": "cafe",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(barista_cafe, 직무 barista·환경 cafe)",
+      "sha256": "374bf35d0da323aa0d475d6409eb2fdf7e7e4e25fef11ec8a3eca4449c48255c",
+      "scene": "카페 바에서 커피·음료를 만드는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "barista_cafe_005",
+      "file": "/images/industry/barista_cafe/barista_cafe_005.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5132"
+      ],
+      "env": "cafe",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(barista_cafe, 직무 barista·환경 cafe)",
+      "sha256": "45e96b66e44a795e06d3697fc591033a675ffea2b4728242af1179e0c0099eb1",
+      "scene": "카페 바에서 커피·음료를 만드는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "beverage_preparation_cafe_001",
+      "file": "/images/industry/beverage_preparation_cafe/beverage_preparation_cafe_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5132"
+      ],
+      "env": "cafe",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(beverage_preparation_cafe, 직무 beverage_preparation·환경 cafe)",
+      "sha256": "9ecd4b2e0359bab177beeba86e49402ad420ce370f36d460fad635033f40adb7",
+      "scene": "카페 바에서 커피·음료를 만드는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "beverage_preparation_cafe_002",
+      "file": "/images/industry/beverage_preparation_cafe/beverage_preparation_cafe_002.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5132"
+      ],
+      "env": "cafe",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(beverage_preparation_cafe, 직무 beverage_preparation·환경 cafe)",
+      "sha256": "f363d088126d342780ae02254e117bc5d6f195588e1ca23de53137022ec3272f",
+      "scene": "카페 바에서 커피·음료를 만드는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_pho_001",
+      "file": "/images/industry/serving_pho/serving_pho_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang_pho",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(serving_pho, 직무 serving·환경 pho)",
+      "sha256": "8b7d75f961f37fa4b2b08f21c1261218e98134d5c88b93b22e4fa260c85090f5",
+      "scene": "쌀국수·면집 홀에서 면 그릇을 서빙하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_bun_cha_001",
+      "file": "/images/industry/serving_bun_cha/serving_bun_cha_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang_pho",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(serving_bun_cha, 직무 serving·환경 bun_cha)",
+      "sha256": "67bd897298b7640df2d0f083d20b05feba03f26f7bb4e391cc16bb98b547e8c4",
+      "scene": "분짜 식당 홀에서 음식을 서빙하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_bbq_restaurant_001",
+      "file": "/images/industry/serving_bbq_restaurant/serving_bbq_restaurant_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang_nuong",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(serving_bbq_restaurant, 직무 serving·환경 bbq_restaurant)",
+      "sha256": "757aa382bceb2882b001cd4171851fa3ecd04663291db9c65ed93df070919e12",
+      "scene": "고깃집 불판 옆에서 손님에게 서빙하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_hotpot_001",
+      "file": "/images/industry/serving_hotpot/serving_hotpot_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang_lau",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(serving_hotpot, 직무 serving·환경 hotpot)",
+      "sha256": "3a9d3cc415f46b9cc5bf8337ed870f81aa57b37c98dd26a64689fc76940aadab",
+      "scene": "훠궈 식당에서 테이블에 음식을 서빙하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_009",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_009.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "27c92e80833fecc76e31ec05af522c297bcda1dc14d1986b18a25a90ca851add",
+      "scene": "손에 그릇을 든 채 테이블을 닦는 직원(청소·서빙 혼합 장면)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "ordering_restaurant_001",
+      "file": "/images/industry/ordering_restaurant/ordering_restaurant_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(ordering_restaurant, 직무 ordering·환경 restaurant)",
+      "sha256": "01fff59fe4de29a96e68bad44c922a7944f9f57c70b66a3ecfa19c0d54cba0ec",
+      "scene": "손님 테이블에서 주문을 받는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_fast_food_001",
+      "file": "/images/industry/serving_fast_food/serving_fast_food_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(serving_fast_food, 직무 serving·환경 fast_food)",
+      "sha256": "fddc3d22099bf7ee47f5ad910279e63a82e0a114140040a1996c6abf5bc10ab0",
+      "scene": "패스트푸드 식당 홀에서 쟁반을 나르는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_restaurant_002",
+      "file": "/images/industry/serving_restaurant/serving_restaurant_002.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(serving_restaurant, 직무 serving·환경 restaurant)",
+      "sha256": "e97bc6ebf5d2224f04f556ece2a489e5c4b4b616885513038cc0881386745bd0",
+      "scene": "식당 홀에서 손님 테이블에 음식을 내는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_restaurant_003",
+      "file": "/images/industry/serving_restaurant/serving_restaurant_003.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(serving_restaurant, 직무 serving·환경 restaurant)",
+      "sha256": "db27e0a6f3047941db860806e7edac776c3fb656d617d347cb372a1607f4d577",
+      "scene": "식당 홀에서 손님 테이블에 음식을 내는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_korean_restaurant_001",
+      "file": "/images/industry/serving_korean_restaurant/serving_korean_restaurant_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(serving_korean_restaurant, 직무 serving·환경 korean_restaurant)",
+      "sha256": "60c1cdbc42a60a443318f6827305a8a7dd9ce1363559d433ed7d93d2eab76e1e",
+      "scene": "한식당 홀에서 손님에게 음식을 나르는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_010",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_010.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "3b72786881602767d11dc467661e701f0cea6acb8ce4b1735d2d25eb0f7e7643",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_011",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_011.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "11328d31c6ae18f7b0b512f57c211de26803666b7bb0718f4a4aa4c7b19a4382",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_012",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_012.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "73f1614112106eb74eec77431a1313b9ab0289ce1e2eff086633f6694b2f181b",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_013",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_013.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "97d610e20c91139999b6b02108c02310da7187efa51cf278cf076a237af71da5",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_014",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_014.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "8d71633d06ee8114b8ac8f17c2a10f5e2f1b2333231d7ee4db5e663391d9de80",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_015",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_015.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "cc1aa12db5d0519b9c254bbef5673115ffaa7965e64f9fc6911eec18f4a18c65",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_016",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_016.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "129bc9ecb6bb29eb867f5fb7e3d73fe8c9b5c8ae3e883e6f1d610f45ad51ce5c",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_017",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_017.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "4f4c7be342e332dc184736512113ba2f07152295f29385444fd166e2ed664487",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "ordering_restaurant_002",
+      "file": "/images/industry/ordering_restaurant/ordering_restaurant_002.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(ordering_restaurant, 직무 ordering·환경 restaurant)",
+      "sha256": "5fc09c34451e15c821e9c83cbc3b37a6d9eb9b4080e1fef9f90929c65798bbb4",
+      "scene": "손님 테이블에서 주문을 받는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_018",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_018.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "6e048d5fcf052cdd4ded92fff565b99daaca3ed3f1d29ef653c550a0bd617953",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cleaning_restaurant_019",
+      "file": "/images/industry/cleaning_restaurant/cleaning_restaurant_019.webp",
+      "group": "dich_vu",
+      "roles": [
+        "9112"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(cleaning_restaurant, 직무 cleaning·환경 restaurant)",
+      "sha256": "a135a3e957fe1cb5ba7614ecf7dce0b43f9a8972243e2f8c14f8532490d9a029",
+      "scene": "식당·카페 홀에서 테이블·바닥을 청소하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_pho_002",
+      "file": "/images/industry/serving_pho/serving_pho_002.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang_pho",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(serving_pho, 직무 serving·환경 pho)",
+      "sha256": "3e9dc82a91bc689c4fb13d8eef290410c88e21d190f942ad6fe45daad8545475",
+      "scene": "쌀국수·면집 홀에서 면 그릇을 서빙하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_pho_003",
+      "file": "/images/industry/serving_pho/serving_pho_003.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang_pho",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(pho, 직무 serving·환경 pho)",
+      "sha256": "87b59095d3ce714eaec0232518018dc5b0642d3a82a616930a37fe878202fb0f",
+      "scene": "쌀국수·면집 홀에서 면 그릇을 서빙하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_pho_004",
+      "file": "/images/industry/serving_pho/serving_pho_004.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang_pho",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(pho, 직무 serving·환경 pho)",
+      "sha256": "5c75b7bb8254240232ae2b963ae06395c24186757c173a2ff2df7e7c6ed4fcaa",
+      "scene": "쌀국수·면집 홀에서 면 그릇을 서빙하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_restaurant_004",
+      "file": "/images/industry/serving_restaurant/serving_restaurant_004.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 serving·환경 restaurant)",
+      "sha256": "32e83f916d3d568b7a6c7a00cb1fe59164677c483badcd91ec720208f33f6fc5",
+      "scene": "식당 홀에서 손님 테이블에 음식을 내는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_restaurant_005",
+      "file": "/images/industry/serving_restaurant/serving_restaurant_005.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 serving·환경 restaurant)",
+      "sha256": "e8f2d194bad3a5aa90a7d679206c1085ca63daec928d74d201809d427a82b675",
+      "scene": "식당 홀에서 손님 테이블에 음식을 내는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_restaurant_006",
+      "file": "/images/industry/serving_restaurant/serving_restaurant_006.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 serving·환경 restaurant)",
+      "sha256": "894c6724b0db03fa2d52ca2028fc19a5becf269fef582d372a3331962f6487f0",
+      "scene": "식당 홀에서 손님 테이블에 음식을 내는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_restaurant_007",
+      "file": "/images/industry/serving_restaurant/serving_restaurant_007.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 serving·환경 restaurant)",
+      "sha256": "7e7d8d8f57fca9084a4acf811dc0978bc0ac30f211cd08021a10f4af45cf4844",
+      "scene": "식당 홀에서 손님 테이블에 음식을 내는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_restaurant_008",
+      "file": "/images/industry/serving_restaurant/serving_restaurant_008.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 serving·환경 restaurant)",
+      "sha256": "f231dd750fd72305abc459bd0df2b1c52fb8500e1f86281015f87b9b81fac971",
+      "scene": "식당 홀에서 손님 테이블에 음식을 내는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_restaurant_009",
+      "file": "/images/industry/serving_restaurant/serving_restaurant_009.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 serving·환경 restaurant)",
+      "sha256": "ff691f96191b6ec0cac048b32a71fed2afdb24092722fd5396094fcfc9da7b7f",
+      "scene": "식당 홀에서 손님 테이블에 음식을 내는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_restaurant_010",
+      "file": "/images/industry/serving_restaurant/serving_restaurant_010.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 serving·환경 restaurant)",
+      "sha256": "85396f7c8ec7c8a6a66032e4d961fb33d53502c7a3a8750d5be1f43334b7bf4e",
+      "scene": "식당 홀에서 손님 테이블에 음식을 내는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_restaurant_011",
+      "file": "/images/industry/serving_restaurant/serving_restaurant_011.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 serving·환경 restaurant)",
+      "sha256": "b4e0aa3866e769d7df72ffc9ec2254077a044de4eaa0d292a39df52655020adb",
+      "scene": "식당 홀에서 손님 테이블에 음식을 내는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_restaurant_012",
+      "file": "/images/industry/serving_restaurant/serving_restaurant_012.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 serving·환경 restaurant)",
+      "sha256": "ae16ffd8ad7613c0ab468d6a6eb76d4b7a14ba8a89f9e403a5436b8e0bd75d64",
+      "scene": "식당 홀에서 손님 테이블에 음식을 내는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "serving_restaurant_013",
+      "file": "/images/industry/serving_restaurant/serving_restaurant_013.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "5131"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 serving·환경 restaurant)",
+      "sha256": "08e2eea8cd4837a01e422b13ee60743386b7f5444d31e1873632ec7f57049353",
+      "scene": "식당 홀에서 손님 테이블에 음식을 내는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cashier_restaurant_002",
+      "file": "/images/industry/cashier_restaurant/cashier_restaurant_002.webp",
+      "group": "quan_ly_ban_hang",
+      "roles": [
+        "5230"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 cashier·환경 restaurant)",
+      "sha256": "bf873796e40a51607c920eea782f9baf2cdd276f374acee5acd328c593ac3498",
+      "scene": "식당 계산대에서 결제를 받는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cashier_restaurant_003",
+      "file": "/images/industry/cashier_restaurant/cashier_restaurant_003.webp",
+      "group": "quan_ly_ban_hang",
+      "roles": [
+        "5230"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 cashier·환경 restaurant)",
+      "sha256": "a8f408783099c264285adb0b4dd7e7b221a137531cd7124c14df209d11e42ada",
+      "scene": "식당 계산대에서 결제를 받는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cashier_restaurant_004",
+      "file": "/images/industry/cashier_restaurant/cashier_restaurant_004.webp",
+      "group": "quan_ly_ban_hang",
+      "roles": [
+        "5230"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 cashier·환경 restaurant)",
+      "sha256": "a9aa6142ba751443de0661c0aa013ae8df1df871824abf98a8880092b47a83d1",
+      "scene": "식당 계산대에서 결제를 받는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cashier_restaurant_005",
+      "file": "/images/industry/cashier_restaurant/cashier_restaurant_005.webp",
+      "group": "quan_ly_ban_hang",
+      "roles": [
+        "5230"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 cashier·환경 restaurant)",
+      "sha256": "7c71964ec10ed4cd5c6b4f2ed9968efea484e8f1b06fe17a746b73fc8ab757bf",
+      "scene": "식당 계산대에서 결제를 받는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cashier_restaurant_006",
+      "file": "/images/industry/cashier_restaurant/cashier_restaurant_006.webp",
+      "group": "quan_ly_ban_hang",
+      "roles": [
+        "5230"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 cashier·환경 restaurant)",
+      "sha256": "63d201706caf405189c4a3b832189a6f19af746a110e8edb8d97cabb37595a2b",
+      "scene": "식당 계산대에서 결제를 받는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cashier_restaurant_007",
+      "file": "/images/industry/cashier_restaurant/cashier_restaurant_007.webp",
+      "group": "quan_ly_ban_hang",
+      "roles": [
+        "5230"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 cashier·환경 restaurant)",
+      "sha256": "f3a3fa539dfc485829d2b9415965ff1676c4129d7778e5047814fa4c09890ddd",
+      "scene": "식당 계산대에서 결제를 받는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "cashier_restaurant_008",
+      "file": "/images/industry/cashier_restaurant/cashier_restaurant_008.webp",
+      "group": "quan_ly_ban_hang",
+      "roles": [
+        "5230"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 cashier·환경 restaurant)",
+      "sha256": "11d8a7c4e7bd7596de159da61f139d4039939a98e2d43018ea583f4bcce9f58b",
+      "scene": "식당 계산대에서 결제를 받는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "dishwashing_restaurant_003",
+      "file": "/images/industry/dishwashing_restaurant/dishwashing_restaurant_003.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "9402"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 dishwashing·환경 restaurant)",
+      "sha256": "70fb3ffaf679309735b43ece5dc6f2d084d531403687d7117c3dd5e65fac45bc",
+      "scene": "식당 주방에서 그릇·냄비를 설거지하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "dishwashing_restaurant_004",
+      "file": "/images/industry/dishwashing_restaurant/dishwashing_restaurant_004.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "9402"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 dishwashing·환경 restaurant)",
+      "sha256": "3ccbd6f44985505846f6a452cc9afc62baaa3d20fcd8eff560adc8fcd5adad76",
+      "scene": "식당 주방에서 그릇·냄비를 설거지하는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "kitchen_assistant_restaurant_002",
+      "file": "/images/industry/kitchen_assistant_restaurant/kitchen_assistant_restaurant_002.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "9402"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 kitchen_assistant·환경 restaurant)",
+      "sha256": "1dd4a020045f0ad115aea3225a9013ef077e97e39adaa4f72841f744de578527",
+      "scene": "식당 주방에서 재료를 손질하는 보조",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "kitchen_assistant_restaurant_003",
+      "file": "/images/industry/kitchen_assistant_restaurant/kitchen_assistant_restaurant_003.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "9402"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 kitchen_assistant·환경 restaurant)",
+      "sha256": "028ab65b46a4d2754ec1b71b709ea4dafb4b4716c374832d8638502a08626771",
+      "scene": "식당 주방에서 재료를 손질하는 보조",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "kitchen_assistant_restaurant_004",
+      "file": "/images/industry/kitchen_assistant_restaurant/kitchen_assistant_restaurant_004.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "9402"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(restaurant, 직무 kitchen_assistant·환경 restaurant)",
+      "sha256": "1e5c3ddc6c0281353aa675236c32de823c86f103e509995997d03e8a925c13d8",
+      "scene": "식당 주방에서 재료를 손질하는 보조",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-am_thuc_do_uong",
+      "file": "/images/industry/am_thuc_do_uong.jpg",
+      "group": "am_thuc_do_uong",
+      "kind": "stock",
+      "source": "am_thuc_do_uong",
+      "roles": [
+        "5132"
+      ],
+      "env": "cafe",
+      "scene": "바리스타가 에스프레소 머신으로 커피를 내리는 손(얼굴 없음)",
+      "sha256": "0a1048e4720ec8a3b4a65fe94225e63c41b0024de7ae9b06aa11bce6571279ba",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-ban_hang_dien_may",
+      "file": "/images/industry/ban_hang_dien_may.jpg",
+      "group": "quan_ly_ban_hang",
+      "kind": "stock",
+      "source": "ban_hang_dien_may",
+      "roles": [],
+      "env": "ban_hang_dien_may",
+      "fits": "any",
+      "scene": "대형 가전 매장 통로(직원 없음)",
+      "sha256": "2abd1251d33e4eb973ea334607e631c7278c65f374af85269ba47574cc9830a8",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-ban_hang_dien_thoai",
+      "file": "/images/industry/ban_hang_dien_thoai.jpg",
+      "group": "quan_ly_ban_hang",
+      "kind": "stock",
+      "source": "ban_hang_dien_thoai",
+      "roles": [],
+      "env": "ban_hang_dien_thoai",
+      "fits": "any",
+      "scene": "휴대전화 매장 진열 벽면(직원 없음)",
+      "sha256": "0ec7ef2253d226949e05617ffd4d8c2e218fdb01eea9e8c93687a5ae935d30b6",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-ban_hang_noi_that",
+      "file": "/images/industry/ban_hang_noi_that.jpg",
+      "group": "quan_ly_ban_hang",
+      "kind": "stock",
+      "source": "ban_hang_noi_that",
+      "roles": [],
+      "env": "ban_hang_noi_that",
+      "fits": "any",
+      "scene": "가구 매장의 침실 전시와 손님",
+      "sha256": "1ad12acacdab08fa13ff74a46d6bac08337046b106fff3076cad99984b5d4bd0",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-ban_hang_thoi_trang",
+      "file": "/images/industry/ban_hang_thoi_trang.jpg",
+      "group": "quan_ly_ban_hang",
+      "kind": "stock",
+      "source": "ban_hang_thoi_trang",
+      "roles": [],
+      "env": "ban_hang_thoi_trang",
+      "fits": "any",
+      "scene": "의류 매장 쇼윈도 마네킹(직원 없음)",
+      "sha256": "037dda542739ef935ae0aff54ae62fe72385cfeac96f838bbc6f22f4617e1c39",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-ban_hang_tien_loi",
+      "file": "/images/industry/ban_hang_tien_loi.jpg",
+      "group": "quan_ly_ban_hang",
+      "kind": "stock",
+      "source": "ban_hang_tien_loi",
+      "roles": [],
+      "env": "ban_hang_tien_loi",
+      "fits": "any",
+      "scene": "편의점·슈퍼 과자 진열 통로(직원 없음)",
+      "sha256": "e052cac8199fb0d4d92a181b4075bfe16c3d70ff9f83fffc884443b3ee2d7d02",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-cskh_kinh_doanh",
+      "file": "/images/industry/cskh_kinh_doanh.jpg",
+      "group": "cskh_kinh_doanh",
+      "kind": "stock",
+      "source": "cskh_kinh_doanh",
+      "roles": [
+        "422"
+      ],
+      "env": null,
+      "scene": "헤드셋을 쓰고 전화 상담을 하는 직원",
+      "sha256": "b9e8c49f71a3bce498225bb89a610a907e0707ea0205c653f0a9d39ad62dd2fa",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-giao_duc_giang_day",
+      "file": "/images/industry/giao_duc_giang_day.jpg",
+      "group": "giao_duc_giang_day",
+      "kind": "stock",
+      "source": "giao_duc_giang_day",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "scene": "빈 교실(칠판·책상)",
+      "sha256": "95d49d81f3600192cb47b14ecb5e413a56114d525a79ea5003fbf0b56944c17d",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-lai_xe_giao_hang",
+      "file": "/images/industry/lai_xe_giao_hang.jpg",
+      "group": "lai_xe_giao_hang",
+      "kind": "stock",
+      "source": "lai_xe_giao_hang",
+      "roles": [
+        "832",
+        "9621"
+      ],
+      "env": null,
+      "scene": "거리에서 스쿠터를 타고 달리는 라이더",
+      "sha256": "d0b9220f8bfbaef5b58b14cbc7da62a0cecdffed75c7ef3039148262a7f810d4",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-nha_hang_chung",
+      "file": "/images/industry/nha_hang_chung.jpg",
+      "group": "am_thuc_do_uong",
+      "kind": "stock",
+      "source": "nha_hang_chung",
+      "roles": [],
+      "env": "nha_hang",
+      "fits": "any",
+      "scene": "식탁이 놓인 식당 홀(직원 없음)",
+      "sha256": "99727202936ba98a00d64311bd6861b2a5137b9a16eeed6a89f91cd550b49a9d",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-nha_hang_lau",
+      "file": "/images/industry/nha_hang_lau.jpg",
+      "group": "am_thuc_do_uong",
+      "kind": "stock",
+      "source": "nha_hang_lau",
+      "roles": [],
+      "env": "nha_hang_lau",
+      "fits": "any",
+      "scene": "훠궈 냄비가 놓인 원형 식탁(직원 없음)",
+      "sha256": "e7ea61354e111369e1d42c149ff091df8542f72075356700a58df06d6ed89a33",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-nha_hang_nuong",
+      "file": "/images/industry/nha_hang_nuong.jpg",
+      "group": "am_thuc_do_uong",
+      "kind": "stock",
+      "source": "nha_hang_nuong",
+      "roles": [],
+      "env": "nha_hang_nuong",
+      "fits": "any",
+      "scene": "불판에서 구워지는 고기(사람 없음)",
+      "sha256": "103889fbff3746ee3ca28b490ce8c7fc4a3a27e5f28cf1404ec63af6e1dd47ae",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-quan_ly_ban_hang",
+      "file": "/images/industry/quan_ly_ban_hang.jpg",
+      "group": "quan_ly_ban_hang",
+      "kind": "stock",
+      "source": "quan_ly_ban_hang",
+      "roles": [],
+      "env": "ban_hang_sieu_thi",
+      "fits": "any",
+      "scene": "슈퍼마켓 유제품 진열대(직원 없음)",
+      "sha256": "acce2a19777ed7529bd38042fd852d1d73eb8437628cfe5c2511ccbf908b4d1b",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-san_xuat_xay_dung",
+      "file": "/images/industry/san_xuat_xay_dung.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "stock",
+      "source": "san_xuat_xay_dung",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "scene": "긴 작업대에 원단을 펴 놓은 봉제 공장 라인(작업자 멀리)",
+      "sha256": "4eb4cca816b120a9b848da288bc2575dd2ff092d81f1daac5c21269a919d3ea0",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-25",
+        "via": "원본 눈 확인 — 원단 재단대라 만든 종류를 봉제로 고침"
+      },
+      "product": "may"
+    },
+    {
+      "id": "legacy-thiet_ke",
+      "file": "/images/industry/thiet_ke.jpg",
+      "group": "thiet_ke",
+      "kind": "stock",
+      "source": "thiet_ke",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "scene": "펜 클로즈업(사람 없음)",
+      "sha256": "f1549cebeab6566204ac4553d84b289814702836d3dd6b990583f20cc60c82a9",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-truyen_thong",
+      "file": "/images/industry/truyen_thong.jpg",
+      "group": "truyen_thong",
+      "kind": "stock",
+      "source": "truyen_thong",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "scene": "카메라·마이크·크로마키가 있는 촬영 스튜디오(사람 없음)",
+      "sha256": "f9bd6ab9fc94c128c03fd243921a274c5cca546ca1e5efa236e05faf488378ca",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-van_phong",
+      "file": "/images/industry/van_phong.jpg",
+      "group": "van_phong",
+      "kind": "stock",
+      "source": "van_phong",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "scene": "책상 위 노트북(사람 없음)",
+      "sha256": "40f243841d1f9e9734ec58b5d49d6802f986295532476460759d678036ef5b5a",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "legacy-y_te_dieu_duong",
+      "file": "/images/industry/y_te_dieu_duong.jpg",
+      "group": "y_te_dieu_duong",
+      "kind": "stock",
+      "source": "y_te_dieu_duong",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "scene": "청진기 클로즈업(사람 없음)",
+      "sha256": "89bf796873093763880ea02419bdb7fc74554a1450ed3e8ac033001ca0a70400",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "neutral-khac",
+      "file": "/images/industry/khac.jpg",
+      "group": "khac",
+      "roles": [],
+      "env": null,
+      "kind": "stock",
+      "source": "khac",
+      "neutral": true,
+      "scene": "아무것도 없는 연한 배경(중립)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      },
+      "sha256": "8401ad5c4c8cb695d449206c69fec9b637f021ecaf18e272dc7c0ad716acd516"
+    },
+    {
+      "id": "template-01-co-ban",
+      "file": "/images/template/01-co-ban.jpg",
+      "group": "van_phong",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "scene": "밝은 사무실 안내 데스크(직원 없음)",
+      "sha256": "c49f9bb97ede642ca7d65dd3bbda8d9286bf1276efd41cbc4ed1c8fbc62a5a65",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-01b-co-ban",
+      "file": "/images/template/01b-co-ban.jpg",
+      "group": "van_phong",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "scene": "밝은 사무실 로비(사람 없음)",
+      "sha256": "aaec0ea60a6ef9273e50a3050dd8e58d70b3f174e381886bfd7f1494acada59a",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-01c-co-ban",
+      "file": "/images/template/01c-co-ban.jpg",
+      "group": "van_phong",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "scene": "안내 데스크와 직원이 있는 사무실 로비",
+      "sha256": "eda8a54973fb28aaf06e99c97781a7a6a3fe935f43bc8931a750c7f1fb4209cb",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-02-an-uong",
+      "file": "/images/template/02-an-uong.jpg",
+      "group": "am_thuc_do_uong",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_hang",
+      "fits": "any",
+      "scene": "식탁이 놓인 식당 홀(직원 없음)",
+      "sha256": "9b801e8ffe6552461dce2b35f328ac49c356427106dc1bfd5fe6140c8694295c",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-02b-an-uong",
+      "file": "/images/template/02b-an-uong.jpg",
+      "group": "am_thuc_do_uong",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_hang",
+      "fits": "any",
+      "scene": "넓은 식당 홀(직원 없음)",
+      "sha256": "c41ae728daa39795a52f5fa51e425942d6d26ea1769eaa0665b4ac42c7a20a40",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-02c-an-uong",
+      "file": "/images/template/02c-an-uong.jpg",
+      "group": "am_thuc_do_uong",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_hang_pho",
+      "fits": "any",
+      "scene": "열린 주방에서 조리 중인 면집 홀",
+      "sha256": "79dec7ca441df7a043ce245bed24bda4450400b4f440a1c16d5609eeffe5ce95",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-03-ban-hang",
+      "file": "/images/template/03-ban-hang.jpg",
+      "group": "quan_ly_ban_hang",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "ban_hang_sieu_thi",
+      "fits": "any",
+      "scene": "진열대가 있는 매장(직원 없음)",
+      "sha256": "a281d2041b2a76b9c440fb4196f709b8b6877ca20c304ddb05ac4ca68c4a1763",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-03b-ban-hang",
+      "file": "/images/template/03b-ban-hang.jpg",
+      "group": "quan_ly_ban_hang",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "ban_hang_sieu_thi",
+      "fits": "any",
+      "scene": "계산대와 진열대가 있는 매장(직원·손님 있음)",
+      "sha256": "cd02a8baf33a63c5992d3c88a6996776abf44bb0470b956889770c384b66a7fd",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-05-van-phong",
+      "file": "/images/template/05-van-phong.jpg",
+      "group": "van_phong",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "scene": "컴퓨터 앞에서 일하는 사무실 직원들",
+      "sha256": "fd755a656550bec811a4bde2e568f02df1afe3adef49ddbb035e0f10cc96bb1f",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-05b-van-phong",
+      "file": "/images/template/05b-van-phong.jpg",
+      "group": "van_phong",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "scene": "빈 개방형 사무실",
+      "sha256": "ba028f2536617bf9ef2437a828d4f1d1a504337e7ef4063bb37b5f991cae841a",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-06-cskh",
+      "file": "/images/template/06-cskh.jpg",
+      "group": "cskh_kinh_doanh",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [
+        "422"
+      ],
+      "env": null,
+      "scene": "헤드셋을 쓰고 컴퓨터로 상담하는 직원",
+      "sha256": "ce6a4c98993bd28d67e05f5c64a0763b33abe3c3411c9cf52dfdbb14206e5c0d",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-baobi-in",
+      "file": "/images/template/07-baobi-in.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "product": "baobi-in",
+      "scene": "인쇄·포장 라인에서 일하는 작업자",
+      "sha256": "0b46dda24d430adc1a2d49eacaa63d20e85fd79dd74bf5d7606e95fbf4b62b84",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-co-khi",
+      "file": "/images/template/07-co-khi.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "product": "co-khi",
+      "scene": "기계 가공 장비를 다루는 작업자",
+      "sha256": "a38e2250c3b5c05ccab507caa876e43f64c19eb61dcd180884bb346427f9f16c",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-detsoi",
+      "file": "/images/template/07-detsoi.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "product": "detsoi",
+      "scene": "방직·실 작업 라인의 작업자",
+      "sha256": "c7b98e4eeb5bf5ad63e7619c2bc5655f2efea4eaea01ff4bf6a487cba7f9ee0b",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-dientu",
+      "file": "/images/template/07-dientu.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may_dien_tu",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "envs": [
+        "nha_may_dien_tu",
+        "nha_may"
+      ],
+      "scene": "전자 부품 조립 라인의 작업자",
+      "sha256": "1949f5e421f40e545eee6eada7a33409b7f92526c72a7531f043a41f114a2c67",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-food-banhkeo",
+      "file": "/images/template/07-food-banhkeo.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "product": "food-banhkeo",
+      "scene": "과자류를 포장하는 식품 공장 작업자",
+      "sha256": "43603423d79945a015d725fd5beb5127e6980845397406b77ae876c70e146ecd",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-food-banhmi",
+      "file": "/images/template/07-food-banhmi.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "product": "food-banhmi",
+      "scene": "오븐에서 빵을 꺼내는 제빵 공장 작업자",
+      "sha256": "7a3faa66f1b55b057ea64f973978f048cf79944694bac48eb8c6e3728d9b7345",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-food-donggoi",
+      "file": "/images/template/07-food-donggoi.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "product": "food-donggoi",
+      "scene": "식품 포장 라인의 작업자",
+      "sha256": "4837a77d64d72a83fe270399d8438e2dfbc27e0b286787da47953a3a243524c1",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-food-douong",
+      "file": "/images/template/07-food-douong.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "product": "food-douong",
+      "scene": "음료 병 충전 라인의 작업자",
+      "sha256": "523a49838e0821c6afda5208cae16d5378dbfcacd77c44e3f2e8cd94692f0fc7",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-food-sua",
+      "file": "/images/template/07-food-sua.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "product": "food-sua",
+      "scene": "우유 가공 설비 옆 작업자",
+      "sha256": "6b395d9f528b9c92730a624ec7cbe079d3e17c15b529185fd546d61ba9fe06a7",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-food-thit",
+      "file": "/images/template/07-food-thit.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "product": "food-thit",
+      "scene": "육가공 작업대의 작업자",
+      "sha256": "fb3884fa961e00835b6257cd3deb86cfb193630f3a55a97280b95d19d13f9cce",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-food-thuysan",
+      "file": "/images/template/07-food-thuysan.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "product": "food-thuysan",
+      "scene": "수산물 가공 작업대의 작업자",
+      "sha256": "43fb10ad0e4c23c32ad324973ec361f714d349ae96e8b3b4e2b737c21fa0e69d",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-giay",
+      "file": "/images/template/07-giay.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "product": "giay",
+      "scene": "신발 제작 라인의 작업자",
+      "sha256": "3fc65bc06706b0bc4319981c7e216a8d20d369c2588bedcd8d18d9b1cd4daf16",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-go-noithat",
+      "file": "/images/template/07-go-noithat.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "product": "go-noithat",
+      "scene": "목공·가구 제작 작업자",
+      "sha256": "a5865a486a36a312adf0f9d7592c62141220421015adb3688a4c4591dcc6c823",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-han",
+      "file": "/images/template/07-han.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "product": "han",
+      "scene": "용접 마스크를 쓰고 용접하는 작업자",
+      "sha256": "e6f5321144ba5d294242d6cda599123c06cc793718eb82fdbf0ba5adfb380156",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-may",
+      "file": "/images/template/07-may.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "product": "may",
+      "scene": "봉제 공장에서 재봉하는 작업자",
+      "sha256": "832e764905d91664234a5fb231313f2d960b0635924344a3e93bf3a03d49e4fc",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-nhua-ep",
+      "file": "/images/template/07-nhua-ep.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may_nhua",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "envs": [
+        "nha_may_nhua",
+        "nha_may"
+      ],
+      "scene": "플라스틱 사출 성형기 옆 작업자",
+      "sha256": "1a798a55a4269207bf3897f54aac2547275559940ae93b7ac184f379a1be5bf1",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-oto-phutung",
+      "file": "/images/template/07-oto-phutung.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "product": "oto-phutung",
+      "scene": "자동차 부품 라인의 작업자",
+      "sha256": "2dc87b9ae0255eb13d814f7aba17c60c325b73940a2a572f53cfd97bc3df0bbf",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07-san-xuat",
+      "file": "/images/template/07-san-xuat.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "scene": "공장 라인에서 일하는 작업자들",
+      "sha256": "92625a1755864755dec26a10ae80f73b18e486c6758199936810a628539a3cdd",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-07b-san-xuat",
+      "file": "/images/template/07b-san-xuat.jpg",
+      "group": "san_xuat_xay_dung",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [],
+      "env": "nha_may",
+      "fits": [
+        "81",
+        "82",
+        "93"
+      ],
+      "scene": "작업대가 줄지어 있는 넓은 공장 바닥(작업자 멀리)",
+      "sha256": "6c1b0f6d2f1de6fb26b6fcda98bd86b9115ba037ca12445789aa2b4249f9a755",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-08-it",
+      "file": "/images/template/08-it.jpg",
+      "group": "cntt_ky_thuat",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [
+        "25"
+      ],
+      "env": null,
+      "scene": "컴퓨터 앞에서 함께 일하는 IT 직원들",
+      "sha256": "ac464311679bb574681e832fcd57614b9cd52bd6f06648e6e1e54c5c0e70305c",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-08b-it",
+      "file": "/images/template/08b-it.jpg",
+      "group": "cntt_ky_thuat",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [
+        "25"
+      ],
+      "env": null,
+      "scene": "모니터 앞에서 회의하는 IT 직원들",
+      "sha256": "8c560065f3bfcdce9a97561aefcbf9666cc8b13682581d2ac20c819e1605e471",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-09-thiet-ke",
+      "file": "/images/template/09-thiet-ke.jpg",
+      "group": "thiet_ke",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [
+        "216"
+      ],
+      "env": null,
+      "scene": "태블릿으로 디자인 작업을 하는 디자이너",
+      "sha256": "d63c6512c3923fae1e966cd8e77db5c44d2f4a1309d4f8de53cdddd6dd277a33",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-09b-thiet-ke",
+      "file": "/images/template/09b-thiet-ke.jpg",
+      "group": "thiet_ke",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [
+        "216"
+      ],
+      "env": null,
+      "scene": "사무실에서 디자인 작업을 하는 직원들",
+      "sha256": "42a422d617d29ce6fb2974a6a20cb38031dde16934607f173e9408cca185ea79",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-10-truyen-thong",
+      "file": "/images/template/10-truyen-thong.jpg",
+      "group": "truyen_thong",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [
+        "265"
+      ],
+      "env": null,
+      "scene": "카메라와 조명으로 영상을 촬영하는 제작진",
+      "sha256": "fa9884c3c00683be59dea14b71e96d43a83b29ccbd8c27d9c775dd75e9f019b8",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-10b-truyen-thong",
+      "file": "/images/template/10b-truyen-thong.jpg",
+      "group": "truyen_thong",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [
+        "265"
+      ],
+      "env": null,
+      "scene": "스튜디오에서 촬영·편집하는 제작진",
+      "sha256": "40de5822e9669b72a24ceb667661cd63e84f67b826b7848da02271dba68d7eb7",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-11-giao-hang",
+      "file": "/images/template/11-giao-hang.jpg",
+      "group": "lai_xe_giao_hang",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [
+        "9621"
+      ],
+      "env": null,
+      "scene": "상자를 들고 오토바이 옆에 선 배달원",
+      "sha256": "079f39899ba79914a387dcbba31cb7c8e52c0af3778d69fada8d7f013f540d96",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-11b-giao-hang",
+      "file": "/images/template/11b-giao-hang.jpg",
+      "group": "lai_xe_giao_hang",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [
+        "9621"
+      ],
+      "env": null,
+      "scene": "건물 앞에서 상자를 오토바이에 싣는 배달원",
+      "sha256": "7a01848b73e1df414f9179086c424d4e56d5b9f7bde8ac55d1dd6f82b5fe3b52",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-12-y-te",
+      "file": "/images/template/12-y-te.jpg",
+      "group": "y_te_dieu_duong",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [
+        "22"
+      ],
+      "env": null,
+      "scene": "병원에서 서류를 든 간호사들",
+      "sha256": "af8f81e40b17683049fd90a00237f1df91d86ca52b18f89388aa5dbd1ed5caf2",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-12b-y-te",
+      "file": "/images/template/12b-y-te.jpg",
+      "group": "y_te_dieu_duong",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [
+        "22"
+      ],
+      "env": null,
+      "scene": "병원 복도에서 일하는 간호사들",
+      "sha256": "dec087e9820ea37d18d5438ecb85f065e2680ac5ef7b218496417d0de16149eb",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-13-giao-duc",
+      "file": "/images/template/13-giao-duc.jpg",
+      "group": "giao_duc_giang_day",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [
+        "23"
+      ],
+      "env": null,
+      "scene": "칠판 앞에서 학생을 가르치는 교사",
+      "sha256": "08d2a1a582e8e26f6e63c1cfd1c0b1fea57d94c9552b3f33215f0db9733dfa53",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "template-13b-giao-duc",
+      "file": "/images/template/13b-giao-duc.jpg",
+      "group": "giao_duc_giang_day",
+      "kind": "ai",
+      "origin": "우리 그림 — 간편 템플릿 업종별 그림(Lee 2026-11-09, 커밋 f8aa7986 feat(template))",
+      "roles": [
+        "23"
+      ],
+      "env": null,
+      "scene": "교실에서 학생들과 수업하는 교사",
+      "sha256": "9f2b3692dcc319947954d6a95d6592ef4f0b8dcf98a45221212c1eb443f7688e",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트(썸네일) 눈 확인"
+      }
+    },
+    {
+      "id": "fast_food_prep_fast_food_001",
+      "file": "/images/industry/fast_food_prep_fast_food/fast_food_prep_fast_food_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "9401"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(fast_food, 직무 fast_food_prep·환경 fast_food)",
+      "sha256": "8f00f48ecd3eddaf369674b49d5adefcb21f29a3105890f62dbf2377b0c6fc1a",
+      "scene": "패스트푸드 주방에서 장갑을 끼고 햄버거를 만드는 직원(뒤에 튀김 직원)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트 눈 확인"
+      }
+    },
+    {
+      "id": "fast_food_prep_fast_food_002",
+      "file": "/images/industry/fast_food_prep_fast_food/fast_food_prep_fast_food_002.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [
+        "9401"
+      ],
+      "env": "nha_hang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(fast_food, 직무 fast_food_prep·환경 fast_food)",
+      "sha256": "e1125b6f165d1700d73ff8e5bea059a850bbb32a6849bf8d338b1688eaa85fbc",
+      "scene": "패스트푸드 주방에서 햄버거를 만들고 튀김을 하는 직원들",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트 눈 확인"
+      }
+    },
+    {
+      "id": "sales_appliances_001",
+      "file": "/images/industry/sales_appliances/sales_appliances_001.webp",
+      "group": "quan_ly_ban_hang",
+      "roles": [
+        "5223"
+      ],
+      "env": "ban_hang_dien_may",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(appliances, 직무 sales·환경 appliances)",
+      "sha256": "5da418ddc3accf31e2715a4f329db10aee52b6ecac6cff88ec700ef82a357e15",
+      "scene": "가전 매장에서 손님에게 냉장고를 설명하는 판매 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트 눈 확인"
+      }
+    },
+    {
+      "id": "sales_fashion_store_001",
+      "file": "/images/industry/sales_fashion_store/sales_fashion_store_001.webp",
+      "group": "quan_ly_ban_hang",
+      "roles": [
+        "5223"
+      ],
+      "env": "ban_hang_thoi_trang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(fashion_store, 직무 sales·환경 fashion_store)",
+      "sha256": "8133b62abc1f816ea926b6a48dc9b71472432c4a89f90ff5553f28048871a6f1",
+      "scene": "의류·신발 매장에서 옷을 개며 손님을 응대하는 판매 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트 눈 확인"
+      }
+    },
+    {
+      "id": "sales_fashion_store_002",
+      "file": "/images/industry/sales_fashion_store/sales_fashion_store_002.webp",
+      "group": "quan_ly_ban_hang",
+      "roles": [
+        "5223"
+      ],
+      "env": "ban_hang_thoi_trang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(fashion_store, 직무 sales·환경 fashion_store)",
+      "sha256": "05ad68b8869e617d6f9b11574ec3a46f17a4244ffde6426e533a5bbfb3c28102",
+      "scene": "신발 매장에서 상자를 정리하고 손님에게 신발을 신겨 주는 판매 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트 눈 확인"
+      }
+    },
+    {
+      "id": "sales_fashion_store_003",
+      "file": "/images/industry/sales_fashion_store/sales_fashion_store_003.webp",
+      "group": "quan_ly_ban_hang",
+      "roles": [
+        "5223"
+      ],
+      "env": "ban_hang_thoi_trang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(fashion_store, 직무 sales·환경 fashion_store)",
+      "sha256": "277262d39c90b3f7e1296238b17e7d71c082a4e98460af8d952cf2cc3c844d19",
+      "scene": "의류 매장에서 손님에게 셔츠를 보여 주는 판매 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트 눈 확인"
+      }
+    },
+    {
+      "id": "sales_fashion_store_004",
+      "file": "/images/industry/sales_fashion_store/sales_fashion_store_004.webp",
+      "group": "quan_ly_ban_hang",
+      "roles": [
+        "5223"
+      ],
+      "env": "ban_hang_thoi_trang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(fashion_store, 직무 sales·환경 fashion_store)",
+      "sha256": "75f5497e39108bee124db0988f35c05cb9dba07f53bd35b6e34cb229fdd45e00",
+      "scene": "의류 매장 진열대에서 옷을 정리하고 신발을 안내하는 판매 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트 눈 확인"
+      }
+    },
+    {
+      "id": "sales_fashion_store_005",
+      "file": "/images/industry/sales_fashion_store/sales_fashion_store_005.webp",
+      "group": "quan_ly_ban_hang",
+      "roles": [
+        "5223"
+      ],
+      "env": "ban_hang_thoi_trang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(fashion_store, 직무 sales·환경 fashion_store)",
+      "sha256": "363994fffda8f270db4a47ce708616d7f1f08536258362c89702c88c5a331be5",
+      "scene": "의류·신발 매장에서 손님에게 운동화를 보여 주는 판매 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트 눈 확인"
+      }
+    },
+    {
+      "id": "sales_fashion_store_006",
+      "file": "/images/industry/sales_fashion_store/sales_fashion_store_006.webp",
+      "group": "quan_ly_ban_hang",
+      "roles": [
+        "5223"
+      ],
+      "env": "ban_hang_thoi_trang",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(fashion_store, 직무 sales·환경 fashion_store)",
+      "sha256": "e1894f75e50822771e55fde889535dcc077c785802783a988833ce4b3af6b867",
+      "scene": "가방·구두 매장에서 손님에게 진열 상품을 안내하는 판매 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-14",
+        "via": "접촉 시트 눈 확인"
+      }
+    },
+    {
+      "id": "call_center_office_001",
+      "file": "/images/industry/call_center_office/call_center_office_001.webp",
+      "group": "cskh_kinh_doanh",
+      "roles": [
+        "4222"
+      ],
+      "env": null,
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(office, 직무 call_center·환경 office)",
+      "scene": "사무실에서 헤드셋을 쓴 상담원이 컴퓨터로 전화 상담하는 장면",
+      "review": {
+        "by": "register",
+        "at": "2026-12-14",
+        "via": "등록 스크립트 이름 규칙 + 사진 눈으로 확인(장면)"
+      },
+      "sha256": "d3e21c1c2f21a02ceaf61cb3755df04686673e94309c1403a868d33b46ed03f5"
+    },
+    {
+      "id": "call_center_office_002",
+      "file": "/images/industry/call_center_office/call_center_office_002.webp",
+      "group": "cskh_kinh_doanh",
+      "roles": [
+        "4222"
+      ],
+      "env": null,
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(office, 직무 call_center·환경 office)",
+      "scene": "사무실에서 헤드셋을 쓴 상담원이 컴퓨터로 전화 상담하는 장면",
+      "review": {
+        "by": "register",
+        "at": "2026-12-14",
+        "via": "등록 스크립트 이름 규칙 + 사진 눈으로 확인(장면)"
+      },
+      "sha256": "efa493d82a61034215cd612fdaa978d7fda3bcbcccc79efd652f4462164b3ec8"
+    },
+    {
+      "id": "call_center_office_003",
+      "file": "/images/industry/call_center_office/call_center_office_003.webp",
+      "group": "cskh_kinh_doanh",
+      "roles": [
+        "4222"
+      ],
+      "env": null,
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(office, 직무 call_center·환경 office)",
+      "scene": "사무실에서 헤드셋을 쓴 상담원이 컴퓨터로 전화 상담하는 장면",
+      "review": {
+        "by": "register",
+        "at": "2026-12-14",
+        "via": "등록 스크립트 이름 규칙 + 사진 눈으로 확인(장면)"
+      },
+      "sha256": "65b412cf0ddb74f71fd837aaa96b71020ae2556697d72bc5e2e820a03adcc1e7"
+    },
+    {
+      "id": "call_center_office_004",
+      "file": "/images/industry/call_center_office/call_center_office_004.webp",
+      "group": "cskh_kinh_doanh",
+      "roles": [
+        "4222"
+      ],
+      "env": null,
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(office, 직무 call_center·환경 office)",
+      "scene": "사무실에서 헤드셋을 쓴 상담원이 컴퓨터로 전화 상담하는 장면",
+      "review": {
+        "by": "register",
+        "at": "2026-12-14",
+        "via": "등록 스크립트 이름 규칙 + 사진 눈으로 확인(장면)"
+      },
+      "sha256": "f360cf7ff17100981c154a3b1a861af0cc8c3f1d50e8e6af4a9631df9d107386"
+    },
+    {
+      "id": "call_center_office_005",
+      "file": "/images/industry/call_center_office/call_center_office_005.webp",
+      "group": "cskh_kinh_doanh",
+      "roles": [
+        "4222"
+      ],
+      "env": null,
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(office, 직무 call_center·환경 office)",
+      "scene": "사무실에서 헤드셋을 쓴 상담원이 컴퓨터로 전화 상담하는 장면",
+      "review": {
+        "by": "register",
+        "at": "2026-12-14",
+        "via": "등록 스크립트 이름 규칙 + 사진 눈으로 확인(장면)"
+      },
+      "sha256": "102599053d3a691d18b3346d3e093c964b52c3720a6d9302ef594df0b7972d9a"
+    },
+    {
+      "id": "call_center_office_006",
+      "file": "/images/industry/call_center_office/call_center_office_006.webp",
+      "group": "cskh_kinh_doanh",
+      "roles": [
+        "4222"
+      ],
+      "env": null,
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(office, 직무 call_center·환경 office)",
+      "scene": "사무실에서 헤드셋을 쓴 상담원이 컴퓨터로 전화 상담하는 장면",
+      "review": {
+        "by": "register",
+        "at": "2026-12-14",
+        "via": "등록 스크립트 이름 규칙 + 사진 눈으로 확인(장면)"
+      },
+      "sha256": "7f94b7bf941d9f356f021e8ac722ec57f76c7f403ac4f642a2800e22314234dc"
+    },
+    {
+      "id": "general_electronics_001",
+      "file": "/images/industry/general_electronics/general_electronics_001.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [
+        "8202"
+      ],
+      "env": "nha_may_dien_tu",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(electronics, 직무 general·환경 electronics)",
+      "scene": "전자부품 조립 라인에서 푸른 작업복을 입은 직원이 소형 부품·기판을 손으로 조립하는 장면",
+      "review": {
+        "by": "register",
+        "at": "2026-12-14",
+        "via": "등록 스크립트 이름 규칙 + 사진 눈으로 확인(장면)"
+      },
+      "sha256": "9ecf41961d81f1fa243037e6071000b293b6c95608bb174b672ce5b9bdcde843"
+    },
+    {
+      "id": "general_electronics_002",
+      "file": "/images/industry/general_electronics/general_electronics_002.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [
+        "8202"
+      ],
+      "env": "nha_may_dien_tu",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(electronics, 직무 general·환경 electronics)",
+      "scene": "전자부품 조립 라인에서 푸른 작업복을 입은 직원이 소형 부품·기판을 손으로 조립하는 장면",
+      "review": {
+        "by": "register",
+        "at": "2026-12-14",
+        "via": "등록 스크립트 이름 규칙 + 사진 눈으로 확인(장면)"
+      },
+      "sha256": "392f88ccce2d1012896576f43e091928245f433a70330b8e0366ab2cd2bb2cfc"
+    },
+    {
+      "id": "packing_factory_001",
+      "file": "/images/industry/packing_factory/packing_factory_001.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [
+        "9321"
+      ],
+      "env": "nha_may",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(factory, 직무 packing·환경 factory)",
+      "scene": "공장 작업대에서 장갑을 낀 직원이 제품을 상자에 넣어 포장하는 장면",
+      "review": {
+        "by": "register",
+        "at": "2026-12-14",
+        "via": "등록 스크립트 이름 규칙 + 사진 눈으로 확인(장면)"
+      },
+      "sha256": "d2055f4582768566063310d704c23a045d23b1f17b15dac50aed298fb38f553f"
+    },
+    {
+      "id": "sorting_factory_001",
+      "file": "/images/industry/sorting_factory/sorting_factory_001.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [
+        "9329"
+      ],
+      "env": "nha_may",
+      "kind": "ai",
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(factory, 직무 sorting·환경 factory)",
+      "scene": "프레스 기계 옆에서 장갑을 낀 직원이 금속 부품을 선별하는 장면",
+      "review": {
+        "by": "register",
+        "at": "2026-12-14",
+        "via": "등록 스크립트 이름 규칙 + 사진 눈으로 확인(장면)"
+      },
+      "sha256": "7e95997a9993bf09652b9e17cb64a3e829a54cd49011d4b42e287f215629ca1d"
+    },
+    {
+      "id": "general_electronics_003",
+      "file": "/images/industry/general_electronics/general_electronics_003.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [],
+      "env": "nha_may_dien_tu",
+      "envs": [
+        "nha_may_dien_tu",
+        "nha_may"
+      ],
+      "kind": "stock",
+      "scene": "전자·반도체 공장 생산 라인 전경, 방진복 작업자 1명 뒷모습(얼굴·회사 표시 없음)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-22",
+        "via": "원본 눈 확인"
+      },
+      "fits": "any",
+      "sha256": "0692bf6e171e7a9eda171c604f357b2c8cb52e7ed5b267b286142b95cf781a37",
+      "origin": "실제 사진 — 대표 제공(2026-12-22, 이용 허락 확인), 다른 공장 사진이라 화면에 참고 이미지 표시",
+      "source": "general_electronics_003"
+    },
+    {
+      "id": "brand_jollibee_001",
+      "file": "/images/industry/brand/brand_jollibee_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "kind": "stock",
+      "brand_id": 1,
+      "illustrative": true,
+      "source": "brand_jollibee_001",
+      "scene": "어두운 배경에서 포크에 꽂은 프라이드치킨(사람·상표 없음)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-23",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "93316bb5ecbd9e129e35e165739120e86afa8b8ed5da3952cb2b0a5e2e9eaa6d"
+    },
+    {
+      "id": "brand_haidilao_001",
+      "file": "/images/industry/brand/brand_haidilao_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "kind": "stock",
+      "brand_id": 74,
+      "illustrative": true,
+      "source": "brand_haidilao_001",
+      "scene": "고기와 채소가 끓는 두 칸 훠궈 냄비(사람 없음)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-23",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "453bb339ea3b5564a2eca3620a314cbe670792d4171807f49e411737b12ca348"
+    },
+    {
+      "id": "brand_joythai_001",
+      "file": "/images/industry/brand/brand_joythai_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "kind": "stock",
+      "brand_id": 17,
+      "illustrative": true,
+      "source": "brand_joythai_001",
+      "scene": "불 위 웍에서 면을 볶는 손(얼굴 없음)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-23",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "50d2f13532f5d700bb164613f305fe82e2e9b6b59356112534489f8dc651853e"
+    },
+    {
+      "id": "brand_shopee_001",
+      "file": "/images/industry/brand/brand_shopee_001.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "kind": "stock",
+      "brand_id": 13,
+      "illustrative": true,
+      "source": "brand_shopee_001",
+      "scene": "상자가 쌓인 물류창고(사람 없음)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-23",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "3f2d7c2d76187b365b0c158910543b56f4210501634eacf14d8c5d5754f17cfb"
+    },
+    {
+      "id": "brand_wallace_001",
+      "file": "/images/industry/brand/brand_wallace_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "kind": "stock",
+      "brand_id": 16,
+      "illustrative": true,
+      "source": "brand_wallace_001",
+      "scene": "종이를 깐 그릇에 담긴 프라이드치킨(사람·상표 없음)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-23",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "f2b77989b51162a973b8ba18d36581c80aa18d19c299703ee314de8b63375ef4"
+    },
+    {
+      "id": "brand_highlands_001",
+      "file": "/images/industry/brand/brand_highlands_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "kind": "ai",
+      "brand_id": 14,
+      "illustrative": true,
+      "origin": "AI 생성 그림 — 전달 이미지 묶음(beverage_preparation_cafe, 직무 beverage_preparation·환경 cafe) beverage_preparation_cafe_001을 대표가 하이랜드용으로 고름(2026-12-25)",
+      "scene": "카페 바에서 아이스 커피 두 잔을 내는 직원",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-25",
+        "via": "원본 눈 확인, 대표 확인"
+      },
+      "sha256": "a8ebfd6d8be9f7cb04a83c084627d4e458e356bbaf2fb4bb0c42742b85f6faf1"
+    },
+    {
+      "id": "brand_trungnguyen_001",
+      "file": "/images/industry/brand/brand_trungnguyen_001.webp",
+      "group": "am_thuc_do_uong",
+      "roles": [],
+      "env": null,
+      "fits": "any",
+      "kind": "stock",
+      "brand_id": 15,
+      "illustrative": true,
+      "source": "brand_trungnguyen_001",
+      "scene": "Trung Nguyên Legend 로고가 찍힌 유리잔에 내린 베트남 핀 커피",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-25",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "4a4f697f5f839bea90f4ce0ea83ca0d35126a2541809677ee7e6dd2dcc8af192"
+    },
+    {
+      "id": "general_electronics_004",
+      "file": "/images/industry/general_electronics/general_electronics_004.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [],
+      "env": "nha_may_dien_tu",
+      "fits": "any",
+      "kind": "stock",
+      "source": "general_electronics_004",
+      "scene": "반도체·전자 클린룸 통로, 방진복·마스크를 쓴 작업자 1명(얼굴 가려짐)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-25",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "9427e9b7638089c3a8ea90f65fb0036955f7a7045f840a7d93db92f0f1e2475c"
+    },
+    {
+      "id": "general_electronics_005",
+      "file": "/images/industry/general_electronics/general_electronics_005.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [],
+      "env": "nha_may_dien_tu",
+      "fits": "any",
+      "kind": "stock",
+      "source": "general_electronics_005",
+      "scene": "베트남 전자 공장의 휴대전화 기판이 담긴 상자(사람 없음)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-25",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "bf06d6eb74ff49a0fa04329547204a205d0e49145cdc5ea3f8f5a22c17518b02"
+    },
+    {
+      "id": "general_electronics_006",
+      "file": "/images/industry/general_electronics/general_electronics_006.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [],
+      "env": "nha_may_dien_tu",
+      "fits": "any",
+      "kind": "stock",
+      "source": "general_electronics_006",
+      "scene": "회로 기판 자동 검사 장비(사람 없음)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-25",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "4e6c76f2fc6f29cba30a92fbcd3ed358e65c6f74c5b17e98fe8eede4e6e514c2"
+    },
+    {
+      "id": "general_electronics_007",
+      "file": "/images/industry/general_electronics/general_electronics_007.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [],
+      "env": "nha_may_dien_tu",
+      "fits": "any",
+      "kind": "stock",
+      "source": "general_electronics_007",
+      "scene": "베트남 전자 공장의 부품 기판이 줄지어 담긴 상자(사람 없음)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-25",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "f437ebba70a898a071f149ecafdd796911d9dd4134c1b892ca7c707a85d037ec"
+    },
+    {
+      "id": "general_electronics_008",
+      "file": "/images/industry/general_electronics/general_electronics_008.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [],
+      "env": "nha_may_dien_tu",
+      "fits": "any",
+      "kind": "stock",
+      "source": "general_electronics_008",
+      "scene": "회로 기판을 납땜하는 손(얼굴 없음)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-25",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "c9770ccaac85d68764875dd2467c677a96db23950bfd854d85867ccc7e423115"
+    },
+    {
+      "id": "general_factory_001",
+      "file": "/images/industry/general_factory/general_factory_001.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [],
+      "env": "nha_may",
+      "fits": "any",
+      "kind": "stock",
+      "source": "general_factory_001",
+      "scene": "기계가 놓인 공장 내부 전경(사람 없음)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-25",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "106fefe3594ce46a831f8f9ba5d175f49f00ddb6dd0377ee64582ff6df7c2a59"
+    },
+    {
+      "id": "general_factory_002",
+      "file": "/images/industry/general_factory/general_factory_002.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [],
+      "env": "nha_may",
+      "fits": "any",
+      "kind": "stock",
+      "source": "general_factory_002",
+      "scene": "프레스 기계가 줄지어 선 공장 내부(사람 없음)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-25",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "da436919e9dfaa92b8ec6b843afb14094a99284e34b1fc32f5202e994d909196"
+    },
+    {
+      "id": "general_factory_003",
+      "file": "/images/industry/general_factory/general_factory_003.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [],
+      "env": "nha_may",
+      "fits": "any",
+      "kind": "stock",
+      "source": "general_factory_003",
+      "scene": "금속 자재 생산 라인이 있는 큰 공장 전경(사람은 멀리 작게)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-25",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "921b75b749d2464556efd29c6bf3e01d0a6712d906b2ed6a9de2a487df17cbac"
+    },
+    {
+      "id": "general_factory_004",
+      "file": "/images/industry/general_factory/general_factory_004.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [],
+      "env": "nha_may",
+      "fits": "any",
+      "kind": "stock",
+      "source": "general_factory_004",
+      "scene": "컨베이어와 노란 난간이 있는 공장 통로(사람 없음)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-25",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "8de8dd7135692d1cd87bf011e942f2e34030e0739fe38b8a14bdf8f596558c31"
+    },
+    {
+      "id": "general_factory_005",
+      "file": "/images/industry/general_factory/general_factory_005.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [],
+      "env": "nha_may",
+      "fits": "any",
+      "kind": "stock",
+      "source": "general_factory_005",
+      "scene": "기계와 자재 선반이 있는 넓은 공장 내부(사람 없음)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-25",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "17a1d6cdd12c47ab6a247d65a311020ee66fcd175c8547335b871390e9469c33"
+    },
+    {
+      "id": "general_plastics_001",
+      "file": "/images/industry/general_plastics/general_plastics_001.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [],
+      "env": "nha_may_nhua",
+      "fits": "any",
+      "kind": "stock",
+      "source": "general_plastics_001",
+      "scene": "노란 플라스틱 부품이 놓인 회전식 생산 기계(손 일부만 보임)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-25",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "515a0c695c38fb71706dcc04087be02b7eb6ac3bae081b6741d6e1a8e0ce70ef"
+    },
+    {
+      "id": "general_factory_006",
+      "file": "/images/industry/general_factory/general_factory_006.webp",
+      "group": "san_xuat_xay_dung",
+      "roles": [],
+      "env": "nha_may",
+      "fits": "any",
+      "product": "food-banhkeo",
+      "kind": "stock",
+      "source": "general_factory_006",
+      "scene": "선반에 줄지어 놓인 빵 반죽(사람 없음)",
+      "review": {
+        "by": "claude",
+        "at": "2026-12-25",
+        "via": "원본 눈 확인"
+      },
+      "sha256": "37b9f90541704281452683c4fabe0febb05ac6627aa88d774affd550019ec2ab"
+    }
+  ]
+}

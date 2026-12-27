@@ -253,11 +253,15 @@ export function readWorkTime(...texts: (string | null | undefined)[]): { shiftTy
       const clause = before.slice(Math.max(before.lastIndexOf('\n'), before.lastIndexOf('.'), before.lastIndexOf(';'), before.lastIndexOf('|'), before.lastIndexOf(',')) + 1)
       return !NOT_WORK.test(clause)
     }).map((m) => m[1]))]
+    // 급여 줄의 교대 길이("380.000đ / 11 giờ", "/11h")도 근무 시간 길이다(Lee 2026-12-09 #7520: 시작·종료 시각이 없어도 11시간 보존).
+    //  슬래시 바로 뒤 숫자만 본다 — "8 giờ sáng" 같은 시각 표기를 길이로 읽지 않는다. 단위는 원문 글자 그대로.
+    const slashLen = [...new Set([...text.matchAll(/\/\s*(\d{1,2})\s*(giờ|h)(?![\p{L}\d])/giu)].map((m) => `${m[1]} ${m[2].toLowerCase() === 'h' ? 'h' : 'giờ'}`))]
     const n = nums.length === 1 ? nums[0] : undefined
     const labels = [day ? 'Ca ngày' : '', night ? 'Ca đêm' : ''].filter(Boolean).join(' / ')
     // "8-10 tiếng"처럼 범위면 원문 범위 그대로(윗값만 떼지 않음, Codex #628)
     const top = n ? Number(n.split(/[-–~]/).pop()) : NaN
     if (n && top >= 4 && top <= 14) out.hours = labels ? `${labels}, ${n.replace(/\s+/g, '')} tiếng` : `${n.replace(/\s+/g, '')} tiếng`
+    else if (!nums.length && slashLen.length === 1 && Number.parseInt(slashLen[0], 10) >= 4 && Number.parseInt(slashLen[0], 10) <= 14) out.hours = labels ? `${labels}, ${slashLen[0]}` : slashLen[0]
   }
   return out
 }

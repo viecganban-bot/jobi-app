@@ -6,7 +6,8 @@ begin
     foreach c in array array['updated_at','company_id','company_branch_id','duplicate_status','duplicate_of','duplicate_reason','logo_lookup','agency_workplace_key'] loop
       if has_column_privilege(r, 'public.local_jobs', c, 'select') then bad := bad || r || '.' || c || ' 읽힘; '; end if;
     end loop;
-    foreach c in array array['id','title','occupation_code','company_domain','description_html','employment_type_extra'] loop
+    -- description_html은 공개 함수 public_job_texts로만 준다(대표 2026-12-22, 20261221160000_public_contact_hide).
+    foreach c in array array['id','title','occupation_code','company_domain','employment_type_extra'] loop
       if not has_column_privilege(r, 'public.local_jobs', c, 'select') then bad := bad || r || '.' || c || ' 막힘(공개 칸); '; end if;
     end loop;
   end loop;

@@ -21,7 +21,7 @@ export const DETAIL_LABELS = {
 export type DetailKey = keyof typeof DETAIL_LABELS
 export type DetailTextKey = Exclude<DetailKey, '08'>
 export interface DetailSection { key: DetailTextKey; label: string; lines: string[] }
-export type DropReason = 'heading'
+export type DropReason = 'heading' | 'contact_shown'
 export interface DroppedLine { line: string; reason: DropReason }
 const ORDER: DetailTextKey[] = ['01', '02', '03', '04', '05', '06', '07']
 
@@ -161,7 +161,7 @@ export function verifyDescriptionPreserved(original: string | null | undefined, 
 }
 export interface DetailResult { sections: DetailSection[]; dropped: DroppedLine[]; preserved: boolean; usedFallback: boolean }
 
-export function detailSections(description: string | null | undefined, _above: ShownAbove = {}): DetailResult {
+export function detailSections(description: string | null | undefined, above: ShownAbove = {}): DetailResult {
   const lines = sourceLines(description)
   if (!lines.length) return { sections: [], dropped: [], preserved: true, usedFallback: false }
   const buckets: Record<DetailTextKey, string[]> = { '01': [], '02': [], '03': [], '04': [], '05': [], '06': [], '07': [] }
@@ -192,7 +192,25 @@ export function detailSections(description: string | null | undefined, _above: S
   if (!verifyDescriptionPreserved(description, sections, dropped)) {
     return { sections: [{ key: '07', label: DETAIL_LABELS['07'], lines }], dropped: [], preserved: false, usedFallback: true }
   }
-  return { sections, dropped, preserved: true, usedFallback: false }
+  return { sections: withoutShownPhones(sections, above.phones, dropped), dropped, preserved: true, usedFallback: false }
+}
+
+/** 대표 2026-12-06 "모든 상세 페이지 하단에 전화번호를 지워야" → 2026-12-08 "전화번호 노출 다 삭제하고 앞으로도 올리지마":
+ * 상세 칸 줄의 전화번호는 연락 버튼에 있든 없든 모두 화면에서 뺀다(연락은 전화·Zalo 버튼으로만, 번호 글자는 안 보임).
+ * 연락처 이름표·번호뿐인 줄은 통째로 빼고(contactDuplicate), 이름이 같이 있으면 번호만 지운다("Phòng Nhân Sự KFC — 0907…" → "Phòng Nhân Sự KFC").
+ * 원래 줄은 dropped(contact_shown)에 남고 원문 전체는 source_text에 그대로 있다. 원문 전체 확인(verifyDescriptionPreserved)은 이 처리 전에 끝난다. */
+function withoutShownPhones(sections: DetailSection[], _phones: ShownAbove['phones'], dropped: DroppedLine[]): DetailSection[] {
+  return sections.flatMap((sec) => {
+    const lines = sec.lines.flatMap((line) => {
+      const found = phonesIn(line)
+      if (!found.length) return [line]
+      dropped.push({ line, reason: 'contact_shown' })
+      if (contactDuplicate(line, found)) return []
+      const rest = stripPhones(line, new Set(found))
+      return rest ? [rest] : []
+    })
+    return lines.length ? [{ ...sec, lines }] : []
+  })
 }
 
 /** Exact original recruitment eligibility line for the top recruitment card.
@@ -221,4 +239,32 @@ export function contactHostFor(p: { conditions: number; recruitKeys: string[] })
   if (p.conditions > 0) return 'conditions'
   if (p.recruitKeys.length > 0 && !p.recruitKeys.every((k) => k === 'category')) return 'recruit'
   return 'location'
+}
+
+// ── 전화·이메일 판정(원래 jobDescriptionBuild.ts에 있던 것을 옮김 — 상세 칸 정리도 같은 판정을 쓰게, 서로 가져오기 순환 방지) ──
+// 대표 2026-12-08 전화번호 전부 지우기로 넓히면서: 금액 안의 숫자("8.000.000-10.000.000"의 "000-10.000.000")를 번호로 잘못 보지 않게
+// 앞에 숫자·점·쉼표가 붙은 자리에서는 시작하지 않고, 0 다음이 0인 것은 번호가 아니다(베트남 번호는 0 + 1~9로 시작).
+export const PHONE_RE = /(?<![\d.,])(?:\+?84|0)(?:[\s.\-–]?\d){8,10}(?!\d)/g
+export function phonesIn(line: string): string[] {
+  return [...String(line).matchAll(PHONE_RE)].map((m) => m[0].replace(/\D/g, '').replace(/^84/, '0')).filter((d) => /^0[1-9]/.test(d))
+}
+export const emailsIn = (line: string) => [...String(line).toLowerCase().matchAll(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/g)].map((m) => m[0])
+const CONTACT_WORDS = new Set(['hotline', 'zalo', 'sdt', 'so', 'dien', 'thoai', 'lien', 'he', 'lh', 'email', 'mail', 'goi', 'call', 'phone', 'tel', 'hoac', 'va'])
+/** ② 이 줄의 전화·이메일이 이미 보인 줄에 다 있고, 나머지가 연락처 이름표뿐인가. */
+export function contactDuplicate(line: string, shown: string[]): boolean {
+  const phones = phonesIn(line), emails = emailsIn(line)
+  if (!phones.length && !emails.length) return false
+  const seenPhones = new Set(shown.flatMap(phonesIn)), seenEmails = new Set(shown.flatMap(emailsIn))
+  if (!phones.every((p) => seenPhones.has(p)) || !emails.every((e) => seenEmails.has(e))) return false
+  let rest = String(line).toLowerCase()
+  for (const e of emailsIn(line)) rest = rest.split(e).join(' ')
+  rest = rest.replace(PHONE_RE, ' ')
+  return fold(rest).split(/[^a-z]+/).filter(Boolean).every((w) => CONTACT_WORDS.has(w))
+}
+/** 줄에서 주어진 번호(정규화된 0… 형태)만 지우고 앞뒤 이음 기호를 정리한다. 남는 글자가 연락처 이름표뿐이면 빈 문자열. */
+export function stripPhones(line: string, phones: Set<string>): string {
+  const bullet = String(line).match(/^\s*[-•*+]\s+/)?.[0] ?? ''
+  const rest = String(line).slice(bullet.length).replace(PHONE_RE, (m) => (phones.has(m.replace(/\D/g, '').replace(/^84/, '0')) ? ' ' : m))
+  const tidy = rest.replace(/\s*[—–\-:|/,]\s*(?=$|[—–\-:|/,])/g, '').replace(/[\s—–\-:|/,]+$/g, '').replace(/^[\s—–\-:|/,]+/g, '').replace(/\s{2,}/g, ' ').trim()
+  return fold(tidy).split(/[^a-z]+/).filter(Boolean).every((w) => CONTACT_WORDS.has(w)) ? '' : bullet.trimStart() + tidy
 }

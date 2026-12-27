@@ -1,5 +1,5 @@
 // 업종으로 큰 분류 정하기(Lee 2026-11-01, #5247 Wallace) — 실제 원문 사례
-import { businessFromName, businessFromGoogle, kindFromGoogleTypes, guardWebAnswer, dutyLine, streetOf, dutyStated, SERVICE_CODE } from './businessType.ts'
+import { businessFromName, businessFromGoogle, businessFromSibling, kindFromGoogleTypes, guardWebAnswer, dutyLine, streetOf, dutyStated, SERVICE_CODE } from './businessType.ts'
 import { buildDescriptionFromSources } from './jobDescriptionBuild.ts'
 function eq(got: unknown, want: unknown, name: string) { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${name}: ${JSON.stringify(got)} ≠ ${JSON.stringify(want)}`) }
 
@@ -78,4 +78,27 @@ console.log('businessType: all assertions passed')
   // 알려진 한계(미수정): 제목 없이 한 줄로 적힌 업무(KDA "Làm ngồi linh kiện…")는 업무 칸 판정이 못 읽어 '업무 없음'으로 나온다 — 이전 동작과 같고 나빠지지는 않음.
   eq(dutyStated({ source_text: 'CTY KDA TUYỂN FULL\nLàm ngồi linh kiện tai nghe\nCa ngày: 310k/11h' }), false, 'known limitation: untitled one-line duty is not detected')
   console.log('businessType.test.ts: 업무 없음 오탐 방지 통과')
+}
+
+// 2026-12-10: 일시 오류와 같은 입력 반복을 가른다 — 오류로 끝나면 다시, 오류 없이 못 정했거나 정했으면 끝, 오류가 반복돼도 최대 3번.
+{
+  const { businessAttempt } = await import('./businessType.ts')
+  eq(JSON.stringify(businessAttempt('name:none google:no-place web:none(no-answer)', false, 0)), JSON.stringify({ settled: true, attempts: 1 }), 'no error, not found → settled')
+  eq(JSON.stringify(businessAttempt('name:none web:error ai_http_529', false, 0)), JSON.stringify({ settled: false, attempts: 1 }), 'transient web error → retry next run')
+  eq(JSON.stringify(businessAttempt('name:none google:error 429', false, 1)), JSON.stringify({ settled: false, attempts: 2 }), 'transient google error → retry')
+  eq(JSON.stringify(businessAttempt('name:none web:error 529', false, 2)), JSON.stringify({ settled: true, attempts: 3 }), 'repeated errors stop at 3 attempts')
+  eq(JSON.stringify(businessAttempt('web', true, 0)), JSON.stringify({ settled: true, attempts: 1 }), 'found → settled')
+  console.log('businessType.test.ts: 일시 오류 재시도·반복 구분 통과')
+}
+
+// 2026-12-16 Jollibee: 같은 글의 다른 지점이 정한 업종 판정은 지점 위치와 상관없이 이 지점에도 — 원문·회사가 같고 근거가 이 원문에 있을 때만
+{
+  const J = { company: 'JOLLIBEE', source_text: 'JOLLIBEE tuyển nhân viên\nCửa hàng 1: Số 1 Lý Thái Tổ\nCửa hàng 2: Số 3 Trần Phú', location: 'Số 1 Lý Thái Tổ, Bắc Ninh' }
+  const found = { code: SERVICE_CODE, kind: 'fnb' as const, evidence: 'JOLLIBEE', duty: 'Nhân viên cửa hàng', method: 'google' as const, place_id: 'p2' }
+  const sib = { ...J, location: 'Số 3 Trần Phú, Bắc Ninh', found }
+  eq([businessFromSibling(J, sib)?.code, businessFromSibling(J, sib)?.kind, businessFromSibling(J, sib)?.evidence], [SERVICE_CODE, 'fnb', 'JOLLIBEE'], 'sibling branch result shared')
+  eq(businessFromSibling({ ...J, source_text: J.source_text + ' ' }, sib), null, 'different source text not shared')
+  eq(businessFromSibling({ ...J, company: 'KFC' }, sib), null, 'different company not shared')
+  eq(businessFromSibling(J, { ...sib, found: null }), null, 'sibling without result')
+  eq(businessFromSibling(J, { ...sib, found: { ...found, code: '9' } }), null, 'only service code shared')
 }

@@ -7,7 +7,10 @@ import { createHash } from 'node:crypto'
 import { appendFileSync, readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { inspectJob, inspectReport, publishDecision, INSPECT_KEYS, INFO_ONLY, SCREEN_WAIT } from '../../src/lib/jobInspect.ts'
+import { inspectInput } from '../../src/lib/jobInspectInput.ts'
+import { auditTakedown } from '../../src/lib/screenAudit.ts'
 import { afterCutoff } from './auto-cutoff.mjs'
+import { settledSql, canSkipRecord, holdSql, OTHER_RULE_HOLD } from './inspect-scope.mjs'
 import { INSPECT_RECORD_SQL, CLEAR_OCR_HOLD_SQL } from './job-inspect-write.mjs'
 import { SCREEN_CANDIDATES } from './screen-collect.mjs'
 import { photoSource } from '../../src/lib/logoLookup.ts'
@@ -18,6 +21,10 @@ if (!SUPABASE_DB_URL) { console.error('SUPABASE_DB_URL 필요'); process.exit(1)
 const RULES = ['jobInspect.ts', 'jobDetailSections.ts', 'jobDescriptionBuild.ts', 'jobDetailFill.ts', 'logoLookup.ts', 'companyLogo.ts'].map((f) => readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8')).join('\n')
 const VERSION = 'inspect-v1:' + createHash('md5').update(RULES).digest('hex').slice(0, 8)
 const STREAK_GOAL = 10
+// 2026-12-09 구조 정상화: 새 공고 실행은 아직 정리되지 않은 공고만 검사하고, 이미 통과·공개된 공고의 전체 재검사와 '대상 밖 읽기 전용 검사'(기존 공고 전부)는
+// 규칙 코드가 바뀐 실행(push, INSPECT_FULL=1)과 하루 한 번 안전망(베트남 05시 = UTC 22시대 첫 실행들)에만 한다 — 새 공고 실행 시간이 기존 공고 수에 비례하지 않게.
+// 정리된 공고 = 검사 기록 버전·내용 지문이 지금과 같고, 통과(ok)·공개 중·검사 보류 아님. 그 밖의 공고(새 공고·실패·보류·내용 바뀜·규칙 바뀜)는 매번 본다.
+const FULL = process.env.INSPECT_FULL === '1' || new Date().getUTCHours() === 22
 
 const client = new pg.Client({ connectionString: SUPABASE_DB_URL })
 await client.connect()
@@ -33,12 +40,9 @@ try {
     (await client.query(`select id,name,slug,category,domain,logo_url,initial,color,active,featured from public.job_brands where active`)).rows,
     (await client.query(`select brand_id,alias,is_primary from public.job_brand_aliases where active`)).rows)
   const selectJobs = (where) => client.query(`
-    select public.job_inspect_content_hash(j) as content_hash, (coalesce((j.ocr_check->>'inspect_hold')::boolean, false)
-             -- OCR이 공개 중이던 공고를 내린 표지(ocr-check-write.mjs): OCR이 검사표보다 먼저 정상으로 돌아와도 되살린다(Codex P1, #728 R4)
-             or coalesce((j.ocr_check->>'ocr_hold')::boolean, false)
-             -- 검사 실패로 내린 공고도 다시 통과하면 되살린다(관리자가 직접 내린 공고는 해당 없음)
-             or exists (select 1 from jsonb_array_elements(coalesce(j.ocr_check->'inspect'->'items', '[]'::jsonb)) i
-                        where i->>'key' = 'public' and i->>'detail' = '검사 실패로 비공개 보류')) as hold,
+    select public.job_inspect_content_hash(j) as content_hash,
+           -- 공개를 다시 시도할 자격: 검사 대기·OCR 내림 표지, 검사 실패로 내린 공고, 검사 통과 뒤 다른 공개 규정이 막은 수집 공고(감사 F7) — inspect-scope.mjs holdSql 한 곳
+           ${holdSql} as hold,
            j.origin, j.application_deadline, j.employment_type, j.work_period, j.id, j.title, j.contact_name, j.company, j.salary, j.employer_phone, j.contact_zalo, j.location, j.description, j.source_text,
            j.category, j.occupation_code, j.active, j.admin_hidden, j.shuttle_bus, j.dormitory, j.meal_provided,
            j.age_requirement, j.gender_requirement, j.education, j.preference, j.num_hires, j.language_requirement, j.required_documents, j.hours, j.work_days,
@@ -64,19 +68,22 @@ try {
   // 승인 대기 짝 변경(supabase/pending/20261113000000_inspect_gate_employer_legacy.sql, #728 R2 A4): DB가 공개 시작을 막아 inspect_hold를 건 고용주·legacy 공고도 검사 대상.
   // hold가 걸린 것만 — 고용주가 직접 내린 공고(hold 없음)는 검사기가 다시 올리지 않는다(publishDecision은 hold가 있는 공고만 공개).
   const SCOPE = `((j.origin in ('crawler','admin') and ${afterCutoff('j')}) or (j.origin in ('employer','legacy') and coalesce(j.ocr_check->>'inspect_hold', '') = 'true'))`
-  const rows = await selectJobs(SCOPE)
+  const t0 = Date.now()
+  const rows = await selectJobs(FULL ? SCOPE : `${SCOPE} and not ${settledSql(VERSION)}`)
+  console.log(`검사 대상 ${rows.length}건 (${FULL ? '전체 범위 — 규칙 변경·하루 안전망' : '정리 안 된 공고만'}) · 고르는 데 ${Date.now() - t0}ms`)
+  if (!FULL) {
+    // 정리 안 된 이유별 건수(기존 로그에 한 줄만 더함): 왜 매번 같은 공고가 고르는 단계에 남는지 운영 로그에서 바로 보이게.
+    const why = {}
+    for (const job of rows) {
+      const k = !job.prev ? '검사 기록 없음' : job.prev.version !== VERSION ? '규칙 버전 다름' : job.prev.content_hash !== job.content_hash ? '내용 지문 바뀜'
+        : job.active ? '공개 중인데 보류 표지 남음' : job.admin_hidden ? '관리자 숨김(정리 조건 불일치)' : '비공개(검사 보류·공개 대기)'
+      why[k] = (why[k] ?? 0) + 1
+    }
+    console.log('정리 안 된 이유: ' + (Object.entries(why).map(([k, n]) => `${k} ${n}건`).join(' · ') || '없음'))
+  }
+  let skippedSame = 0, rechecked = 0
   const toInput = (job) => ({
-    id: Number(job.id), title: job.title, company: job.company, contact_name: job.contact_name, salary: job.salary, description: job.description, source_text: job.source_text,
-    // Lee 2026-11-06 "비워두고 공개해야지": 원문에 없는 필수 항목은 비워 둔 채 공개한다 — 누락은 경고만(모든 공고).
-    // 고용형태는 employment_type이 없으면 원문에서 옮긴 work_period(화면 "Hình thức làm việc"와 같은 값)로 본다.
-    postingFields: { hours: job.hours, employment_type: job.employment_type || job.work_period, application_deadline: job.application_deadline, num_hires: job.num_hires, reviewOnly: true },
-    phones: [job.employer_phone, job.contact_zalo], addresses: [job.location, ...job.addresses],
-    values: [job.age_requirement, job.gender_requirement, job.education, job.preference, job.num_hires, job.language_requirement, job.required_documents],
-    valueGroups: [[job.hours, job.work_days]],
-    category: job.category, occupation_code: job.occupation_code, active: job.active, admin_hidden: job.admin_hidden,
-    image_count: job.image_count, ocr_status: job.ocr_status, pin: job.pin, unlocated_reason: job.unlocated_reason,
-    shuttle_bus: job.shuttle_bus, dormitory: job.dormitory, meal_provided: job.meal_provided, unclassified_lines: job.unclassified,
-    still_missing_lines: job.still_missing,
+    ...inspectInput(job),   // 공고 줄 → 검사표 입력(받는 곳과 같은 식, src/lib/jobInspectInput.ts)
     photo: photoSource({ company: job.company ?? '', title: job.title ?? '', imageUrl: job.image_url ?? undefined, companyDomain: job.company_domain ?? undefined,
       images: Array.isArray(job.images) ? job.images.map((x) => (typeof x === 'string' ? x : x?.url ?? x?.path ?? '')).filter(Boolean) : undefined,
       lookupResult: job.logo_result, createdAt: job.created_at instanceof Date ? job.created_at.toISOString() : job.created_at }, brands),
@@ -99,17 +106,21 @@ try {
     const input = toInput(job)
     const r0 = inspectJob(input)
     // 공개 여부(public 항목)는 검사 결과가 아니라 이 판정의 결과다. 나머지 항목이 전부 통과해야 공개할 수 있다.
-    const d = publishDecision(r0, { active: job.active, admin_hidden: job.admin_hidden, hold: job.hold, application_deadline: job.application_deadline })
+    // 공개 뒤 화면 감사(#1503 5-2): 받는 곳이 공개한 공고가 전화번호 노출·상세 화면 안 뜸으로 확정됐을 때만 내린다(screenAudit.auditTakedown) — 그 밖의 확정 오류·예전 경로 공고는 기존대로 알리기만
+    const d = auditTakedown(publishDecision(r0, { active: job.active, admin_hidden: job.admin_hidden, hold: job.hold, application_deadline: job.application_deadline }),
+      { active: job.active, screen_after: job.prev?.screen_after, content_hash: job.content_hash, audit: job.screen_audit })
     const items = r0.items.map((i) => i.key !== 'public' ? i
       : { ...i, ok: d.active && !job.admin_hidden, detail: job.admin_hidden ? '관리자가 숨김' : d.active ? undefined : d.publishable ? '비공개' : '검사 실패로 비공개 보류' })
     const r = { ok: items.every((i) => i.ok || INFO_ONLY.includes(i.key)), items }
     const hash = createHash('md5').update(VERSION + JSON.stringify(r)).digest('hex')
     // 결과 지문이 같아도 공고 내용 지문이 바뀌었거나 공개 상태를 바꿔야 하면 반드시 다시 기록한다.
-    if (job.prev?.hash === hash && job.prev?.content_hash === job.content_hash && d.active === !!job.active && !job.hold) continue
+    if (canSkipRecord({ prevHash: job.prev?.hash, hash, prevContent: job.prev?.content_hash, content: job.content_hash, decidedActive: d.active, active: job.active, hold: job.hold, adminHidden: !!job.admin_hidden })) { skippedSame++; continue }
+    rechecked++
     // 화면 대조만 남은 비공개 공고 = 대조 대상(detail-read.mjs SCREEN_CANDIDATES가 읽음)
     const screenWaitOnly = !d.publishable && !job.admin_hidden && r0.items.some((i) => i.key === 'screen' && i.detail === SCREEN_WAIT) &&
       publishDecision({ ...r0, items: r0.items.filter((i) => i.key !== 'screen') }, { active: job.active, admin_hidden: job.admin_hidden, hold: job.hold, application_deadline: job.application_deadline }).publishable
-    const inspect = { version: VERSION, hash, content_hash: job.content_hash, required_fields_enforced: requiredFieldsEnforced, publishable: d.publishable, ok: r.ok, checked_at: new Date().toISOString(), items: r.items, ...(screenWaitOnly ? { screen_wait: true } : {}) }
+    const inspect = { version: VERSION, hash, content_hash: job.content_hash, required_fields_enforced: requiredFieldsEnforced, publishable: d.publishable, ok: r.ok, checked_at: new Date().toISOString(), items: r.items, ...(screenWaitOnly ? { screen_wait: true } : {}),
+      ...(job.prev?.screen_after ? { screen_after: true } : {}) }   // 받는 곳이 공개한 공고 표시(공개 뒤 화면 감사 대상, screen-collect SCREEN_AFTER_PUBLISH) — 다시 검사해도 이어 간다
     // 고용주·legacy 공고는 검사 대기 표지(inspect_hold)가 범위 조건이라, 아직 공개 못 한 동안(화면 대조 대기 포함) 유지해야 다음 단계(화면 대조·재검사)에 닿는다.
     // 공개되거나 관리자가 숨기면 제거(소유자가 직접 내린 공고는 hold가 없어 애초에 범위 밖).
     const keepHold = ['employer', 'legacy'].includes(job.origin) && !d.active && !job.admin_hidden
@@ -125,10 +136,11 @@ try {
         // 다른 공개 규정(R4·R7·R8 트리거)이 공개를 막았으면 기록도 실제 상태로 맞춘다.
         if (recorded.rows[0].active !== d.active) {
           const pub = items.find((i) => i.key === 'public')
-          pub.ok = false; pub.detail = '다른 공개 규정이 비공개 유지'
+          pub.ok = false; pub.detail = OTHER_RULE_HOLD
           r.ok = false
-          await client.query(`update public.local_jobs set ocr_check = jsonb_set(ocr_check, '{inspect}', $2::jsonb) || (case when $3::boolean then '{"inspect_hold": true}'::jsonb else '{}'::jsonb end) where id = $1`,
-            [job.id, JSON.stringify({ ...inspect, ok: false, items }), ['employer', 'legacy'].includes(job.origin) && !job.admin_hidden])
+          const holdAgain = ['employer', 'legacy'].includes(job.origin) && !job.admin_hidden
+          await client.query('select public.job_judgment_write($1, $2::jsonb)',   // 판정 칸 쓰기 입구(#1171 B단계)
+            [job.id, JSON.stringify({ merge: { inspect: { ...inspect, ok: false, items }, ...(holdAgain ? { inspect_hold: true } : {}) } })])
         }
       }
       await client.query('commit')
@@ -141,9 +153,12 @@ try {
       continue
     }
     // 관리자가 숨긴 공고는 알림하지 않는다(Lee가 이미 뺀 공고). 화면 대조 대기만 남은 공고는 같은 실행에서 대조 뒤 다시 검사하므로 그때 알린다.
-    if (!screenWaitOnly && !job.admin_hidden) reports.push(inspectReport({ id: job.id, title: job.title }, r))
+    // 결과·내용이 지난번과 같으면(검사 보류 공고는 공개 재시도로 매번 다시 기록된다) 같은 검사표를 또 알리지 않는다 — 2026-11-26 #237에 같은 검사표 113번.
+    const sameAsLast = job.prev?.hash === hash && job.prev?.content_hash === job.content_hash
+    if (!screenWaitOnly && !job.admin_hidden && !sameAsLast) reports.push(inspectReport({ id: job.id, title: job.title }, r))
     console.log(`#${job.id} ${r.ok ? '통과' : '문제 ' + r.items.filter((i) => !i.ok).length + '개'}`)
   }
+  console.log(`검사표 기록: 다시 검사 ${rechecked}건 · 결과 같아 건너뜀 ${skippedSame}건`)
   // 연속 통과: 최근 공고부터(숨긴 공고 제외) 통과가 몇 개 이어지는지
   const { rows: recent } = await client.query(`
     select (ocr_check->'inspect'->>'ok')::boolean as ok from public.local_jobs
@@ -157,16 +172,17 @@ try {
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `screen_wait=${screenWait}\n`)
   // 읽기 전용 검사(Lee 2026-11-09): 자동 작업 대상 밖 공고(고용주 직접 등록·기준 시각 이전 등)에도 같은 검사(inspectJob)를 돌려 결과만 알린다.
   // DB에는 아무것도 쓰지 않는다 — 공고 내용·공개 상태·검사 기록 그대로, 과거 공고 자동 수정 없음. 관리자가 숨긴 공고는 제외.
-  const outside = await selectJobs(`not (${SCOPE}) and not j.admin_hidden`)
+  const outside = FULL ? await selectJobs(`not (${SCOPE}) and not j.admin_hidden`) : null
   const outsideBad = []
-  for (const job of outside) {
+  for (const job of outside ?? []) {
     let bad
     // 읽기 전용 검사가 실패해도 위의 본 검사 결과에는 영향 없게(경고만, 다음 실행에 다시)
     try { bad = inspectJob(toInput(job)).items.filter((i) => i.key !== 'public' && !i.ok && !INFO_ONLY.includes(i.key)) }
     catch (e) { console.log(`::warning::#${job.id} 읽기 전용 검사 실패: ${e.message}`); continue }
     if (bad.length) outsideBad.push(`- #${job.id} (${job.origin ?? '?'}·${job.active ? '공개' : '비공개'}) ${String(job.title ?? '').slice(0, 50)}: ${bad.map((i) => i.label + (i.detail ? ` — ${i.detail}` : '')).join(' / ')}`)
   }
-  console.log(`읽기 전용 검사(대상 밖) ${outside.length}건, 문제 있음 ${outsideBad.length}건`)
+  if (FULL) console.log(`읽기 전용 검사(대상 밖) ${outside.length}건, 문제 있음 ${outsideBad.length}건`)
+  else console.log('읽기 전용 검사(대상 밖) 건너뜀 — 새 공고 실행에서는 기존 공고를 다시 읽지 않는다(규칙 변경 실행·하루 안전망에서 함)')
   for (const line of outsideBad) console.log(line)
   const gh = (args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim()
   const title = '공고 검사표'
@@ -175,8 +191,8 @@ try {
   if (reports.length && GH_TOKEN && REPO) {
     post(`${reports.join('\n\n')}\n\n**연속 통과 ${streak}/${STREAK_GOAL}** ${streak >= STREAK_GOAL ? '— 크롤링 시작 조건 충족' : '(10개가 되면 크롤링 시작 조건 충족)'}`)
   }
-  // 대상 밖 결과는 지난번 알림과 달라졌을 때만 남긴다(기록은 이슈 댓글로만 — DB에 쓰지 않음).
-  if (GH_TOKEN && REPO) {
+  // 대상 밖 결과는 지난번 알림과 달라졌을 때만 남긴다(기록은 이슈 댓글로만 — DB에 쓰지 않음). 읽지 않은 실행(FULL 아님)은 알림 비교도 하지 않는다.
+  if (FULL && GH_TOKEN && REPO) {
     const marker = '<!-- readonly-inspect'
     const digest = createHash('md5').update(VERSION + outsideBad.join('\n')).digest('hex').slice(0, 12)
     const num = issue()

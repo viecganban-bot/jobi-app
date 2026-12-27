@@ -62,6 +62,10 @@ function makeFakeClient(tables: Record<string, Record<string, unknown>[]>): {
         calls.push({ table, method: 'from', args: [] })
         return builder(table, tables[table] ?? [])
       },
+      async rpc(fn: string, args: Record<string, unknown>) {
+        calls.push({ table: fn, method: 'rpc', args: [args] })
+        return { data: tables[fn] ?? [], error: null }
+      },
     },
   }
 }
@@ -156,6 +160,7 @@ async function testFetchEmployerJobsThrowsOnQueryError(): Promise<void> {
       }
       return builder
     },
+    rpc: async () => ({ data: [], error: null }),
   }
   let threw = false
   try {

@@ -12,15 +12,18 @@ on:
         description: '기준 시각 이전 공고도 상세 채우기·AI 판정·업종을 한 번 다시 (Lee 2026-11-08·11-12, KDA 제외, 검사표는 읽기 전용)'
         type: boolean
         default: false
-  # 2026-11-01 Lee "공고 하나를 빨리": 공고를 저장하는 작업이 끝나면 30분을 기다리지 않고 바로 처리한다.
-  # (30분 예약 실행은 놓친 공고를 위한 예비로 남긴다.)
-  workflow_run:
-    workflows:
-      - 'Facebook 공고 1건 수집 (수동, 미리 보기 → 1건 저장)'
-      - '채용공고 자동 크롤링'
-      - '운영 - 포스터 공고 등록 (수동 실행)'
-      - 'Unified job reprocess queue (ingest and R7)'
-    types: [completed]
+      assign_images:
+        description: '대표 이미지 배정만 따로(대표 2026-12-02, 다른 단계는 안 돌림): dry-run = 대상·결과만 출력(쓰기 없음) / apply = 기준 시각 이전 공고 포함 비어 있는 공고에 배정 + 맞지 않는 공용 사진 배정 교체(대표 2026-12-15, 맞는 번호·사업장/브랜드 사진·공고 자체 사진·KDA 기준 틀은 안 바꿈, apply는 dry-run 결과를 대표가 승인한 뒤에만)'
+        type: choice
+        default: 'off'
+        options: ['off', 'dry-run', 'apply']
+      assign_exclude:
+        description: '대표 이미지 배정에서 뺄 공고 번호(쉼표로 구분, 예: 4982) — assign_images를 고른 실행에서만 쓰며 기존 보호 공고를 지정한다(숫자·쉼표 외 입력은 실행이 멈춤)'
+        type: string
+        default: ''
+  # 새 공고 저장 직후 처리는 DB 신호가 한다(supabase/migrations/20261025160000_job_signal_dispatch.sql: 공고 입력 변경 → 30초 조용하면 이 작업 시작, 2026-12-08·09 실측
+  # viecganban-bot 시작 36초·7분). 예전에 여기 있던 workflow_run(수집 워크플로 끝나면 시작)은 저장 0건·미리 보기 실행에서도 후처리를 시작해(2026-12-09 12:56~12:58
+  # 3번) 신호와 겹치므로 없앴다. 예약 30분·하루 한 번 신호가 안전망으로 남는다.
   push:
     branches: [master]
     paths:
@@ -36,7 +39,9 @@ on:
       - src/lib/logoLookup.ts
       - src/lib/companyPlaceSearch.ts
       - config/auto-processing-cutoff.json
+      - data/industry-photos/manifest.json   # 새 대표 이미지 등록(image-register) 병합 직후 — 이미지가 없어 미배정이던 공고에 고정 배정(assign-image.mjs)을 바로 시작한다(예약·다른 공고 변경을 기다리지 않음)
       - scripts/ops/job-inspect.mjs
+      - scripts/ops/inspect-scope.mjs
       - scripts/ops/detail-read.mjs
       - scripts/ops/screen-collect.mjs
       - src/lib/screenAudit.ts
@@ -52,6 +57,7 @@ concurrency:
 
 jobs:
   ocr:
+    if: ${{ !inputs.assign_images || inputs.assign_images == 'off' }}   # assign_images를 고른 수동 실행에서는 아래 assign 잡만 돈다
     environment: ops-keys  # S4: 운영 열쇠는 master에서만 받는 환경(브랜치·PR 코드에는 안 줌)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -59,8 +65,10 @@ jobs:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       SUPABASE_URL: https://edhuesdnuxlbcfephutq.supabase.co
+      PGAPPNAME: job-ocr-check   # 이 작업이 쓰는 DB 연결 이름 — DB 신호(job_signal_from_job)가 후처리 결과 칸(직업코드·분류) 변경으로 이 작업을 다시 부르지 않게 알아보는 표지(2026-12-10)
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       AUTO_ALL_JOBS: ${{ inputs.all_jobs && '1' || '' }}
+      INSPECT_FULL: ${{ (github.event_name == 'push' || inputs.all_jobs) && '1' || '' }}   # 검사표 전체 재검사·대상 밖 읽기 전용 검사(규칙 변경 실행) — 평소 새 공고 실행은 정리 안 된 공고만
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -68,50 +76,43 @@ jobs:
           node-version: 22
       - name: 준비(DB 도구 한 번만 설치)
         run: npm i --no-save pg@8
-      - name: 대조 로직 자체 시험
-        run: |
-          node --experimental-strip-types scripts/ocr/ocr-compare.test.mjs
-          node --experimental-strip-types src/lib/salaryReader.test.ts
-      - name: 빠진 줄 보충 로직 자체 시험 (실패하면 보충하지 않음)
-        run: node --experimental-strip-types src/lib/jobDetailFill.test.ts
-      - name: 규칙 R7 준비 확인 (마이그레이션 적용 전이면 조용히 종료)
-        id: ready
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
-          n=$(psql "$SUPABASE_DB_URL" -X -At -c "select count(*) from information_schema.columns where table_name='local_jobs' and column_name='ocr_check'")
-          echo "ready=$n" >> "$GITHUB_OUTPUT"
       - name: 판독자 교정 시험 (실패하면 판정하지 않음, 결정 0004)
-        if: steps.ready.outputs.ready == '1'
         run: node --experimental-strip-types scripts/ocr/ai-reader.test.mjs
       - name: OCR 대조 실행
-        if: steps.ready.outputs.ready == '1'
         run: node --experimental-strip-types --import ./scripts/ts-extensionless-register.mjs scripts/ocr/ocr-check.mjs
       - name: 상세요강 빠진 줄 자동 보충 (2026-10-20 Lee 결정 — 막지 않고 원문 글자 그대로 채움)
-        if: ${{ !cancelled() && steps.ready.outputs.ready == '1' }}
+        if: ${{ !cancelled() }}
         run: node --experimental-strip-types --import ./scripts/ts-extensionless-register.mjs scripts/ocr/detail-fill.mjs
       - name: AI 칸·복리후생 판정 (2026-10-25 Lee — 단어 규칙이 못 정한 줄·복리후생을 뜻으로, 정해진 번호표 중에서만)
-        if: ${{ !cancelled() && steps.ready.outputs.ready == '1' }}
+        if: ${{ !cancelled() }}
         run: |
           node --experimental-strip-types --import ./scripts/ts-extensionless-register.mjs src/lib/aiClassifyGuard.test.ts
           node --experimental-strip-types --import ./scripts/ts-extensionless-register.mjs scripts/ocr/ai-classify.mjs
+      - name: 직업분류 AI 채우기 (2026-12-09 Lee — 직업분류 최종 판정은 AI 한 곳 — 웹·관리자 등 코드 없이 저장된 공고를 같은 AI 모듈로 채움, 이미 있는 코드는 안 바꿈)
+        if: ${{ !cancelled() }}
+        run: |
+          # 시험 출력(가짜 공고 #7·#11…의 'AI 판독 N번' 줄)이 운영 실행 줄과 섞여 운영 호출 수로 읽히지 않게, 시험은 실패할 때만 출력을 보인다(2026-12-10)
+          node --experimental-strip-types --import ./scripts/ts-extensionless-register.mjs scripts/ocr/occupation-fill.test.mjs > "$RUNNER_TEMP/occupation-fill-test.log" 2>&1 || { cat "$RUNNER_TEMP/occupation-fill-test.log"; exit 1; }
+          echo "직업분류 시험 통과(출력 생략) — 아래 줄은 운영 실행"
+          node --experimental-strip-types --import ./scripts/ts-extensionless-register.mjs scripts/ocr/occupation-fill.mjs
       - name: 업종으로 큰 분류 정하기 (2026-11-01 Lee — 업무가 원문에 없으면 업체 이름·매장 검색으로 서비스업 분류)
-        if: ${{ !cancelled() && steps.ready.outputs.ready == '1' }}
+        if: ${{ !cancelled() }}
         run: |
           node --experimental-strip-types src/lib/businessType.test.ts
           node --experimental-strip-types --import ./scripts/ts-extensionless-register.mjs scripts/ocr/business-type.mjs
       - name: 로고 찾기 한도 초과 공고 다시 시도 (Lee 2026-11-09 — 한도 초과는 영구 실패가 아님, 6시간 지난 것만 최대 10건, 같은 월 한도)
-        if: ${{ !cancelled() && steps.ready.outputs.ready == '1' }}
+        if: ${{ !cancelled() }}
         continue-on-error: true
         run: |
           # 결과는 건수만(공고 내용·키 출력 없음). 서버가 안 되면 다음 실행에 다시.
           curl -fsS -m 60 -X POST https://www.viecganban.vn/api/location-hook -H 'content-type: application/json' \
             -H "authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -d '{"logo_retry":{"limit":10}}' || echo "::warning::로고 다시 시도 서버 응답 없음(다음 실행에 다시)"
       - name: 상세요강 다시 채우기 (2026-11-01 — AI가 방금 정한 칸을 같은 실행에서 반영, 다음 실행까지 기다리지 않음)
-        if: ${{ !cancelled() && steps.ready.outputs.ready == '1' }}
+        if: ${{ !cancelled() }}
         run: node --experimental-strip-types --import ./scripts/ts-extensionless-register.mjs scripts/ocr/detail-fill.mjs
       - name: 공고 검사표 (2026-10-25 Lee 결정 — 올린 공고마다 문제를 찾아 알림, 연속 10개 통과가 크롤링 시작 조건)
         id: inspect
-        if: ${{ !cancelled() && steps.ready.outputs.ready == '1' }}
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -148,3 +149,23 @@ jobs:
           body="새 공고 처리(사진 글자·급여·상세 채우기·검사) 중 한 단계가 실패했습니다. 이미 공개된 공고는 그대로입니다. 실행 기록: $RUN_URL"
           num=$(gh issue list --repo "$REPO" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
           if [ -n "$num" ]; then gh issue comment "$num" --repo "$REPO" --body "$body"; else gh issue create --repo "$REPO" --title "$title" --body "$body"; fi
+  # 대표 이미지 일괄 배정(대표 2026-12-02 "기존 미배정 공고의 일괄 배정은 dry-run으로 대상과 결과를 확인하고 승인 요청"): 기존 배정 실행기(assign-image.mjs)를 그대로 부른다.
+  # AUTO_ALL_JOBS=1이라 기준 시각 이전 공고도 대상(KDA 기준 틀 제외), 쓰기는 기계 배정 입구(job_judgment_write, only_if_no_image)만 — 이미 배정된 번호는 안 바꾼다.
+  assign:
+    if: ${{ inputs.assign_images == 'dry-run' || inputs.assign_images == 'apply' }}
+    environment: ops-keys
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      AUTO_ALL_JOBS: '1'
+      ASSIGN_DRY_RUN: ${{ inputs.assign_images == 'dry-run' && '1' || '' }}
+      ASSIGN_EXCLUDE: ${{ inputs.assign_exclude }}   # env로만 넘겨 스크립트가 숫자·쉼표만 받게 검사한다(셸에 직접 끼워 넣지 않음)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save pg@8
+      - name: 대표 이미지 배정 (${{ inputs.assign_images }})
+        run: node --experimental-strip-types --import ./scripts/ts-extensionless-register.mjs scripts/ocr/assign-image.mjs

@@ -1,18 +1,14 @@
-import { timingSafeEqual } from 'node:crypto'
+import { bearerToken, sameSecret } from '../_lib/keyring.js'
 import { CTY_KDA_SYSTEM_PROMPT } from '../_lib/cty-kda-system-prompt.js'
 import { guardCtyKdaParserOutput } from '../_lib/cty-kda-guard.js'
 
 export const config = { maxDuration: 60 }
-function authorized(header, secret) {
-  if (!secret || typeof header !== 'string' || !header.startsWith('Bearer ')) return false
-  const a = Buffer.from(header.slice(7)), b = Buffer.from(secret)
-  return a.length === b.length && timingSafeEqual(a, b)
-}
+const authorized = (req, secret) => sameSecret(bearerToken(req), secret)
 export function createCtyKdaHandler({ fetcher = fetch, env = process.env } = {}) {
   return async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' })
-    if (!authorized(req.headers?.authorization, env.CTY_KDA_PARSER_TOKEN))
+    if (!authorized(req, env.CTY_KDA_PARSER_TOKEN))
       return res.status(401).json({ error: 'unauthorized' })
     let body = req.body
     if (typeof body === 'string') { try { body = JSON.parse(body) } catch { body = null } }

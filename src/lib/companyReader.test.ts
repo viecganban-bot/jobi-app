@@ -1,6 +1,6 @@
 // 회사 이름 읽기 한 곳(Lee 2026-11-07). 실제 공고 사례를 모두 여기 모은다 — 새 사례는 여기 추가하고 companyReader.ts를 고친다.
 // (옛 페이스북 수집기 extract_company 시험 사례를 옮기고, 2026-11-07 잘못 읽은 실제 글을 더했다.)
-import { readCompany, hasNameWord, readWorkplace, agreeCompany } from './companyReader.ts'
+import { readCompany, hasNameWord, readWorkplace, checkAiCompany } from './companyReader.ts'
 const fails: string[] = []
 function eq(a: unknown, b: unknown, name: string) { if (JSON.stringify(a) !== JSON.stringify(b)) fails.push(`${name}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`) }
 const n = (t: string) => readCompany(t).name
@@ -83,6 +83,8 @@ eq(n('Xin chào các bạn!\nGenz Coffee mở đợt tuyển dụng nhân sự t
 eq(n('Thông tin việc làm tại Bắc Giang\nHiện có nhu cầu tuyển công nhân sản xuất tại KCN Quang Châu và Vân Trung.'), '', '#633 "Hiện có nhu cầu" is not a name')
 eq(n('KHVATEC – DO NHA, QUẾ VÕ 1\n HỖ TRỢ LƯƠNG NGÀY, LƯƠNG TUẦN\n Công việc: Lắp ráp linh kiện điện thoại'), 'KHVATEC', '#633 one-word brand before dash')
 eq(n('COFFEE - MỘC\nTuyển nhân viên phục vụ'), 'COFFEE - MỘC', '#668 Codex: dash prefix rejected → keep whole first line')
+eq(n('Cty JMT QV2 vẫn liên tục tuyển full nam nữ\n14 - 18 triệu/tháng\nHuyện Quế Võ, Bắc Ninh'), 'Cty JMT QV2', '#872 adverbs before tuyển are not part of the name')
+eq(n('🔥 JOLLIBEE BẮC NINH TUYỂN DỤNG FULL-TIME 🔥\n8 - 10 triệu/tháng\n📍 Làm việc tại các cửa hàng ăn nhanh tại Bắc Ninh'), 'JOLLIBEE BẮC NINH', '#872 "các cửa hàng ăn nhanh" is a business description, not a name')
 eq(n('ĐỢT TUYỂN DỤNG NHÂN VIÊN TẠI JOLLIBEE TRẦN HƯNG ĐẠO TỚI ĐÂY\nDo nhu cầu kinh doanh, Cửa hàng Jollibee 393 Trần Hưng Đạo tuyển dụng nhân viên part time:'), 'Cửa hàng Jollibee', '#633 house number after shop name is address')
 eq(n('TRƯỜNG CHINH -- HẢI DƯƠNG CŨ\nTuyển nhân viên'), '', '#633 two-word street before dash is not a brand')
 // #633 2026-11-10 저장 실행 42779175427: 대괄호 안 업체 이름 / 'CÔNG TY MÌNH'(자기 회사를 부르는 말)
@@ -95,23 +97,27 @@ eq(n('GOERTEK – KCN Quế Võ\nTuyển công nhân'), 'GOERTEK', '#633 one-wor
 eq(n('Gần Tết Cửa Hàng Nhà Mình Cần Tuyển Thêm Nhân Viên Đi Làm Luôn Lâu Dài Và Thời Vụ\\n 5 Nam Nữ Đóng Hàng Theo Đơn : 10-13tr'), '', '#633 "Gần Tết" + "Nhà Mình" has no name')
 eq(n('BẮC BLING ĐANG HOT – JOB CIRCLE K ĐANG CHỜ BẠN!\nBắc Ninh mình đã đủ Bling chưa? Nếu vẫn đang thiếu một chiếc job để tăng thu nhập thì ghé Circle K ngay thôi!\n CỬA HÀNG LÀM VIỆC:\nTầng 5 Tòa Phúc Lợi\nSố 02 đường Hồ Ngọc Lân\nSố 341 Nguyễn Cao\nSố 125 Trần Hưng Đạo, khu phố 4\n ỨNG TUYỂN NGAY: ***067 – Ms Thảo\nGửi thông tin: Họ tên – SĐT – Cửa hàng àm việc.'), '', '#633 Circle K form line "Gửi thông tin: … Cửa hàng àm việc" and heading "CỬA HÀNG LÀM VIỆC:" are labels, not a name')
 eq(n('WINMART+ TUYỂN DỤNG NHÂN VIÊN BÁN HÀNG TẠI [TP. BẮC NINH]\nLàm việc tại cửa hàng WinMart+ khu vực Bắc Ninh'), 'cửa hàng WinMart+', '#633 "khu vực …" after a shop name is a place')
-// 회사 이름 동의 확정(Lee 2026-11-17 #872 R, #887 평가): 규칙 이름 + AI 3회 같은 답일 때만. 사례는 위 실제 글을 그대로 쓴다.
-const joy = 'JOY THÁI BẮC NINH TUYỂN DỤNG – ĐI LÀM NGAY!\nJOY THÁI – THAI CUISINE & HOTPOT đang tìm kiếm những đồng đội\nCƠ SỞ BẮC NINH'
-const ag3 = (rule: string, a: string | null, t: string) => agreeCompany(rule, [a, a, a], t)
-eq(ag3('HIGHLANDS COFFEE', 'Highlands Coffee', 'HIGHLANDS COFFEE TÌM ĐỒNG ĐỘI\nKhu vực làm việc: Highlands Coffee Mường Thanh Bắc Ninh'), { name: 'HIGHLANDS COFFEE', agreed: true, reason: 'exact' }, 'agree: exact (case only)')
-eq(ag3('JOY THÁI BẮC NINH', 'JOY THÁI', joy), { name: 'JOY THÁI', agreed: true, reason: 'contained' }, 'agree: shorter AI name written on its own line')
-eq(ag3('HIGHLANDS COFFEE', 'Highlands Coffee Mường Thanh Bắc Ninh', 'HIGHLANDS COFFEE TÌM ĐỒNG ĐỘI\nKhu vực làm việc: Highlands Coffee Mường Thanh Bắc Ninh'), { name: 'HIGHLANDS COFFEE', agreed: true, reason: 'contained' }, 'agree: shorter rule name written on its own')
-eq(ag3('Công ty EAGLEON', 'EAGLEON', 'Công ty EAGLEON khu công nghiệp ECO Châu Cầu - Bắc Ninh\nTUYỂN DỤNG LAO ĐỘNG THỜI VỤ').reason, 'short_not_standalone', 'hold: short name only inside the long one')
-eq(ag3('CTY FUSHAN', 'CTY - FUSHAN', 'CTY - FUSHAN THƯỞNG 14.000.000Đ\nĐịa chỉ: VSIP - Bắc Ninh'), { name: 'CTY FUSHAN', agreed: true, reason: 'exact' }, 'agree: only separator differs (rule ② removes it)')
-eq(agreeCompany('CTY FUSHAN', ['CTY - FUSHAN', 'CTY FUSHAN', 'CTY FUSHANN'], 'CTY - FUSHAN THƯỞNG 14.000.000Đ\nĐịa chỉ: VSIP - Bắc Ninh').reason, 'ai_split', 'hold: 3 AI answers differ')
-eq(agreeCompany('CTY FUSHAN', ['CTY FUSHAN', 'CTY FUSHAN'], 'CTY FUSHAN').reason, 'ai_incomplete', 'hold: fewer than 3 AI runs')
-// #887 3차 holdout: AI가 공단 이름을 회사로 읽음(3/3 같은 답) — 규칙과 다르면 확정하지 않는다
-eq(ag3('Công ty Tiến Phát', 'Công ty KCN ĐÌNH TRÁM', 'Công ty KCN ĐÌNH TRÁM tuyển dụng\nCông ty Tiến Phát cần 20 nữ').reason, 'disagree', 'hold: industrial-park name from AI ≠ rule')
-eq(ag3('', 'Công ty KCN ĐÌNH TRÁM', 'Công ty KCN ĐÌNH TRÁM tuyển dụng 20 nữ').reason, 'no_rule', 'hold: rule found no name (AI alone never decides)')
-eq(ag3('Bomunttl', null, 'Bomunttl\nNhà hàng nướng').reason, 'ai_none', 'hold: AI says no name')
-eq(ag3('VINAMILK', 'VINAMILK VIỆT NAM', 'CƠ HỘI VIỆC LÀM TẠI VINAMILK - BẮC NINH').reason, 'ai_not_in_source', 'hold: AI name not written in the text')
-eq(ag3('Nhà hàng Tâm Anh', 'Anh', 'Nhà hàng Tâm Anh tuyển phục vụ\nAnh chị liên hệ').reason, 'short_not_standalone', 'hold: standalone short word fails the name rule (ok)')
-eq(ag3('BAN MAI', 'AN', 'BAN MAI tuyển nhân viên').reason, 'ai_not_in_source', 'hold: AI text inside a word is not a match')
-eq(ag3('DOOKKI', 'DOOKKI', 'Có DOOKKI + JOB XỊN\nDOOKKI ĐANG TUYỂN:\n댓글\nAi đó'), { name: 'DOOKKI', agreed: true, reason: 'exact' }, 'agree: exact')
+// AI가 읽은 회사 이름 확인(Lee 2026-12-07): 이름은 AI가 정하고, 원문 글자 그대로 있을 때만 인정한다. 사례는 2026-12-07 실제 수집 글(규칙이 틀린 이름을 읽어 위치 검색이 거절된 3건)이다.
+const haidilao = 'HAIDILAO BẮC NINH - TUYỂN DỤNG FULL TIME & PART TIME Địa điểm làm việc: Haidilao Bắc Ninh (NH19) - Vincom Plaza Bắc Ninh Thu nhập:Full time: 8,5 - 13tr/th + thưởng ( bao cơm) Chế độ:Nghỉ 4 ngày/tháng Bao cơm tại nhà hàng phát đồng phục miễn phíĐóng BHXH, sinh nhật, thâm niên, lương T13'
+eq(checkAiCompany('HAIDILAO BẮC NINH', haidilao), { name: 'HAIDILAO BẮC NINH', reason: 'ok' }, 'AI: shop name from the title (the rule read the benefits sentence)')
+eq(checkAiCompany('Haidilao Bắc Ninh', haidilao).reason, 'ok', 'AI: same name in the address label, case only differs')
+eq(checkAiCompany('JANGWON TECH VINA', 'JANGWON TECH VINA – KCN QUẾ VÕ TUYỂN GẤP 100 NAM/NỮ\nĐịa điểm: KCN Quế Võ').name, 'JANGWON TECH VINA', 'AI: company without the industrial park tail')
+eq(checkAiCompany('Cơm Thố Anh Nguyễn', 'Cơm Thố Anh Nguyễn - Từ Sơn Bắc Ninh tuyển 2 bếp đảo cơm. Các bạn ở xa cửa hàng sẽ hỗ trợ chi phí đi lại và ăn ở khép kín').name, 'Cơm Thố Anh Nguyễn', 'AI: shop name, not the benefits sentence')
+eq(checkAiCompany('CTY - FUSHAN', 'CTY FUSHAN THƯỞNG 14.000.000Đ').reason, 'ok', 'AI: only separators differ from the text')
+eq(checkAiCompany('VINAMILK VIỆT NAM', 'CƠ HỘI VIỆC LÀM TẠI VINAMILK - BẮC NINH').reason, 'ai_not_in_source', 'hold: AI name not written in the text (made up)')
+eq(checkAiCompany('AN', 'BAN MAI tuyển nhân viên').reason, 'ai_not_in_source', 'hold: AI text inside a word is not a match')
+// 2026-12-23 Zalo 글: 이름 끝 괄호에 다음 글자가 띄어쓰기 없이 붙어 '원문에 없는 이름'으로 빠졌다
+eq(checkAiCompany('Công ty TNHH Khoa học Kỹ thuật AVC (Việt Nam)', 'Công ty TNHH Khoa học Kỹ thuật AVC (Việt Nam)Tuyển dụng không qua trung gian').reason, 'ok', 'AI: text glued after the closing bracket')
+eq(checkAiCompany('(ABC) Vina', 'Tuyển(ABC) Vina gấp').reason, 'ok', 'AI: text glued before the opening bracket')
+eq(checkAiCompany('ABC (VN', 'ABC (VNX) tuyển').reason, 'ai_not_in_source', 'hold: still not inside a word')
+eq(checkAiCompany('BAN', 'BANH MI tuyển').reason, 'ai_not_in_source', 'hold: prefix of a word is not a match')
+eq(checkAiCompany(null, 'Tuyển gấp 5 nam nữ').reason, 'ai_none', 'AI says no name')
+eq(checkAiCompany('Ai đó', 'DOOKKI ĐANG TUYỂN:\n댓글\nAi đó').reason, 'ai_not_in_source', 'hold: a name only in the comments is not the employer')
+// 2026-12-03 Vieclam.net(실행 47127143947): 사이트 회사 칸이 담당자 "Chị Cindy" — 호칭+사람 이름은 회사가 아니다, 제목의 상호를 읽는다
+eq(n('Chị Cindy'), '', 'honorific person name is not company')
+eq(n('Ms Hương'), '', 'Ms + name is not company')
+eq(n('SAIGON RETRO CẦN TUYỂN 5 NỮ NHÂN VIÊN PHỤC VỤ BAR, QUẬN 1\nLiên hệ Chị Cindy'), 'SAIGON RETRO', 'title shop name, not contact person')
+eq(n('Anh Đức Bakery tuyển nhân viên bán hàng'), 'Anh Đức Bakery', "'anh' shop name stays")
+eq(n('Cô Ba Bakery tuyển nhân viên'), 'Cô Ba Bakery', 'honorific + shop word stays a shop')
 if (fails.length) throw new Error('\n' + fails.join('\n'))
 console.log('companyReader: 옛 사례 · 2026-11-07 잘못 읽은 글 · 가게 이름 · 소개소/수수료 통과')

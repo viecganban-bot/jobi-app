@@ -1,6 +1,4 @@
 import { parseStreetAddress, isWideAreaAddress, isDetailedAddress, hasConflictingProvinces, pickAddressHit, judgeAddressPois, ADDRESS_STRATEGY } from './addressLocate.ts'
-import { runAutoLocate, type AutoLocateDeps, type AutoLocateJob } from './chototAutoLocate.ts'
-import { DailyLimitError } from './adminVietmapClient.ts'
 import { correctedAddressAccuracy } from './jobRows.ts'
 
 function assert(cond: boolean, msg: string) { if (!cond) throw new Error(`FAIL: ${msg}`) }
@@ -63,61 +61,19 @@ const A1 = '374 Trần Phú, Phường Tam Sơn, Thị xã Từ Sơn, Bắc Ninh
   assert(judgeAddressPois({ address: A1 }, { hits: 3, pois: [] }).reason === 'address_not_found' && judgeAddressPois({ address: A1 }, { hits: 0, pois: [] }).reason === 'no_search_result', 'no hit vs no match')
 }
 {
-  // 러너: 공고 1곳당 Search 1 + Place 1, 승인은 번지·도로 일치 1곳일 때만.
-  const calls = { search: 0, place: 0, texts: [] as string[], added: [] as number[], approved: [] as number[] }
-  const deps: AutoLocateDeps = {
-    async search(b) {
-      calls.search++; calls.texts.push(b.text)
-      const data = b.text.startsWith('374 Trần Phú')
-        ? [{ ref_id: 'r1', name: '374 Trần Phú', address: 'Phường Tam Sơn, Từ Sơn, Bắc Ninh' }]
-        : b.text.startsWith('125 Đường Nguyễn') ? [{ ref_id: 'r2', name: '12 Nguyễn Thị Minh Khai', address: 'Kinh Bắc, Bắc Ninh' }] : []
-      return { data, used: calls.search + calls.place, limit: 250 }
-    },
-    async place() { calls.place++; return { data: { name: '374 Trần Phú', lat: 21.115, lng: 105.955, ward: 'Phường Tam Sơn', district: 'Thị xã Từ Sơn', city: 'Bắc Ninh' }, used: calls.search + calls.place, limit: 250 } },
-    async addCandidate(i) { calls.added.push(i.jobId); return { id: 900 + i.jobId } },
-    async approve(id) { calls.approved.push(id) },
-    async loadCache() { return null }, async saveCache() {},
-  }
-  const mk = (id: number, address: string, existing: AutoLocateJob['existing'] = []): AutoLocateJob => ({ id, company: '', location: 'Bắc Ninh', existing, targets: [{ workLocationId: id, address, focus: null }] })
-  const r = await runAutoLocate([
-    mk(1, A1),
-    mk(2, '125 Đường Nguyễn Thị Minh Khai, Phường Kinh Bắc, Thành phố Bắc Ninh, Bắc Ninh'),
-    mk(3, 'Đường Số 14, Xã Tam Đa, Huyện Yên Phong, Bắc Ninh'),
-    mk(4, 'Số 354 Đường Thanh Niên, Phường Tân Hưng, Thành phố Hải Phòng, Phường Võ Cường, Thành phố Bắc Ninh, Bắc Ninh'),
-    mk(5, A1, [{ id: 7, address_snapshot: A1, lat: 21.1, lng: 105.9, status: 'approved' }]),
-  ], deps, { strategy: ADDRESS_STRATEGY, expectedTotal: 5 })
-  assert(calls.search === 2 && calls.place === 1, 'only searchable, not-yet-approved addresses call VietMap; Place only for the matching hit')
-  assert(calls.texts[0] === '374 Trần Phú, Phường Tam Sơn, Thị xã Từ Sơn, Bắc Ninh', 'query = street + the old ward/district names from the posting')
-  assert(r.autoApproved === 1 && r.alreadyApproved === 1 && r.noPin === 3 && r.searched === 5 && r.stopped === 'done', 'counts: 1 approved, 1 already, 3 no pin')
-  const reasons = Object.fromEntries(r.outcomes.map((o) => [o.jobId, o.reason ?? o.status]))
-  assert(reasons[2] === 'address_not_found' && reasons[3] === 'no_house_number' && reasons[4] === 'address_conflict', 'no-pin reasons are specific')
-  assert(r.callsThisRun === 3 && calls.added.join() === '1' && calls.approved.join() === '901', 'one candidate created and approved')
-  void DailyLimitError
-}
-{
-  // 4685·4721만 기존 실패 캐시를 새 버전으로 한 번 우회하고, 다른 ID의 캐시는 그대로 쓴다.
-  const legacyKey = ADDRESS_STRATEGY.cacheKey('', A1, 4686)
-  const cache = { [legacyKey]: { hits: 0, pois: [] } }
-  let searches = 0
-  const deps: AutoLocateDeps = {
-    async search() { searches++; return { data: [], used: searches, limit: 250 } },
-    async place() { throw new Error('Place must not run for an empty search result') },
-    async addCandidate() { throw new Error('No candidate expected') },
-    async approve() { throw new Error('No approval expected') },
-    async loadCache() { return cache },
-    async saveCache(next) { Object.assign(cache, next) },
-  }
-  const mk = (id: number): AutoLocateJob => ({ id, company: '', location: 'Bắc Ninh', existing: [], targets: [{ workLocationId: id, address: A1, focus: null }] })
-  const first = await runAutoLocate([mk(4685), mk(4686), mk(4721)], deps, { strategy: ADDRESS_STRATEGY, expectedTotal: 3 })
-  assert(searches === 2, 'only 4685 and 4721 bypass the legacy address cache')
-  const byId = Object.fromEntries(first.outcomes.map((o) => [o.jobId, o]))
-  assert(byId[4685].lookupSource === 'fresh' && byId[4685].requestCount === 1, '4685 is traced as one fresh request')
-  assert(byId[4686].lookupSource === 'cache' && byId[4686].requestCount === 0, 'other jobs keep using the legacy cache')
-  assert(byId[4721].lookupSource === 'fresh' && byId[4721].requestCount === 1, '4721 is traced as one fresh request')
-
-  searches = 0
-  const second = await runAutoLocate([mk(4685), mk(4686), mk(4721)], deps, { strategy: ADDRESS_STRATEGY, expectedTotal: 3 })
-  assert(searches === 0 && second.callsThisRun === 0, 'the versioned retry result is cached for subsequent runs')
-  assert(second.outcomes.every((o) => o.lookupSource === 'cache' && o.requestCount === 0), 'all subsequent outcomes identify cache reuse')
+  // 서버 자동 위치 찾기(autoLocationResolver)가 쓰는 ADDRESS_STRATEGY의 거르기·검색어 — 예전 일괄 실행(runAutoLocate) 시험이 보던 것 중 살아 있는 부분
+  assert(ADDRESS_STRATEGY.searchText('', A1) === '374 Trần Phú, Phường Tam Sơn, Thị xã Từ Sơn, Bắc Ninh', 'query = street + the old ward/district names from the posting')
+  assert(ADDRESS_STRATEGY.precheck?.(A1) === null, 'searchable address passes precheck')
+  assert(ADDRESS_STRATEGY.precheck?.('Đường Số 14, Xã Tam Đa, Huyện Yên Phong, Bắc Ninh') === 'no_house_number', 'road number only → no_house_number')
+  assert(ADDRESS_STRATEGY.precheck?.('Số 354 Đường Thanh Niên, Phường Tân Hưng, Thành phố Hải Phòng, Phường Võ Cường, Thành phố Bắc Ninh, Bắc Ninh') === 'address_conflict', 'two provinces → address_conflict')
 }
 console.log('addressLocate tests: all assertions passed')
+
+// #1681 3단계(대표 2026-12-21): 번지 뒤 쉼표가 있어도 번지 주소(CareerLink Yakult "Số 23, đường Thanh Niên"). 다음 조각이 행정구역·공단이면 거리 이름이 아니다.
+{
+  const p = parseStreetAddress('Số 23, đường Thanh Niên, Bắc Giang, Bắc Ninh')
+  assert(p.searchable && p.numbers[0] === '23' && p.nameTokens.join(' ') === 'thanh nien', '번지 뒤 쉼표: ' + JSON.stringify(p))
+  assert(JSON.stringify(p) === JSON.stringify(parseStreetAddress('Số 23 đường Thanh Niên, Bắc Giang, Bắc Ninh')), '쉼표 유무가 같은 답')
+  assert(parseStreetAddress('10/2, Trần Phú, P. Đình Bảng, Bắc Ninh').searchable, '슬래시 번지 뒤 쉼표')
+  for (const x of ['Số 23, Phường Võ Cường, Bắc Ninh', '23, KCN Quế Võ, Bắc Ninh', '23']) assert(!parseStreetAddress(x).searchable, '거리 이름이 없으면 번지 주소 아님: ' + x)
+}

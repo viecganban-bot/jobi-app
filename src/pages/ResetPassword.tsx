@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { PasswordField } from '../components/PasswordField'
+import './login.css'
 
 /**
  * 비밀번호 재설정 확인 화면 — ForgotPassword.tsx가 보낸 이메일 링크나,
@@ -43,7 +44,7 @@ export default function ResetPassword() {
     const { error: updateError } = await supabase.auth.updateUser({ password })
     setLoading(false)
     if (updateError) {
-      setError(updateError.message)
+      setError(updateError.code === 'same_password' ? 'Mật khẩu mới phải khác mật khẩu hiện tại.' : 'Không đổi được mật khẩu. Vui lòng thử lại sau.')
       return
     }
     setDone(true)
@@ -52,14 +53,15 @@ export default function ResetPassword() {
   if (checking) return null
 
   return (
-    <div className="page page--narrow auth-page">
-      <header className="page-header">
-        <h1 className="page-header__title">Đặt lại mật khẩu</h1>
-      </header>
+    <div className="page page--narrow auth-page login-page login-page--signup">
+      <div className="login-page__intro">
+        <img src="/images/logo-wordmark.webp" alt="" width={707} height={260} />
+        <h1>Đặt lại mật khẩu</h1>
+      </div>
 
       {done ? (
         <div className="form-card">
-          <p>Đặt lại mật khẩu thành công! Bây giờ bạn có thể dùng mật khẩu mới để đăng nhập.</p>
+          <p className="login-page__note">Đặt lại mật khẩu thành công! Bây giờ bạn có thể dùng mật khẩu mới để đăng nhập.</p>
           <button type="button" className="btn btn--primary btn--block" onClick={() => navigate('/bang-dieu-khien')}>
             Vào trang quản lý
           </button>
@@ -75,21 +77,21 @@ export default function ResetPassword() {
         </div>
       ) : (
         <form className="form-card" onSubmit={onSubmit} noValidate>
-          {error && <p className="form-error" role="alert">{error}</p>}
           <PasswordField
-            label="Mật khẩu mới *"
+            label="Mật khẩu mới"
             value={password}
             onChange={setPassword}
-            placeholder="Tối thiểu 6 ký tự"
+            placeholder="Mật khẩu mới (tối thiểu 6 ký tự)"
             autoComplete="new-password"
           />
           <PasswordField
-            label="Xác nhận mật khẩu mới *"
+            label="Xác nhận mật khẩu mới"
             value={confirmPassword}
             onChange={setConfirmPassword}
-            placeholder="Nhập lại mật khẩu"
+            placeholder="Nhập lại mật khẩu mới"
             autoComplete="new-password"
           />
+          {error && <p className="form-error" role="alert">{error}</p>}
           <button type="submit" className="btn btn--primary btn--block" disabled={loading}>
             {loading ? 'Đang lưu...' : 'Đặt lại mật khẩu'}
           </button>

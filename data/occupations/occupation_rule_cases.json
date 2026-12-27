@@ -1,0 +1,488 @@
+{
+ "note": "직업분류 규칙 공용 사례(#717 B) — 표시 전용 키워드 읽기(occupationReader.test.ts)의 사례. 기대값은 규칙 이동 전 결과.",
+ "cases": [
+  {
+   "title": "CTY KDA tuyển nam, nữ làm linh kiện tai nghe tại KCN Yên Phong",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "82022",
+    "occupation_evidence": "làm linh kiện tai nghe"
+   }
+  },
+  {
+   "title": "Tuyển THỢ HÀN gấp",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "7212",
+    "occupation_evidence": "THỢ HÀN"
+   }
+  },
+  {
+   "title": "Cần tuyển Phụ Bếp nhà hàng",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "9402",
+    "occupation_evidence": "Phụ Bếp"
+   }
+  },
+  {
+   "title": "tuyen tai xe container",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "8332",
+    "occupation_evidence": "tai xe container"
+   }
+  },
+  {
+   "title": "Tuyển Shipper khu vực Bắc Ninh",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "9621",
+    "occupation_evidence": "Shipper"
+   }
+  },
+  {
+   "title": "Nhân viên pha chế ca tối",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "5132",
+    "occupation_evidence": "pha chế"
+   }
+  },
+  {
+   "title": "Tuyển công nhân đóng gói",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "9321",
+    "occupation_evidence": "đóng gói"
+   }
+  },
+  {
+   "title": "TUYỂN LỄ TÂN KHÁCH SẠN",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "4226",
+    "occupation_evidence": "LỄ TÂN"
+   }
+  },
+  {
+   "title": "Tuyển công nhân hàn",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "7212",
+    "occupation_evidence": "công nhân hàn"
+   }
+  },
+  {
+   "title": "Tuyển công nhân sản xuất",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "9329",
+    "occupation_evidence": "công nhân"
+   }
+  },
+  {
+   "title": "Lái xe tải 5 tấn",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "8332",
+    "occupation_evidence": "Lái xe tải"
+   }
+  },
+  {
+   "title": "Tuyển lái xe 7 chỗ",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "8322",
+    "occupation_evidence": "lái xe"
+   }
+  },
+  {
+   "title": "Tuyển lái xe nâng",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "8344",
+    "occupation_evidence": "lái xe nâng"
+   }
+  },
+  {
+   "title": "Kế toán trưởng",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "2411",
+    "occupation_evidence": "Kế toán trưởng"
+   }
+  },
+  {
+   "title": "Nhân viên kế toán",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "4311",
+    "occupation_evidence": "kế toán"
+   }
+  },
+  {
+   "title": "Tuyển gấp nhiều vị trí lương cao",
+   "source_text": "Liên hệ 0901234567",
+   "expected": null
+  },
+  {
+   "title": "",
+   "source_text": "",
+   "expected": null
+  },
+  {
+   "title": "KCN VSIP Bắc Ninh tuyển dụng",
+   "source_text": "Công ty TNHH Điện tử Samsung",
+   "expected": null
+  },
+  {
+   "title": "Tuyển gấp",
+   "source_text": "Có bảo vệ trông xe, gần chợ bán hàng",
+   "expected": null
+  },
+  {
+   "title": "Tuyển bảo vệ ca đêm",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "5401",
+    "occupation_evidence": "bảo vệ"
+   }
+  },
+  {
+   "title": "TUYỂN GẤP 20 NGƯỜI",
+   "source_text": "Vị trí: thợ hàn TIG\nLương 12tr",
+   "expected": {
+    "occupation_code": "7212",
+    "occupation_evidence": "thợ hàn"
+   }
+  },
+  {
+   "title": "tuyen tho han luong cao",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "7212",
+    "occupation_evidence": "tho han"
+   }
+  },
+  {
+   "title": "Nhân viên phục vụ bàn",
+   "source_text": "Phục vụ khách, dọn bàn",
+   "expected": {
+    "occupation_code": "5131",
+    "occupation_evidence": "Nhân viên phục vụ"
+   }
+  },
+  {
+   "title": "Tuyển nhân viên",
+   "source_text": "Công việc: Phục vụ bàn tại quán",
+   "expected": null
+  },
+  {
+   "title": "Tuyển Barista",
+   "source_text": "Pha chế đồ uống",
+   "expected": {
+    "occupation_code": "5132",
+    "occupation_evidence": "Barista"
+   }
+  },
+  {
+   "title": "Đầu Bếp Chính nhà hàng Hàn",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "5120",
+    "occupation_evidence": "Đầu Bếp"
+   }
+  },
+  {
+   "title": "Tuyển nhân viên",
+   "source_text": "Nhập liệu đơn hàng, đóng gói sản phẩm",
+   "expected": {
+    "occupation_code": "4132",
+    "occupation_evidence": "Nhập liệu"
+   }
+  },
+  {
+   "title": "Thu ngân siêu thị",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "5230",
+    "occupation_evidence": "Thu ngân"
+   }
+  },
+  {
+   "title": "TUYỂN ĐIỀU DƯỠNG",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "3221",
+    "occupation_evidence": "ĐIỀU DƯỠNG"
+   }
+  },
+  {
+   "title": "Tuyển nhân viên CSKH",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "4229",
+    "occupation_evidence": "CSKH"
+   }
+  },
+  {
+   "title": "Giúp việc nhà theo giờ",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "9111",
+    "occupation_evidence": "Giúp việc nhà"
+   }
+  },
+  {
+   "title": "Nhân viên bán hàng Fulltime",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "5223",
+    "occupation_evidence": "Nhân viên bán hàng"
+   }
+  },
+  {
+   "title": "Nhân Viên Hỗ Trợ App Du Lịch ( Tiếng Anh) Lương 15 Triệu",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "4221",
+    "occupation_evidence": "App Du Lịch"
+   }
+  },
+  {
+   "title": "Nhân Viên Kinh Doanh Tour Du Lịch",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "4221",
+    "occupation_evidence": "Kinh Doanh Tour"
+   }
+  },
+  {
+   "title": "TÂN THÀNH GROUP TUYỂN DỤNG NHÂN VIÊN KINH DOANH.",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "3322",
+    "occupation_evidence": "NHÂN VIÊN KINH DOANH"
+   }
+  },
+  {
+   "title": "Tuyển tài xế đưa đón học sinh",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "8331",
+    "occupation_evidence": "tài xế đưa đón"
+   }
+  },
+  {
+   "title": "Tuyển thợ làm bánh",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "7512",
+    "occupation_evidence": "thợ làm bánh"
+   }
+  },
+  {
+   "title": "Tuyển nhân viên PG sự kiện cuối tuần",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "5242",
+    "occupation_evidence": "nhân viên PG"
+   }
+  },
+  {
+   "title": "Tuyển gấp",
+   "source_text": "Cần bạn hỗ trợ PG tại cửa hàng",
+   "expected": null
+  },
+  {
+   "title": "Phát tờ rơi part-time",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "9510",
+    "occupation_evidence": "Phát tờ rơi"
+   }
+  },
+  {
+   "title": "Tuyển Caddy sân golf",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "9629",
+    "occupation_evidence": "Caddy"
+   }
+  },
+  {
+   "title": "Nhân viên chăm sóc thú cưng",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "5164",
+    "occupation_evidence": "chăm sóc thú cưng"
+   }
+  },
+  {
+   "title": "Tuyển nhân viên sự kiện",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "3332",
+    "occupation_evidence": "nhân viên sự kiện"
+   }
+  },
+  {
+   "title": "Tuyển người mẫu ảnh",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "5241",
+    "occupation_evidence": "người mẫu"
+   }
+  },
+  {
+   "title": "Môi giới bất động sản",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "3334",
+    "occupation_evidence": "Môi giới bất động sản"
+   }
+  },
+  {
+   "title": "Phiên dịch tiếng Hàn",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "2643",
+    "occupation_evidence": "Phiên dịch"
+   }
+  },
+  {
+   "title": "Nhân viên khảo sát thị trường",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "4227",
+    "occupation_evidence": "khảo sát thị trường"
+   }
+  },
+  {
+   "title": "Tester phần mềm",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "2519",
+    "occupation_evidence": "Tester"
+   }
+  },
+  {
+   "title": "Lập trình web PHP",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "2513",
+    "occupation_evidence": "Lập trình web"
+   }
+  },
+  {
+   "title": "Lập trình viên Java",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "2512",
+    "occupation_evidence": "Lập trình"
+   }
+  },
+  {
+   "title": "Thiết kế thời trang",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "2163",
+    "occupation_evidence": "Thiết kế thời trang"
+   }
+  },
+  {
+   "title": "Tuyển diễn viên quần chúng",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "2655",
+    "occupation_evidence": "diễn viên"
+   }
+  },
+  {
+   "title": "Thợ chụp ảnh cưới",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "3431",
+    "occupation_evidence": "Thợ chụp ảnh"
+   }
+  },
+  {
+   "title": "Kỹ thuật âm thanh ánh sáng",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "3521",
+    "occupation_evidence": "Kỹ thuật âm thanh"
+   }
+  },
+  {
+   "title": "Kỹ thuật viên thú y",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "3240",
+    "occupation_evidence": "Kỹ thuật viên thú y"
+   }
+  },
+  {
+   "title": "Giáo viên tin học",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "2396",
+    "occupation_evidence": "Giáo viên tin học"
+   }
+  },
+  {
+   "title": "Huấn luyện viên yoga",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "3423",
+    "occupation_evidence": "Huấn luyện viên yoga"
+   }
+  },
+  {
+   "title": "HLV thể hình",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "34223",
+    "occupation_evidence": "HLV thể hình"
+   }
+  },
+  {
+   "title": "Tuyển trợ giảng tiếng Anh",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "5312",
+    "occupation_evidence": "trợ giảng"
+   }
+  },
+  {
+   "title": "[Bắc Ninh] Trưởng Nhóm Dán Nhãn (VAS)",
+   "source_text": "TRÁCH NHIỆM CHÍNH: Lập kế hoạch dán tem, quản lý đội dán tem; đào tạo nhân viên.\nCó ít nhất 3 năm kinh nghiệm làm việc tại Bộ phận Kho/Quản lý chất lượng/Đóng gói",
+   "expected": {
+    "occupation_code": "3122",
+    "occupation_evidence": "Trưởng Nhóm Dán Nhãn"
+   }
+  },
+  {
+   "title": "Tuyển tổ trưởng chuyền may",
+   "source_text": "",
+   "expected": {
+    "occupation_code": "3122",
+    "occupation_evidence": "tổ trưởng chuyền"
+   }
+  },
+  {
+   "title": "Tuyển trưởng nhóm kinh doanh",
+   "source_text": "",
+   "expected": null
+  },
+  {
+   "title": "Tuyển công nhân đóng gói",
+   "source_text": "Có trưởng nhóm hướng dẫn",
+   "expected": {
+    "occupation_code": "9321",
+    "occupation_evidence": "đóng gói"
+   }
+  }
+ ]
+}

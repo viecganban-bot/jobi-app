@@ -1,6 +1,6 @@
 import { loadJobsForSSR, computeSitemapPages } from '../dist/server/entry-server.js'
 
-const SITE_ORIGIN = 'https://viecganban.vn'
+const SITE_ORIGIN = 'https://viecgantoi.vn'
 
 // 예시·가짜 공고(demo-*)는 더 이상 만들어지지 않지만(2026-10-08 제거), 혹시
 // 섞여 들어와도 sitemap에는 올리지 않도록 id 패턴 방어선을 유지한다.

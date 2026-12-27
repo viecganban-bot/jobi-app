@@ -1,0 +1,14 @@
+/* 일자리 검색 PC: 필터 칸은 글자 길이만큼, 자리가 모자라면 다음 줄로(지역별 페이지의 줄바꿈 금지 규칙은 이 화면에 쓰지 않는다). 가로 폭은 맨 위 줄과 같게. */
+@media (min-width: 720px) {
+  .job-search-page.jobs-menu-page { max-width: 1280px; }
+  .job-search-page .jm-urgent-filters { flex-wrap: wrap; align-items: center; gap: 10px; }
+  .job-search-page .jm-urgent-filters > .home-category-panel__select { width: auto; min-width: 150px; height: 40px; }
+  .job-search-page .jm-urgent-filters > .jm-workhour-exclude { margin: 0; padding: 0 6px; min-height: 40px; white-space: nowrap; }
+}
+/* 목록 아래 쪽 번호: 카드와 붙지 않게 */
+.job-search-page .job-search-pages { margin-top: 28px; align-items: center; }
+/* 가까운 순 거리 구간 제목 */
+.job-search-band { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin: 14px 0 0; font-size: 18px; font-weight: 700; color: #0b6b3a; }
+.job-search-band:first-child { margin-top: 0; }
+.job-search-band span { font-size: 14px; font-weight: 500; color: #64748b; }
+.job-search-page .jc__distance { font-weight: 700; color: #0b6b3a; }

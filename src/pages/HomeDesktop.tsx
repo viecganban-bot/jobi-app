@@ -3,10 +3,16 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import ApplyModal from '../components/ApplyModal'
 import HomeMapExplorer, { type MapSummaryResult } from '../components/home/DesktopHomeMapExplorer'
 import MapSummaryResults from '../components/home/MapSummaryResults'
-import FeaturedJobsSection, { selectFeaturedJobs } from '../components/FeaturedJobsSection'
+import HeroVideo from '../components/home/HeroVideo'
+import HeroJobTicker from '../components/home/HeroJobTicker'
+import PremiumJobsSection from '../components/home/PremiumJobsSection'
+import { AdBasicSection, AdImageSection } from '../components/home/HomeRows'
+import { PC_FEATURED_MIN, PC_LIST_MIN, pickAdRows, pickPremiumJobs, shopFirst } from '../lib/premiumJobs'
+import { usePremiumJobIds } from '../lib/usePremiumJobIds'
+import { useBrandsOptional } from '../context/BrandsContext'
 import { mainCardJobs, partitionMainCards } from '../lib/mainJobCards'
 import JobCard from '../components/JobCard'
-import HomeJobFilters, { useHomeJobConditions } from '../components/home/HomeJobFilters'
+import { useHomeJobConditions } from '../components/home/HomeJobFilters'
 import { NoPublicJobs } from '../components/NoPublicJobs'
 import { useApply } from '../components/useApply'
 import { useAuth } from '../context/AuthContext'
@@ -16,6 +22,7 @@ import { loadApplications } from '../lib/applicationsStorage'
 import { computePreferredCategories, DEFAULT_JOB_SEARCH_PARAMS, filterAndSortJobs } from '../lib/jobSearch'
 import { loadSavedJobIds, toggleSavedJobId } from '../lib/storage'
 import type { Job, JobCategory } from '../types/job'
+import { T } from '../lib/i18n'
 
 /* ── Static data ─────────────────────────────────────────────────── */
 
@@ -47,7 +54,7 @@ const AD_CONFIGS = {
   inline: {
     bg: 'linear-gradient(90deg,#f7971e 0%,#ffd200 100%)',
     icon: '📱',
-    headline: 'Tải app Việc gần Bạn — Nhận việc làm trên di động',
+    headline: 'Tải app Việc gần tôi — Nhận việc làm trên di động',
     cta: 'Tải ngay miễn phí →',
     light: false,
   },
@@ -165,7 +172,9 @@ function AdSlot({ slotId }: AdSlotProps) {
 /* ── Main component ──────────────────────────────────────────────── */
 
 export function Home() {
-  const { jobs, jobsError, loading } = useJobs()
+  const { jobs, jobsError } = useJobs()
+  const brands = useBrandsOptional()
+  const premiumIds = usePremiumJobIds()
   const conditions = useHomeJobConditions()
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -181,6 +190,7 @@ export function Home() {
   const [brandFilter, setBrandFilter] = useState<string | null>(null)
 
   const [activeRec] = useState<string | null>(null)
+  const [listTop, setListTop] = useState('')
   const [mapResult, setMapResult] = useState<MapSummaryResult>({ jobs: [], categories: [], selectionVersion: 0 })
   const [clearMapCategoryRequest, setClearMapCategoryRequest] = useState(0)
   const mapCategorySelected = mapResult.categories.length > 0 && !conditions.jobDurations?.length && !conditions.pledgeOnly
@@ -261,10 +271,16 @@ export function Home() {
   const filtered = conditionMatches.length ? conditionMatches : available
 
 
+  // 메뉴에서 조건을 달고 들어온 주소(?cat=·?duration= 등)만 그 결과 목록을 보여 준다.
+  const showResults = ['q', 'brand', 'cat', 'region', 'urgent', 'sort', 'duration', 'pledge'].some(key => new URLSearchParams(location.search).get(key))
   const { featured, remaining } = useMemo(
-    // 2026-10-29 Lee: PC는 추천 4칸 한 줄(화살표 없음), 나머지는 아래 전체 결과에 4칸씩. 모바일은 그대로.
-    () => partitionMainCards(filtered, selectFeaturedJobs(filtered).slice(0, 4)), [filtered],
+    // 대표 2026-12-22: PC 상단은 유료 공고 먼저, 빈 칸은 일반 공고로 채움. 나머지는 아래 전체 결과에 4칸씩. 모바일은 그대로.
+    () => {
+      const selected = pickPremiumJobs(filtered, premiumIds.A, brands, showResults ? {} : { min: PC_FEATURED_MIN, first: shopFirst })
+      return { featured: selected, remaining: partitionMainCards(filtered, selected).remaining }
+    }, [filtered, premiumIds, brands, showResults],
   )
+  const adRows = useMemo(() => pickAdRows(jobs, premiumIds, brands, featured, listTop.split(','), PC_LIST_MIN, PC_FEATURED_MIN), [jobs, premiumIds, brands, featured, listTop])
   const urgentJobs = useMemo(() => remaining.filter(j => j.urgent), [remaining])
   const regularJobs = useMemo(() => remaining.filter(j => !j.urgent), [remaining])
 
@@ -307,6 +323,8 @@ export function Home() {
     }
   }, [activeRec, selectedCity])
 
+  // 대표 2026-12-23 메인 순서: 내 주변 지도·목록 → A등급(주요 일자리) → 오늘 신규 → B등급 → C등급. 긴 전체 목록은 두지 않는다(전체 보기 → /viec-lam/tim-kiem).
+
   const isApplied = useCallback((id: string) => appliedIds.has(id), [appliedIds])
 
   return (
@@ -322,20 +340,17 @@ export function Home() {
       <div className="home-top-bg">
 
       {/* ── Brand hero: Korea bridge + local job search ─────────── */}
-      <section className="home-brand-hero">
+      <section className="home-brand-hero home-brand-hero--video">
+        <HeroVideo />
+        <HeroJobTicker />
         <div className="home-brand-hero__content">
           <h1 className="home-brand-hero__title">
-            Kết nối người Việt<br />
-            <span>với việc làm tại Hàn Quốc</span>
+            <T>Kết nối người Việt</T><br />
+            <span><T>với việc làm tại Hàn Quốc</T></span>
           </h1>
           <p className="home-brand-hero__lead">
-            Hàng nghìn cơ hội việc làm tốt đang chờ bạn
+            <T>Hàng nghìn cơ hội việc làm tốt đang chờ bạn</T>
           </p>
-          <NavLink to="/viec-han-quoc" className="home-hero-search home-hero-cta">
-            <span className="home-hero-cta__icon" aria-hidden>🇰🇷</span>
-            <span className="home-hero-cta__text">Việc làm tại Hàn Quốc</span>
-            <span className="home-hero-cta__arrow" aria-hidden>→</span>
-          </NavLink>
           <div className="home-brand-hero__links">
             <span>{filtered.length} việc làm đang mở</span>
             <NavLink to="/viec-han-quoc">Khám phá việc làm Hàn Quốc →</NavLink>
@@ -344,7 +359,7 @@ export function Home() {
       </section>
 
       {/* ── 내 주변 일자리 지도 탐색 (2026-10-01: 광고·브랜드·지역·빠른필터·업종 select 블록을 대체) ── */}
-      <HomeMapExplorer onResultsChange={setMapResult} clearCategoryRequest={clearMapCategoryRequest} />
+      <HomeMapExplorer afterMap={<PremiumJobsSection jobs={featured} />} showNewToday={!showResults} shownIds={featured.map(job => job.id)} onResultsChange={setMapResult} onListTopChange={setListTop} clearCategoryRequest={clearMapCategoryRequest} />
 
       </div>{/* /.home-top-bg */}
 
@@ -354,16 +369,6 @@ export function Home() {
         onClear={() => setClearMapCategoryRequest(v => v + 1)}
         isApplied={isApplied} onApply={handleApply}
         isSaved={(id) => savedIds.has(id)} onToggleSave={handleToggleSave} />}
-
-      <HomeJobFilters count={conditionMatches.length} loading={loading} />
-
-      <FeaturedJobsSection
-        jobs={featured}
-        isApplied={isApplied}
-        onApply={handleApply}
-        isSaved={(id) => savedIds.has(id)}
-        onToggleSave={handleToggleSave}
-      />
 
       {/* ── City filtered results ──────────────────────────────── */}
       {!mapCategorySelected && selectedCity && (() => {
@@ -416,8 +421,8 @@ export function Home() {
         )
       })()}
 
-      {/* ── Job listings: 전체 결과 (기존 방식 그대로) ─────────────── */}
-      {!mapCategorySelected && !selectedCity && (
+      {/* ── 메뉴 조건 결과 ─────────────── */}
+      {showResults && !mapCategorySelected && !selectedCity && (
         <section className="home-section" ref={jobResultRef}>
           <h2 className="home-section__title">Tất cả kết quả</h2>
           {jobs.length === 0 ? (
@@ -429,7 +434,7 @@ export function Home() {
             <div className="city-result__empty">
               <span>🔍</span>
               <p>Không tìm thấy việc làm phù hợp với bộ lọc hiện tại.</p>
-              <NavLink to="/">← Xem tất cả việc làm</NavLink>
+              <NavLink to="/viec-lam/tim-kiem">← Xem tất cả việc làm</NavLink>
             </div>
           ) : remaining.length === 0 ? (
             <p className="home-list-note">Các việc làm hiện có được hiển thị trong mục Việc làm nổi bật phía trên.</p>
@@ -450,6 +455,11 @@ export function Home() {
           )}
         </section>
       )}
+
+      {!showResults && <>
+        <AdImageSection jobs={adRows.B} paidIds={premiumIds.B} />
+        <AdBasicSection jobs={adRows.C} paidIds={premiumIds.C} grid total={jobs.length} />
+      </>}
 
       <ApplyModal status={status} job={applyJob} profile={profile} onConfirm={confirm} onClose={close} onRetry={retry} />
     </div>

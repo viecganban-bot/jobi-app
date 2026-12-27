@@ -6,7 +6,7 @@ import { detailSections } from './jobDetailSections.ts'
 import { inspectJob } from './jobInspect.ts'
 import { isCovered } from './jobDetailFill.ts'
 import { cleanSourceText } from './jobDescriptionBuild.ts'
-import { headingOf } from './jobDetailSections.ts'
+import { headingOf, phonesIn, stripPhones } from './jobDetailSections.ts'
 function assert(ok: boolean, name: string) { if (!ok) throw new Error(name) }
 import { REAL_JOBS as jobs } from './realJobs.fixtures.ts'
 for (const [id, j] of Object.entries(jobs)) {
@@ -19,7 +19,10 @@ for (const [id, j] of Object.entries(jobs)) {
       if (headingOf(line) || /[:：]\s*$/.test(line) || line.includes('[?]')) continue
       // 같은 내용이 이미 보이는 줄, 2026-11-04 Lee가 거르기로 한 줄(OCR 조각·홍보 인사말) — 모두 뺀 줄 목록에 기록됨
       const dup = b.dropped.some((d) => ['duplicate', 'promo', 'ocr_check_only'].includes(d.reason) && d.line === line)
-      assert(dup || shown.some((s) => isCovered(line, [s])), `#${id} 빠진 줄: ${line}`)
+      // 2026-12-06 대표: 연락 버튼과 같은 번호는 상세 칸에서 지운다 — 번호를 뺀 나머지가 없거나 화면에 있으면 빠짐 아님
+      const buttonPhones = new Set((j.phones ?? []).flatMap((p) => (p ? phonesIn(String(p)) : [])))
+      const rest = phonesIn(line).some((p) => buttonPhones.has(p)) ? stripPhones(line, buttonPhones) : line
+      assert(dup || !rest || shown.some((s) => isCovered(rest, [s])), `#${id} 빠진 줄: ${line}`)
     }
   }
   // 버린 줄은 정해진 이유만

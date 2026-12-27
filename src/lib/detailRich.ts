@@ -47,3 +47,13 @@ export function richPill(lines: string[], topAmounts: number[], amountsOf: (s: s
     return a.length > 0 && !a.some((x) => topAmounts.includes(x))
   })
 }
+
+/** 상세요강 한 줄의 강조 조각(웹 components/DetailRich·앱 app/detail/DetailRich 공통 — #1171에서 두 화면의 같은 로직을 합침).
+ *  글머리 기호를 떼고 "이름표: 내용"이면 이름표를 따로 돌려준다. segments는 금액 앞뒤로 나눈 글자이며 홀수 칸이 금액이다(빈 칸 포함 — 화면 key가 예전과 같도록).
+ *  글자는 바꾸지 않는다. 색·굵기는 각 화면이 자기 CSS 클래스로 입힌다. */
+export function richEmphasis(line: string): { label: string | null; segments: string[] } {
+  const text = line.replace(/^\s*[-•*]\s+/, '')
+  const m = /^([^:：]{2,40})[:：]\s*(.+)$/u.exec(text)
+  const body = m ? m[2] : text
+  return { label: m ? m[1] : null, segments: body.split(/(\d[\d.,]*\s*(?:đ|đồng|vnđ|vnd|k|triệu|tr)\b\.?)/giu) }
+}

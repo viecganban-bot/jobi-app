@@ -1,11 +1,16 @@
 import { useState } from 'react'
 import { useNavigate, Link, useSearchParams, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { AtSign } from 'lucide-react'
+import { GoogleIcon } from '../components/GoogleIcon'
 import { ZaloIcon } from '../components/ZaloIcon'
 import { PasswordField } from '../components/PasswordField'
+import { hasGuestCvEdited } from '../lib/accountMigrationStorage'
 import { checkIsEmployer } from '../lib/accountRoles'
 import { supabase } from '../lib/supabase'
-import { useMobileLayout } from '../lib/useMobileLayout'
+import './login.css'
+
+const ZALO = Boolean(import.meta.env.VITE_ZALO_APP_ID)
 
 /**
  * 2026-09-20 사용자 지시("Đăng nhập이랑 Đăng ký가 똑같아 보인다") — 로그인
@@ -19,22 +24,24 @@ import { useMobileLayout } from '../lib/useMobileLayout'
  *   이언트가 스스로 바꿀 수 있어 신뢰하지 않음)으로 이동 위치를 정한다.
  */
 export function Login() {
-  const isMobile = useMobileLayout()
   const navigate = useNavigate()
   const location = useLocation()
-  const { login, loginWithZalo } = useAuth()
+  const { login, loginWithZalo, loginWithGoogle } = useAuth()
   const [searchParams] = useSearchParams()
 
   // 두 경로 다 지원: JobDetail의 "지원하기"는 navigate state(state.from)로 넘기고,
   // ReportButton/RequireAdmin/RequireEmployer는 URL의 ?redirect=로 넘긴다 — state가
   // 있으면 그걸 우선하고, 없으면 기존 쿼리파라미터 방식으로 그대로 fallback한다.
   const stateFrom = (location.state as { from?: string } | null)?.from
-  const explicitRedirect = stateFrom || searchParams.get('redirect')
+  // 로그인하지 않고 이력서를 쓰다 온 사람은 프로필로 돌아가 그 이력서를 계정으로 가져올지 고른다
+  const explicitRedirect = stateFrom || searchParams.get('redirect') || (hasGuestCvEdited() ? '/ho-so' : null)
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  // 처음에는 단추만 보이고 이메일 칸은 단추를 눌러야 열린다. Zalo를 못 쓰는 곳에서는 고를 것이 없어 바로 연다.
+  const [emailOpen, setEmailOpen] = useState(false)
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -51,72 +58,71 @@ export function Login() {
       return
     }
 
-    let target = explicitRedirect
+    let target = stateFrom || searchParams.get('redirect')
     if (!target) {
       const { data } = await supabase.auth.getUser()
       const uid = data.user?.id
       const isEmployer = uid ? await checkIsEmployer(uid).catch(() => false) : false
-      target = isEmployer ? '/bang-dieu-khien' : '/'
+      target = isEmployer ? '/bang-dieu-khien' : explicitRedirect ?? '/'
     }
     setLoading(false)
     navigate(target, { replace: true })
   }
 
   return (
-    <div className="page page--narrow auth-page">
-      <header className="page-header">
-        <h1 className="page-header__title">Đăng nhập</h1>
-        <p className="page-header__lead">Chào mừng bạn trở lại</p>
-      </header>
+    <div className="page page--narrow auth-page login-page">
+      <h1 className="login-page__title">Đăng nhập</h1>
+      <div className="login-page__intro">
+        <img src="/images/logo-wordmark.webp" alt="" width={707} height={260} />
+        <p><span>Đăng nhập ngay</span><span>và tìm việc làm quanh bạn!</span></p>
+      </div>
       <form className="form-card" onSubmit={onSubmit} noValidate>
-        {!isMobile && import.meta.env.VITE_ZALO_APP_ID && (
-          <>
-            <button type="button" className="btn-zalo-login" onClick={() => loginWithZalo(explicitRedirect ?? undefined)}>
-              <ZaloIcon size={22} />
-              Tiếp tục với Zalo
-            </button>
-            <div className="auth-divider"><span>hoặc</span></div>
-          </>
+        {ZALO && (
+          <button type="button" className="btn-zalo-login" onClick={() => loginWithZalo(explicitRedirect ?? undefined)}>
+            <ZaloIcon size={22} />
+            Bắt đầu ngay với Zalo
+          </button>
         )}
-        {error && <p className="form-error" role="alert">{error}</p>}
-
-        <label className="field">
-          <span className="field__label">Email *</span>
-          <input
-            className="field__input"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="example@email.com"
-            autoComplete="email"
-          />
-        </label>
-
-        <PasswordField
-          label="Mật khẩu *"
-          value={password}
-          onChange={setPassword}
-          placeholder="••••••••"
-          autoComplete="current-password"
-        />
-        <p className="auth-page__forgot">
-          <Link to="/quen-mat-khau" className="text-link">Quên mật khẩu?</Link>
-        </p>
-
-        <button type="submit" className="btn btn--primary btn--block" disabled={loading}>
-          {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
+        <button type="button" className="login-page__google" onClick={() => loginWithGoogle(explicitRedirect ?? undefined)}>
+          <GoogleIcon size={22} />
+          Tiếp tục với Google
         </button>
-
-        {isMobile && import.meta.env.VITE_ZALO_APP_ID && (
+        {!emailOpen ? (
+          <button type="button" className="login-page__email" onClick={() => setEmailOpen(true)}>
+            <AtSign size={22} aria-hidden />
+            Đăng nhập bằng email
+          </button>
+        ) : (
           <>
             <div className="auth-divider"><span>hoặc</span></div>
-            <button type="button" className="btn-zalo-login" onClick={() => loginWithZalo(explicitRedirect ?? undefined)}>
-              <ZaloIcon size={22} />
-              Đăng nhập bằng Zalo
+            <label className="field">
+              <span className="field__label">Email</span>
+              <input
+                className="field__input"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email"
+                autoComplete="email"
+                autoFocus
+              />
+            </label>
+            <PasswordField
+              label="Mật khẩu"
+              value={password}
+              onChange={setPassword}
+              placeholder="Mật khẩu"
+              autoComplete="current-password"
+            />
+            <p className="auth-page__forgot">
+              <Link to="/quen-mat-khau" className="text-link">Quên mật khẩu?</Link>
+            </p>
+            {error && <p className="form-error" role="alert">{error}</p>}
+            <button type="submit" className="btn btn--primary btn--block" disabled={loading}>
+              {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
             </button>
           </>
         )}
-
         <p className="auth-page__footer">
           Chưa có tài khoản?{' '}
           <Link to="/dang-ky" className="text-link">

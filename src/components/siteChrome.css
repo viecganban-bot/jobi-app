@@ -5,21 +5,25 @@
 :root { --ch-ink: #171717; --ch-sub: #6a6a6a; --ch-mute: #9e9e9e; --ch-btn: #3e434b; --ch-line: #e8e8e8; --ch-soft: #f8f8f8; --ch-red: #e53935; }
 
 /* ── PC 머리 줄 ── */
-.layout--d .layout__header { border-bottom: 1px solid var(--ch-line); box-shadow: none; }
+/* 메뉴와 아래 내용이 모니터에서도 구분되게(대표 2026-12-26 B안, 같은 날 "아직도 그대로" → 더 진하게·바닥 칸도): 진한 선·옅은 그림자, 바탕은 확실한 회색 */
+.layout--d .layout__header { border-bottom: 2px solid #8b95a1; box-shadow: 0 3px 8px rgba(15, 23, 42, .1); }
+body:has(.layout--d) { background: #dbe1e8; }
+.layout--d .layout__footer.site-footer { border-top: 2px solid #8b95a1; }
 .layout--d .header-top { border-bottom: 0; }
-.layout--d .header-top__inner { max-width: 1280px; padding: 24px 20px 0; justify-content: flex-start; gap: 36px; }
+.layout--d .header-top__inner { max-width: 1320px; padding: 24px 20px 0; justify-content: flex-start; gap: 36px; }
 .layout--d .header-top__brand { gap: 8px; }
-.layout--d .header-top__logo { height: 32px; }
+.layout--d .header-top__logo { width: auto; height: 118px; margin: -14px 0 -6px; }   /* 3D 글자 로고(대표 2026-12-24 "너무 작다" → 크게) */
+.site-logo { --logo-h: 118px; }   /* 움직이는 로고 높이(겹치는 모양은 src/lib/AnimatedLogo.tsx) */
 .layout--d .header-top__title { font-size: 24px; font-weight: 800; letter-spacing: -0.6px; color: var(--ch-red); }
 .layout--d .header-top__tagline { display: none; }
-.layout--d .header-search { flex: 0 1 440px; height: 42px; border: 1px solid var(--ch-red); border-radius: 24px; padding: 0 16px 0 24px; background: #fff; overflow: visible; }
+.layout--d .header-search { flex: 1 1 320px; max-width: 440px; height: 42px; border: 1px solid var(--ch-red); border-radius: 24px; padding: 0 16px 0 24px; background: #fff; overflow: visible; }
 .layout--d .header-search:focus-within { box-shadow: none; }
 .layout--d .header-search__input { padding: 0; font-size: 16px; font-weight: 500; color: var(--ch-ink); font-family: inherit; min-width: 0; }
 .layout--d .header-search__input::placeholder { color: var(--ch-mute); font-weight: 400; }
 .layout--d .header-search__btn { width: 28px; height: 28px; background: none; color: var(--ch-mute); }
 .layout--d .header-search__btn:hover { background: none; color: var(--ch-ink); }
 
-.layout--d .header-tabs__inner { max-width: 1280px; padding: 0 20px; gap: 24px; }
+.layout--d .header-tabs__inner { max-width: 1320px; padding: 0 20px; gap: 24px; }
 .layout--d .header-tab { padding: 15px 36px 15px 0; font-size: 18px; font-weight: 700; letter-spacing: -0.2px; line-height: 36px; color: var(--ch-ink); border-bottom: 0; }
 .layout--d .header-tab--split { padding: 0; }
 .layout--d .header-tab__label { padding: 15px 4px 15px 0; }
@@ -36,6 +40,11 @@
   .layout--d .header-tab { padding-right: 26px; font-size: 17px; }
   .layout--d .header-tab--split { padding: 0; }
   .layout--d .header-tab__arrow-btn { padding-right: 22px; }
+}
+@media (max-width: 1340px) {
+  .layout--d .header-top__logo { height: 84px; margin: -14px 0 -6px; }
+  .site-logo { --logo-h: 84px; }
+  .layout--d .header-search { flex-basis: 200px; }
 }
 @media (max-width: 1100px) {
   .layout--d .header-top__inner { gap: 20px; }
@@ -94,7 +103,7 @@
 }
 .layout--d .mega-menu__inner { width: auto; max-width: none; padding: 0; gap: 32px 72px; flex-wrap: nowrap; }
 .layout--d .mega-menu__stack { display: flex; flex-direction: column; gap: 36px; min-width: 0; }
-@media (max-width: 1240px) { .layout--d .mega-menu__inner { gap: 32px 40px; } .layout--d .mega-menu__list--inline { max-width: 300px; } }
+@media (max-width: 1340px) { .layout--d .mega-menu__inner { gap: 32px 40px; } .layout--d .mega-menu__list--inline { max-width: 300px; } }
 @media (max-width: 960px) { .layout--d .mega-menu__inner { flex-wrap: wrap; } }
 .layout--d .mega-menu__col { min-width: 0; }
 .layout--d .mega-menu__heading { margin: 0 0 14px; padding: 0; border: 0; font-size: 16px; font-weight: 700; color: var(--ch-ink); }
@@ -114,7 +123,8 @@
 .layout--m .layout__header { border-bottom: 1px solid var(--ch-line); box-shadow: none; }
 .layout--m .header-top { border-bottom: 0; }
 .layout--m .header-top__inner { padding: 10px 16px 0; gap: 8px; }
-.layout--m .header-top__logo { height: 28px; }
+.layout--m .header-top__logo { width: auto; height: 64px; margin: -6px 0 -2px; }
+.layout--m .site-logo { --logo-h: 64px; }
 .layout--m .header-top__title { font-size: 19px; letter-spacing: -0.5px; color: var(--ch-red); }
 .layout--m .header-top__tagline { display: none; }
 .layout--m .header-tabs__actions { width: 100%; padding: 8px 0 2px; border-top: 0; justify-content: flex-end; gap: 6px; }
@@ -150,17 +160,12 @@
 
 /* ── 바닥(PC·휴대폰 공용, 알바몬 구성) ── */
 .layout__footer.site-footer { margin-top: 40px; border-top: 0; background: #fff; color: var(--ch-ink); font-size: 14px; }
-.site-footer__in { max-width: 1280px; margin: 0 auto; padding: 0 20px; box-sizing: border-box; }
+.site-footer__in { max-width: 1320px; margin: 0 auto; padding: 0 20px; box-sizing: border-box; }
 .site-footer__bar { border-top: 1px solid var(--ch-line); border-bottom: 1px solid var(--ch-line); }
 .site-footer__bar-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; }
 .site-footer__help { display: flex; gap: 20px; }
 .site-footer__help a { font-size: 14px; color: var(--ch-ink); text-decoration: none; }
 .site-footer__help a:hover { text-decoration: underline; }
-.site-footer__sns { display: flex; gap: 8px; }
-.site-footer__sns a { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; }
-.site-footer__sns .is-fb { background: #1877f2; }
-.site-footer__sns .is-ig { background: #e1306c; }
-.site-footer__sns .is-yt { background: #ff0000; }
 .site-footer__main { display: flex; justify-content: space-between; gap: 32px; padding-top: 40px; padding-bottom: 24px; }
 .site-footer__main p { margin: 0; }
 .site-footer__logo { display: flex; align-items: center; gap: 6px; margin-bottom: 20px !important; font-size: 20px; font-weight: 800; letter-spacing: -0.5px; color: var(--ch-red); }

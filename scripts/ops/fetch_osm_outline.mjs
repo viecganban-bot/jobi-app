@@ -29,21 +29,23 @@ const refs = process.argv.slice(2)
 if (refs.length === 0) { console.error('usage: fetch_osm_outline.mjs way/<id> ...'); process.exit(1) }
 for (const ref of refs) {
   const id = ref.replace(/^way\//, '')
-  const q = `[out:json][timeout:60];way(${id});out tags geom;`
+  // Overpass는 자주 막혀(2026-12-27) OSM 본 서버에서 면 하나를 통째로 받는다(꼭짓점은 같은 자료)
   let j = null
   for (let attempt = 0; attempt < 4 && !j; attempt++) {
-    const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', headers: { 'User-Agent': 'viecganban-ops/1.0', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) })
+    const r = await fetch(`https://api.openstreetmap.org/api/0.6/way/${id}/full.json`, { headers: { 'User-Agent': 'industrial-park-check/1.0' } })
     if (r.ok) j = await r.json(); else await new Promise((res) => setTimeout(res, 4000))
   }
-  if (!j?.elements?.[0]?.geometry) { console.error(ref, 'no geometry'); continue }
-  const el = j.elements[0]
-  let ring = el.geometry.map((g) => [g.lon, g.lat])
+  const el = j?.elements?.find((e) => e.type === 'way')
+  if (!el) { console.error(ref, 'no geometry'); continue }
+  const at = new Map(j.elements.filter((e) => e.type === 'node').map((n) => [n.id, n]))
+  const points = el.nodes.map((n) => at.get(n))
+  let ring = points.map((g) => [g.lon, g.lat])
   const first = ring[0], last = ring[ring.length - 1]
   if (first[0] !== last[0] || first[1] !== last[1]) ring.push(first)
   ring = dpSimplify(ring, TOL_M).map(([x, y]) => [Number(x.toFixed(5)), Number(y.toFixed(5))])
   const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1])
   const bounds = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
   const c = [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2]
-  console.log(`// ${ref} ${el.tags?.name ?? ''} — vertices ${el.geometry.length} → ${ring.length}; bbox center lat ${c[1].toFixed(7)}, lng ${c[0].toFixed(7)}`)
+  console.log(`// ${ref} ${el.tags?.name ?? ''} — vertices ${points.length} → ${ring.length}; bbox center lat ${c[1].toFixed(7)}, lng ${c[0].toFixed(7)}`)
   console.log(`  '${ref}': { bounds: [${bounds.join(', ')}], ring: [${ring.map((p) => `[${p[0]},${p[1]}]`).join(',')}] },`)
 }

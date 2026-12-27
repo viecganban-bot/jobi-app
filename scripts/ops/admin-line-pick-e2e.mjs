@@ -2,6 +2,8 @@
 import pg from 'pg'
 import { chromium } from 'playwright'
 import { randomUUID } from 'node:crypto'
+import { checkDetailRegenerated, workflowState } from './admin-line-pick-detail.mjs'
+import { openEmailLogin } from './web-login.mjs'
 
 const { ADMIN_E2E_EMAIL, ADMIN_E2E_PASSWORD, SUPABASE_DB_URL } = process.env
 if (!ADMIN_E2E_EMAIL || !ADMIN_E2E_PASSWORD || !SUPABASE_DB_URL) {
@@ -11,7 +13,6 @@ if (!ADMIN_E2E_EMAIL || !ADMIN_E2E_PASSWORD || !SUPABASE_DB_URL) {
 const base = process.env.ADMIN_E2E_BASE_URL || 'https://www.viecganban.vn'
 const db = new pg.Client({ connectionString: SUPABASE_DB_URL, connectionTimeoutMillis: 15000 })
 let browser, jobId, line
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 try {
   await db.connect()
   const marker = randomUUID().replace(/-/g, '').slice(0, 12)
@@ -27,6 +28,7 @@ try {
   browser = await chromium.launch({ headless:true })
   const page = await browser.newPage()
   await page.goto(base + '/dang-nhap?redirect=/admin', { waitUntil:'domcontentloaded' })
+  await openEmailLogin(page)
   await page.locator('input[type="email"]').fill(ADMIN_E2E_EMAIL)
   await page.locator('input[type="password"]').fill(ADMIN_E2E_PASSWORD)
   await page.locator('button[type="submit"]').click()
@@ -36,24 +38,30 @@ try {
   await text.waitFor({ state:'visible', timeout:30000 })
   console.log('PASS: 비공개 시험 줄이 관리자 목록에 표시됨 #' + jobId)
   const item = text.locator('xpath=..')
-  await item.locator('select').selectOption('02')
+  await item.getByLabel(/^Chọn loại cho tin /).selectOption('02')   // 항목마다 종류·적용 범위 선택 칸 2개(#1633) — 종류 칸만, 범위는 기본 '이번 공고만'
   await item.getByRole('button',{ name:'Lưu lựa chọn' }).click()
   await page.getByText(line, { exact:true }).waitFor({ state:'detached', timeout:30000 })
-  const kindKey = line.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
-  const kind = await db.query('select section, decided_by from public.detail_line_kinds where line_key=$1',[kindKey])
-  if(kind.rows[0]?.section!=='02' || kind.rows[0]?.decided_by!=='lee') throw Error('DB decided_by=lee 검사 실패')
-  console.log('PASS: 클릭 선택이 DB section=02 / decided_by=lee에 저장됨')
+  // 관리자 분류 재사용(대표 2026-12-17): 결정은 기록 표 job_ai_suggestions(model 'lee')에, 기본 범위는 이번 공고만 — 모든 공고에 퍼지는 detail_line_kinds에는 쓰지 않는다
+  const kind = await db.query(`select value->>'section' as section, value->>'scope' as scope from public.job_ai_suggestions where job_id=$1 and field='line_kind' and evidence=$2 and model='lee' and status<>'rejected'`,[jobId,line])
+  if(kind.rows[0]?.section!=='02' || kind.rows[0]?.scope!=='job') throw Error('DB 관리자 결정(section=02, 이번 공고만) 검사 실패')
+  const spread = await db.query('select count(*)::int as n from public.detail_line_kinds where example=$1',[line])
+  if(spread.rows[0]?.n!==0) throw Error('이번 공고만 선택이 공통 번호표(detail_line_kinds)에 퍼짐')
+  console.log('PASS: 클릭 선택이 DB 관리자 결정(section=02, 이번 공고만)으로 저장되고 다른 공고로 퍼지지 않음')
   // Existing job-ocr-check workflow regenerates description from original, not manual edits.
-  let desc = ''
-  for(let i=0;i<45;i++) {
-    const r=await db.query('select description from public.local_jobs where id=$1',[jobId])
-    desc=String(r.rows[0]?.description||'')
-    if(desc.includes(line) && desc.indexOf('Yêu cầu')!==-1 && desc.indexOf('Yêu cầu')<desc.indexOf(line)) break
-    await sleep(4000)
-  }
-  if(!desc.includes(line) || desc.indexOf('Yêu cầu')<0 || desc.indexOf('Yêu cầu')>desc.indexOf(line))
-    throw Error('공고 상세 원문 재생성 미반영 — job-ocr-check dispatch 확인 필요')
-  console.log('PASS: DB 상세 내용에 Yêu cầu 영역의 원문 줄 반영됨')
+  // 그 작업이 꺼져 있으면 이 단계만 건너뛴다(대표 2026-12-21) — 위 저장 검사와 아래 자동 채우기 검사는 그대로.
+  const state = await workflowState('job-ocr-check.yml')
+  const detail = await checkDetailRegenerated({ state, line, readDescription: async () => (await db.query('select description from public.local_jobs where id=$1',[jobId])).rows[0]?.description })
+  console.log(detail === 'skipped' ? `SKIP: 상세 반영 확인 — 상세를 다시 만드는 작업(job-ocr-check)이 꺼져 있음(${state})` : 'PASS: DB 상세 내용에 Yêu cầu 영역의 원문 줄 반영됨')
+  // #701 D(2026-11-26, #1083): 원문 붙여 넣기 → 'Phân tích tự động'이 공통 판독기로 칸을 채우는지(저장하지 않음 — DB 쓰기 없음).
+  const sample = 'CTY KDA tuyển nam, nữ làm linh kiện tai nghe tại KCN Yên Phong\nCông ty TNHH KDA\nĐịa chỉ: Lô A1, KCN Yên Phong, Bắc Ninh\nLương: 8.000.000đ/tháng\nLH: 0877 880 756'
+  await page.getByRole('button',{ name:/^Đăng tin trực tiếp/ }).click()   // 등록 양식은 '직접 등록' 구역 안(#1645)
+  await page.locator('textarea[placeholder^="Dán nội dung bài đăng"]').fill(sample)
+  await page.getByRole('button',{ name:/Phân tích tự động/ }).click()
+  const filled = async (placeholder) => page.locator(`input[placeholder="${placeholder}"]`).inputValue()
+  const got = { company: await filled('Tên công ty'), phone: await filled('0912 345 678'), salary: await filled('VD: 5-7 triệu/tháng'), location: await filled('VD: Hà Nội — Cầu Giấy') }
+  if (got.company !== 'CTY KDA' || got.phone !== '0877880756' || got.salary !== '8.000.000đ/tháng' || !got.location.includes('Bắc Ninh'))
+    throw Error('원문 자동 채우기 결과 불일치: ' + JSON.stringify(got))
+  console.log('PASS: 원문 자동 채우기(공통 판독기) — ' + JSON.stringify(got))
   await page.screenshot({path:'admin-line-pick-e2e.png', fullPage:true})
   console.log('E2E PASS: 테스트 화면 확인 완료')
 } catch(e) {

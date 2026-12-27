@@ -53,6 +53,19 @@ export function normalizeDetail(provider, json) {
   return { lat: r?.geometry?.location?.lat, lng: r?.geometry?.location?.lng, address: r?.formatted_address || '' }
 }
 
+/** Google이 거절할 때 같이 보내는 이유(상태·이유 코드·한도 이름·문구)만 남긴다(2026-12-15 429 원인 확인). 실행 기록은 공개 저장소라
+ *  열쇠 모양 글자·메일 주소는 가리고, 6자리 이상 숫자(프로젝트 번호 등)는 끝 4자리만 남긴다(어느 프로젝트가 막혔는지 콘솔과 대조). 이유가 없으면 null. */
+export function googleErrorReason(body) {
+  const e = body?.error
+  if (!e || typeof e !== 'object') return null
+  const info = (Array.isArray(e.details) ? e.details : []).find((d) => d && typeof d.reason === 'string') || {}
+  const meta = info.metadata && typeof info.metadata === 'object' ? info.metadata : {}
+  const clean = (v) => String(v ?? '').replace(/AIza[\w-]+/g, '(열쇠)').replace(/[\w.+-]+@[\w.-]+/g, '(메일)').replace(/\d{6,}/g, (n) => `(…${n.slice(-4)})`).slice(0, 240)
+  const out = { status: clean(e.status), reason: clean(info.reason), quota_metric: clean(meta.quota_metric), quota_limit: clean(meta.quota_limit), quota_limit_value: clean(meta.quota_limit_value), message: clean(e.message) }
+  for (const k of Object.keys(out)) if (!out[k]) delete out[k]
+  return Object.keys(out).length ? out : null
+}
+
 function runtimeDependencies() {
   return {
     key: (provider) => (provider === 'vietmap' ? process.env.VIETMAP_SERVICE_KEY : provider === 'google' ? (process.env.GOOGLE_PLACES_API_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY) : process.env.GOONG_API_KEY) || '',
@@ -60,7 +73,7 @@ function runtimeDependencies() {
       const res = await fetch('https://places.googleapis.com/v1/places:searchText', { method: 'POST', signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
         headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key, Referer: 'https://viecganban.vn/', 'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location,places.types,places.primaryType' },
         body: JSON.stringify({ textQuery: text, languageCode: 'vi', regionCode: 'VN', pageSize: 10 }) })
-      if (!res.ok) return { ok: false, status: res.status }
+      if (!res.ok) { const reason = googleErrorReason(await res.json().catch(() => null)); return { ok: false, status: res.status, reason: reason && { ...reason, key_env: process.env.GOOGLE_PLACES_API_KEY ? 'GOOGLE_PLACES_API_KEY' : 'VITE_GOOGLE_MAPS_API_KEY' } } }
       return { ok: true, json: await res.json() }
     },
     // Lee 2026-11-07: Google은 DB 월 한도(google_text_search) 안에서만. DB를 못 물으면 부르지 않는다.
@@ -96,7 +109,7 @@ export function createAdminBusinessSearchHandler(injected) {
       if (request.provider === 'google' && deps.reserveGoogle && !(await deps.reserveGoogle())) return res.status(429).json({ error: 'quota_exhausted', provider: 'google' })
       const up = request.provider === 'google' ? await deps.fetchGoogle(request.text, key)
         : await deps.fetchJson(request.id ? upstreamUrls(request.provider, key).detail(request.id) : upstreamUrls(request.provider, key).search(request.text, request.kind))
-      if (!up.ok) return res.status(502).json({ error: 'upstream_error', provider: request.provider, upstreamStatus: up.status })
+      if (!up.ok) return res.status(502).json({ error: 'upstream_error', provider: request.provider, upstreamStatus: up.status, ...(up.reason ? { upstreamReason: up.reason } : {}) })
       if (!request.id) return res.status(200).json({ ok: true, provider: request.provider, hits: normalizeHits(request.provider, up.json).filter((h) => h.id).slice(0, 10) })
       const place = normalizeDetail(request.provider, up.json)
       const found = Number.isFinite(place.lat) && Number.isFinite(place.lng)

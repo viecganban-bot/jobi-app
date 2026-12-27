@@ -22,7 +22,9 @@ export function ZaloCallback() {
     const redirectTo = sanitizeInternalRedirect(sessionStorage.getItem('zalo_redirect'))
     sessionStorage.removeItem('zalo_cv')
     sessionStorage.removeItem('zalo_state')
+    const role = sessionStorage.getItem('zalo_role')
     sessionStorage.removeItem('zalo_redirect')
+    sessionStorage.removeItem('zalo_role')
 
     const appId = import.meta.env.VITE_ZALO_APP_ID as string | undefined
 
@@ -41,18 +43,26 @@ export function ZaloCallback() {
     fetch('/api/zalo-token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, code_verifier: codeVerifier, app_id: appId }),
+      body: JSON.stringify({ code, code_verifier: codeVerifier, app_id: appId, role: role ?? undefined }),
     })
       .then(r => r.json())
-      .then(async (data: { hashed_token?: string; error?: string }) => {
+      .then(async (data: { hashed_token?: string; needs_signup?: boolean; error?: string }) => {
+        if (data.needs_signup) {
+          navigate(`/dang-ky?moi=zalo${redirectTo ? `&redirect=${encodeURIComponent(redirectTo)}` : ''}`, { replace: true })
+          return
+        }
         if (!data.hashed_token) throw new Error(data.error ?? 'Token error')
 
-        const { error } = await supabase.auth.verifyOtp({
+        const { data: signedIn, error } = await supabase.auth.verifyOtp({
           token_hash: data.hashed_token,
           type: 'magiclink',
         })
         if (error) throw error
-        navigate(redirectTo || '/', { replace: true })
+        // 전에 구직자로 가입한 Zalo로 기업 가입을 누른 경우 — 기업 화면에서 아무 말 없이 튕기지 않게 알려 준다
+        if (role === 'employer' && signedIn.user?.user_metadata?.role !== 'employer') {
+          throw new Error('Zalo này đã được dùng cho tài khoản tìm việc. Vui lòng đăng ký tuyển dụng bằng email.')
+        }
+        navigate(redirectTo || (role === 'employer' ? '/bang-dieu-khien' : '/'), { replace: true })
       })
       .catch((err: unknown) => {
         const msg = err instanceof Error ? err.message : 'Đăng nhập Zalo thất bại.'

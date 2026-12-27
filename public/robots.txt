@@ -20,4 +20,4 @@ Allow: /
 User-agent: ChatGPT-User
 Allow: /
 
-Sitemap: https://viecganban.vn/sitemap.xml
+Sitemap: https://viecgantoi.vn/sitemap.xml

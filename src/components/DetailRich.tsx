@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 import { Settings, Package, ClipboardCheck, Sparkles, Clock, Truck, Banknote, Utensils, ChefHat, CheckCircle2, Phone, ChevronRight,
   ShieldCheck, Bus, BedDouble, CalendarCheck, House, Fuel, ChartNoAxesColumnIncreasing, Gift, Users, MessageCircle, Mail } from 'lucide-react'
 import type { DetailSection } from '../lib/jobDetailSections'
-import { richLineIcon, richProcessSteps, type RichIcon } from '../lib/detailRich'
+import { richEmphasis, richLineIcon, richProcessSteps, type RichIcon } from '../lib/detailRich'
 
 const ICONS: Record<RichIcon, typeof Settings> = {
   operate: Settings, pack: Package, check: ClipboardCheck, clean: Sparkles, time: Clock, drive: Truck, cash: Banknote,
@@ -20,11 +20,9 @@ const BENEFIT_ICONS: Record<string, typeof Settings> = {
 
 /** 금액은 주황 굵게, "이름표:" 앞부분은 파랑 굵게 — 글자는 그대로. */
 function emphasize(line: string): ReactNode {
-  const text = line.replace(/^\s*[-•*]\s+/, '')
-  const label = /^([^:：]{2,40})[:：]\s*(.+)$/u.exec(text)
-  const money = (s: string) => s.split(/(\d[\d.,]*\s*(?:đ|đồng|vnđ|vnd|k|triệu|tr)\b\.?)/giu).map((p, i) =>
-    i % 2 ? <span key={i} className="jd2-rich__o">{p}</span> : p)
-  return label ? <><span className="jd2-rich__b">{label[1]}:</span> {money(label[2])}</> : money(text)
+  const { label, segments } = richEmphasis(line) // 조각 나누기는 lib/detailRich 공통(#1171), 화면은 클래스만 입힌다
+  const money = segments.map((p, i) => (i % 2 ? <span key={i} className="jd2-rich__o">{p}</span> : p))
+  return label ? <><span className="jd2-rich__b">{label}:</span> {money}</> : money
 }
 
 export interface DetailRichProps {
@@ -36,15 +34,17 @@ export interface DetailRichProps {
   sections: DetailSection[]
   benefits: { key: string; label: string }[]
   insurance: string[]
-  phone?: string | null
+  /** 번역 2단계: 화면 글자 번역기(없으면 원문 그대로) */
+  tr?: (text: string) => string
 }
 
 export function DetailRich(p: DetailRichProps) {
+  // 번역 2단계(대표 2026-12-15): 보이는 글자만 저장된 번역으로 — 아이콘·절차 판정은 원문 글자로 그대로
+  const tr = p.tr ?? ((s: string) => s)
   const contact = p.sections.find((s) => s.label === 'Liên hệ')
   const body = p.sections.filter((s) => s !== contact)
   const tiles = [...p.benefits.map((b) => ({ key: b.key, label: b.label, Icon: BENEFIT_ICONS[b.key] ?? Gift })),
     ...(p.insurance.length ? [{ key: 'ins', label: p.insurance.join(' · '), Icon: ShieldCheck }] : [])]
-  const digits = (p.phone ?? '').replace(/[^\d+]/g, '')
   return (
     <div className="jd2-rich">
       {p.salaryText && (
@@ -62,12 +62,12 @@ export function DetailRich(p: DetailRichProps) {
             <h3 className="jd2-rich__h"><span>{sec.label}</span></h3>
             {steps.length >= 2 && (
               <div className="jd2-rich__flow">
-                {steps.map((s, i) => <span key={s} className="jd2-rich__step">{i > 0 && <ChevronRight size={14} aria-hidden="true" />}{s}</span>)}
+                {steps.map((s, i) => <span key={s} className="jd2-rich__step">{i > 0 && <ChevronRight size={14} aria-hidden="true" />}{tr(s)}</span>)}
               </div>
             )}
             {sec.lines.map((line, i) => {
               const Icon = ICONS[richLineIcon(line, sec.key)]
-              return <p key={i} className="jd2-rich__card"><Icon size={20} strokeWidth={1.8} aria-hidden="true" /><span>{emphasize(line)}</span></p>
+              return <p key={i} className="jd2-rich__card"><Icon size={20} strokeWidth={1.8} aria-hidden="true" /><span>{emphasize(tr(line))}</span></p>
             })}
           </section>
         )
@@ -80,11 +80,11 @@ export function DetailRich(p: DetailRichProps) {
           </div>
         </section>
       )}
-      {(contact || digits.length >= 8) && (
+      {/* 대표 2026-12-08: 하단 전화번호 노출 삭제 — 아래 Gọi ngay 전화 버튼(번호)을 두지 않는다. 연락은 위쪽 연락 버튼으로만. */}
+      {contact && contact.lines.length > 0 && (
         <section id="jd2-detail-07" className="jd2-rich__sec">
           <h3 className="jd2-rich__h"><span>Liên hệ</span></h3>
-          {digits.length >= 8 && <a className="jd2-rich__cta" href={`tel:${digits}`}><Phone size={18} aria-hidden="true" />Gọi ngay {p.phone}</a>}
-          {contact?.lines.map((line, i) => <p key={i} className="jd2-rich__contact">{emphasize(line)}</p>)}
+          {contact.lines.map((line, i) => <p key={i} className="jd2-rich__contact">{emphasize(tr(line))}</p>)}
         </section>
       )}
     </div>

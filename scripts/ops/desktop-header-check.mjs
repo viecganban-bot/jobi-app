@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
+import { openEmailLogin } from './web-login.mjs'
 const base=(process.env.BASE_URL||'http://localhost:4173').replace(/\/$/,'')
 const out=process.env.SCREENSHOT_DIR
 if(out) await mkdir(out,{recursive:true})
@@ -57,11 +58,12 @@ for(const role of ['guest','seeker','employer']) {
   assert.equal(new URL(page.url()).searchParams.get('redirect'),'/bang-dieu-khien?tab=messages')
   await page.getByRole('heading',{name:'Đăng nhập',exact:true}).waitFor()
   if(process.env.CHECK_ZALO!==undefined) assert.equal(await page.locator('.btn-zalo-login').count(),Number(process.env.CHECK_ZALO))
-  const zalo=page.getByRole('button',{name:/Tiếp tục với Zalo/})
+  const zalo=page.getByRole('button',{name:/Bắt đầu ngay với Zalo/})
   if(await page.locator('.btn-zalo-login').count()) {
-   await zalo.waitFor();assert.ok(await zalo.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('input[type=email]'))&Node.DOCUMENT_POSITION_FOLLOWING)))
+   await zalo.waitFor();assert.ok(await zalo.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('.login-page__email'))&Node.DOCUMENT_POSITION_FOLLOWING)))
    if(out) await page.screenshot({animations:'disabled',path:`${out}/desktop-login.png`})
   }
+  await openEmailLogin(page)
   await page.locator('input[type=email]').fill(session.user.email)
   await page.locator('input[type=password]').fill('browser-fixture-only')
   await page.getByRole('button',{name:'Đăng nhập',exact:true}).click()
@@ -89,7 +91,7 @@ await page.locator('.header-tabs__actions').getByRole('link',{name:'Đăng nhậ
 assert.equal(await page.locator('.header-tabs__signup').innerText(),'Đăng ký')
 assert.equal(await page.locator('.header-tabs__post').innerText(),'Tuyển dụng')
 assert.equal(await page.locator('#employer-header-menu').count(),0)
-if(await page.locator('.btn-zalo-login').count()) await page.getByRole('button',{name:/Đăng nhập bằng Zalo/}).waitFor()
+if(await page.locator('.btn-zalo-login').count()) await page.getByRole('button',{name:/Bắt đầu ngay với Zalo/}).waitFor()
 if(out) await page.screenshot({animations:'disabled',path:`${out}/mobile-unchanged.png`})
 console.log('PASS mobile header/login unchanged')
 await context.close()

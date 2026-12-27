@@ -10,6 +10,7 @@
 import { salaryFromSource, type SourceSalary } from './sourceSalary.ts'
 import { cleanSourceText } from './jobDescriptionBuild.ts'
 import { bare } from './jobDetailSections.ts'
+import { roleAmountLine } from './jobRolePresentation.ts'
 
 /** 포스터 사진 글자에서 급여 금액만 원문 그대로 고른다(주소·전화번호에서 추정하지 않음). */
 export function posterSalaryEvidence(text: string | null | undefined): string[] {
@@ -29,10 +30,15 @@ export function posterSalaryEvidence(text: string | null | undefined): string[] 
 
 // ② 이름표 없는 금액(옛 수집기 규칙을 옮김). "tr" 뒤에 글자가 이어지면(예: "trên") 금액이 아니다.
 const TR = '(?:triệu|trieu|tr(?![\\p{L}]))'
+// 2026-11-24 R #872(#6337 원문 "7tr5~ 12tr"): 'tr' 바로 뒤 한두 자리 숫자는 같은 금액의 소수 표기(7tr5 = 7,5 triệu)다.
+//  예전 규칙은 이 표기를 몰라 "5~ 12tr"처럼 금액 중간부터 읽었다. 금액은 숫자 낱말 처음부터만 읽는다(앞이 글자·숫자면 안 됨).
+const NUM = '\\d+(?:[.,]\\d+)?'
+const VAL = `${NUM}\\s*${TR}(?:\\d{1,2}(?![\\p{L}\\p{N}]))?`
+const START = '(?<![\\p{L}\\p{N}.,])'
 const UNLABELED = [
-  new RegExp(`\\d+[.,]?\\d*\\s*[-–~]\\s*\\d+[.,]?\\d*\\s*${TR}(?:\\s*\\/\\s*\\p{L}+|\\s*tháng|\\s*month)?`, 'iu'),
-  new RegExp(`(?:từ|from)\\s*\\d+[.,]?\\d*\\s*${TR}`, 'iu'),
-  new RegExp(`\\d+[.,]?\\d*\\s*${TR}(?:\\s*\\/\\s*\\p{L}+|\\s*tháng|\\s*month)?`, 'iu'),
+  new RegExp(`${START}(?:${VAL}|${NUM})\\s*[-–~]\\s*${VAL}(?:\\s*\\/\\s*\\p{L}+|\\s*tháng|\\s*month)?`, 'iu'),
+  new RegExp(`(?:từ|from)\\s*${VAL}`, 'iu'),
+  new RegExp(`${START}${VAL}(?:\\s*\\/\\s*\\p{L}+|\\s*tháng|\\s*month)?`, 'iu'),
   /\d+\s*[-–]\s*\d+\s*\$/u,
 ]
 // ②-2 동(đ) 전체 금액·k 금액(Lee 2026-11-07 #5633 "Ca ngày: 320.000đ/12 tiếng", "310k/11h"): 지급 단위("/giờ·/h·/N tiếng·/ngày·/ca·/tháng")가
@@ -60,7 +66,7 @@ const VAGUE = /(?:thu nhập cạnh tranh|lương cạnh tranh|thỏa thuận|th
 const periodOf = (v: string): SourceSalary['period'] => {
   const b = bare(v)
   // "/12 tiếng"·"/11h"(2시간 이상 한 교대 금액)은 일급(Lee 2026-11-07). "/1h"는 시급.
-  const shift = b.match(/\/\s*(\d+)\s*(?:tieng|h)\b/)
+  const shift = b.match(/\/\s*(\d+)\s*(?:tieng|gio|h)\b/)
   if (shift) return Number(shift[1]) >= 2 ? 'day' : 'hour'
   return /\/\s*(?:gio|h)\b/.test(b) ? 'hour' : /\/\s*ngay\b/.test(b) ? 'day' : /(?:\/\s*thang\b|\bthang\b|\bmonth\b)/.test(b) ? 'month' : null
 }
@@ -78,13 +84,24 @@ function perRoleSalaryLines(lines: string[]): string[] {
   return [...new Map(pay.map((l) => [bare(l.slice(l.search(/[:：]/) + 1) || l), l])).values()]
 }
 
+// 단위가 다른 금액을 하나로 잇은 줄("380 nghìn - 18 triệu/tháng")은 한 급여 범위가 아니다 — 어느 쪽도 급여로 읽지 않는다.
+const MIXED_UNIT_RANGE = /\d\s*(?:nghìn|nghin|k)\s*[-–~]\s*\d[\d.,]*\s*(?:triệu|trieu|tr)(?![\p{L}])/iu
+
+// 교대별 일급 줄("Ca ngày: 380.000đ / 11 giờ", "Ca đêm: 410.000đ / 11 giờ"): 교대마다 금액이 다르면 각각 그대로 보여 준다(합치거나 범위로 만들지 않음, Lee 2026-12-09 #7520).
+const SHIFT_PAY_LINE = /^ca (?:ngay|dem|sang|chieu|toi)\b[^\d]{0,12}\d/
+
 export function readSalary(sourceText: string | null | undefined, ocrText?: string | null): SourceSalary | null {
   const all = cleanSourceText(sourceText).text.normalize('NFC').split('\n').map((l) => l.trim()).filter(Boolean)
   const roleLines = perRoleSalaryLines(all)
   if (roleLines.length >= 2) return { salary: MULTI_ROLE_SALARY, period: null, evidence: roleLines }
+  // 2026-11-24 R #872(#6337): 직무 제목 없이 "3 Nam & Nữ Phục Vụ : 7tr5~ 12tr"처럼 인원 + 직무 : 금액 줄이 서로 다른 직무로 2개 이상이어도 여러 직무(같은 판정 roleAmountLine).
+  const inlineRoles = all.filter((l) => roleAmountLine(l))
+  if (new Set(inlineRoles.map((l) => roleAmountLine(l)!.role)).size >= 2) return { salary: MULTI_ROLE_SALARY, period: null, evidence: inlineRoles }
+  const shiftLines = all.map((l) => l.replace(/^[-•*\s]+/, '')).filter((l) => SHIFT_PAY_LINE.test(bare(l)) && periodOf(l) === 'day' && !notPay(bare(l)))
+  if (new Set(shiftLines.map((l) => (l.match(/\d[\d.,]*/) ?? [''])[0])).size >= 2) return { salary: shiftLines.join(' · '), period: 'day', evidence: shiftLines }
   const labeled = salaryFromSource(sourceText)
-  if (labeled) return labeled
-  const lines = cleanSourceText(sourceText).text.normalize('NFC').split('\n').map((l) => l.trim()).filter(Boolean)
+  if (labeled && !MIXED_UNIT_RANGE.test(labeled.salary)) return labeled
+  const lines = all.filter((l) => !MIXED_UNIT_RANGE.test(l))
   // 급여 단어가 있는 줄을 먼저 본다(상여·수당 줄의 금액을 급여로 잡지 않게).
   for (const pool of [lines.filter((l) => SALARY_WORD.test(bare(l))), lines]) {
     for (const re of UNLABELED) {

@@ -1,26 +1,53 @@
-name: Facebook 공고 1건 수집 (수동, 미리 보기 → 1건 저장)
+name: Facebook 공고 수집 (정기 지역별 + 수동 미리 보기·1건 저장)
 
 # Lee 2026-10-29 "크롤링 한 개 진행하자": Facebook 그룹 1개만, 먼저 저장 없이 미리 보기(dryrun),
-# 그다음 미리 본 글 중 1건만 입구(ingest_job)로 저장(save). 정기 실행 없음(수동만).
+# 그다음 미리 본 글 중 1건만 입구(ingest_job)로 저장(save).
+# collect(대표 2026-12-26): 정기 수집 — 정해진 시각에 한 지역씩. 한 번에 여러 그룹을 돌지 않는다(계정이 걸리지 않게).
+# retry_held(Lee 2026-11-22 크롤링 정상화): 정기 수집이 멈춰 있어도 보류함 공고가 끊기지 않게 — Facebook에 접속하지 않고(쿠키 없음) 기존 보류함 재시도만 한 번(최대 5건).
+#   저장(save)과 같은 GitHub 서버·같은 DB·판독 열쇠 단계를 쓰며, 수집을 켜는 것이 아니다(새 글을 읽지 않음).
 # 키(쿠키·서버 키)는 GitHub Secrets에만. 미리 보기 결과 파일은 1일 보관 후 삭제되는 비공개 artifact.
 on:
+  # 정기 수집(대표 2026-12-27 "한 번에 하지 말고 하루에 한두 개씩"): 하루 두 번, 한 번에 그룹 1곳·새 글 10건까지. 그룹 목록은 crawl_facebook.TARGETS의 daily.
+  # Zalo 수집(3시간마다 23분)과 같은 서버라 시각을 겹치지 않게 둔다.
+  schedule:
+    # GitHub 예약이 자주 빠져(Zalo 하루 8번 중 약 3번 실행) 아침·저녁에 자리를 여러 개 둔다. 8시간 안에 읽었거나 밤이면 바로 쉰다(crawl_facebook.should_rest) — 실제 수집은 하루 두 번 그대로.
+    - cron: '17 1-5,13-15 * * *'  # 08:17~12:17·20:17~22:17(베트남)
+  # 위 예약이 한 번도 안 돌아(12-27 확인) 실제로 도는 Zalo 예약에 붙인다(대표 2026-12-27 "Zalo 예약에 붙이기"): Zalo 정기 수집이 끝나면 이어서 한 번. Zalo가 실패해도 Facebook은 돈다.
+  workflow_run:
+    workflows: ['Zalo 채용 그룹 수집 (클라우드 VPS, QR 로그인 1회 유지)']
+    types: [completed]
+    branches: [master]
   workflow_dispatch:
     inputs:
       mode:
-        description: 'dryrun = 저장 없이 미리 보기 / save = 미리 본 글 1건 저장'
+        description: 'login = 화면 없는 로그인 / remote_login = VPS 화면에서 Facebook 인증 완료(수집·저장 없음) / dryrun = 저장 없이 미리 보기 / save = 미리 본 글 1건 저장 / retry_held = 보류함(위치 미확인·회사 이름 판독 실패·판단 보류) 다시 확인 최대 5건(Facebook 접속 없음) / collect = 정기 수집을 지금 한 번(그룹 1개, 새 글 최대 10건 저장)'
         type: choice
-        options: [dryrun, save]
+        options: [login, remote_login, dryrun, save, retry_held, collect]
         default: dryrun
+      account:
+        description: 'remote_login일 때만: 로그인할 계정 — vietnam = 베트남 수집용(Secrets) / korea = 한국 일자리용(아이디·비밀번호를 원격 화면에서 직접 입력, 로그인 자리 따로)'
+        type: choice
+        options: [vietnam, korea]
+        default: vietnam
       group:
         description: '그룹 1개(주소 일부), 예: timvieclamthembacninh'
         required: true
         default: timvieclamthembacninh
+      reset_account_lock:
+        description: 'Facebook 로그인·쿠키 갱신 확인 후 이번 dryrun의 계정 잠금 파일만 해제'
+        type: boolean
+        required: false
+        default: false
       post_key:
         description: 'save일 때만: 미리 보기에서 고른 게시물 키(예: id:123)'
         required: false
         default: ''
       dryrun_run_id:
         description: 'save일 때만: 미리 보기 실행 번호(run id)'
+        required: false
+        default: ''
+      hold_company:
+        description: 'retry_held일 때만(선택): 보류함 회사 이름(정확히 일치) — 다시 볼 때가 된 그 한 줄만 처리, 비우면 기존대로 최대 5건'
         required: false
         default: ''
 
@@ -31,33 +58,40 @@ permissions:
 
 concurrency:
   # 미리 보기는 한국 Facebook 조사(korea-fb-*)와 같은 계정·컴퓨터라 같은 줄, 저장은 Facebook에 안 붙어 따로 줄(Codex #690)
-  group: ${{ inputs.mode == 'save' && 'facebook-save' || 'crawl-facebook-one' }}
+  group: ${{ (inputs.mode == 'save' || inputs.mode == 'retry_held') && 'facebook-save' || 'crawl-facebook-one' }}
   cancel-in-progress: false
 
 jobs:
   one:
     environment: ops-keys  # S4: 운영 열쇠는 master에서만 받는 환경(브랜치·PR 코드에는 안 줌)
     # S4(#822): Facebook 쿠키·서비스 키를 쓰므로 master 코드로만 돈다(다른 브랜치에서 수동 실행하면 그 브랜치 코드가 열쇠를 가짐 — 최종 독립 검토)
-    if: github.ref == 'refs/heads/master'
+    # Zalo 수동 실행(로그인·시험) 뒤에는 따라 돌지 않는다 — 정기 실행 뒤에만.
+    if: github.ref == 'refs/heads/master' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'schedule')
     # 2026-11-06 Lee: Facebook은 로그인한 곳과 같은 IP(AZDIGI VPS 103.221.223.71)에서만 접속한다.
     # GitHub 서버(미국, 매번 다른 IP)에서 돌리자 session_expired(run 42152363009). VPS에 이미 연결된 실행기(crawler)에서 실행.
     # 2026-11-11: Facebook에 접속하는 건 미리 보기(dryrun)뿐 — 저장(save)은 미리 본 결과만 등록 입구로 보내므로 GitHub 서버에서 돈다
     # (수집용 컴퓨터를 다른 조사가 몇 시간 쓰는 동안 저장이 묶이던 것, Lee "다른 데서 쓰고 있으면 넌 못하는 거야?").
-    runs-on: ${{ inputs.mode == 'save' && 'ubuntu-latest' || fromJSON('["self-hosted","Linux","X64"]') }}
+    runs-on: ${{ (inputs.mode == 'save' || inputs.mode == 'retry_held') && 'ubuntu-latest' || fromJSON('["self-hosted","Linux","X64"]') }}
     timeout-minutes: 30
+    outputs:
+      dryrun: ${{ steps.keep_dryrun.outputs.artifact-id }}
     # 열쇠는 잡 전체가 아니라 쓰는 단계에만 준다(Lee 2026-11-17 #881, S4 열쇠 분리):
     #   미리 보기 = Facebook 쿠키만(DB 열쇠 없음 → DB 중복 세기·회사 이름 읽기 생략, 저장 불가) / 저장 = DB·판독 열쇠만(Facebook 접속 없음).
     env:
       SUPABASE_URL: https://edhuesdnuxlbcfephutq.supabase.co
-      MODE: ${{ inputs.mode }}
-      GROUP: ${{ inputs.group }}
+      MODE: ${{ inputs.mode || 'collect' }}
+      ACCOUNT: ${{ inputs.account }}
+      # next = 수집 목록에서 이번 차례 1곳(crawl_facebook.next_group). 수동 실행은 고른 그룹 1개
+      GROUP: ${{ inputs.group || 'next' }}
       POST_KEY: ${{ inputs.post_key }}
       DRYRUN_RUN_ID: ${{ inputs.dryrun_run_id }}
+      HOLD_ONLY: ${{ inputs.hold_company }}
     steps:
       - uses: actions/checkout@v4
       - name: 입력·키 확인
         run: |
           echo "$GROUP" | grep -Eq '^[A-Za-z0-9._-]+$' || { echo "::error::group 형식 오류(그룹 1개만)"; exit 1; }
+          [ "$ACCOUNT" != korea ] || [ "$MODE" = remote_login ] || { echo "::error::korea 계정은 remote_login만 — 읽기는 korea-fb-survey에서"; exit 1; }
           if [ "$MODE" = save ]; then
             echo "$POST_KEY" | grep -Eq '^[a-z]+:[A-Za-z0-9_-]+$' || { echo "::error::post_key 형식 오류(예: id:123)"; exit 1; }
             echo "$DRYRUN_RUN_ID" | grep -Eq '^[0-9]+$' || { echo "::error::dryrun_run_id 필요"; exit 1; }
@@ -68,16 +102,137 @@ jobs:
       - name: 의존성 설치
         run: |
           set -o pipefail
-          { python -m pip install -r crawler/requirements.txt && { [ "$MODE" = save ] || python -m playwright install chromium; }; } 2>&1 | tee /tmp/deps.log || {
+          { python -m pip install -r crawler/requirements.txt && { [ "$MODE" = save ] || [ "$MODE" = retry_held ] || python -m playwright install chromium; }; } 2>&1 | tee /tmp/deps.log || {
             echo "::error title=의존성 설치 실패::$(tail -c 1500 /tmp/deps.log | tr '\n' ' ')"; exit 1; }
       # #872 사전점검: checkout이 git에 없는 파일(crawler/state/)을 매번 지워 계정 잠금·본 글 기록이 사라졌다 →
       # VPS 작업 폴더 밖 고정 폴더를 수집 상태 폴더로 쓴다(crawl_facebook.py CRAWLER_STATE_DIR). 값은 출력하지 않고 있음/없음·개수만.
       - name: 수집 상태 폴더(실행 사이 유지)
-        if: inputs.mode != 'save'
+        if: env.MODE == 'collect' || inputs.mode == 'dryrun' || inputs.mode == 'login' || inputs.mode == 'remote_login'
         run: |
-          d="$HOME/jobi-crawler-state/facebook"; mkdir -p "$d"; echo "CRAWLER_STATE_DIR=$d" >> "$GITHUB_ENV"
+          d="$HOME/jobi-crawler-state/facebook"; [ "$ACCOUNT" != korea ] || d="$d-korea"  # 계정마다 로그인·잠금 폴더 따로(섞이지 않게)
+          mkdir -p "$d"; echo "CRAWLER_STATE_DIR=$d" >> "$GITHUB_ENV"
           echo "계정 잠금 파일: $([ -f "$d/FACEBOOK_ACCOUNT_LOCK" ] && echo 있음 || echo 없음)"
+          echo "서버 로그인: $([ -f "$d/FACEBOOK_SESSION" ] && echo 있음 || echo 없음)"
           echo "본 글 기록: $(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(sum(len(v.get("keys",[])) for v in d.values()),"건")' "$d/facebook_seen.json" 2>/dev/null || echo 없음)"
+      # 원격 로그인(수동, 인증만): Facebook 2단계 인증을 VPS 브라우저 화면에서 사람이 직접 마친다. 수집·저장은 하지 않는다.
+      # VPS 실행기에 sudo가 없어(실행 51095159783) crawl-zalo.yml remote와 같은 사용자 폴더(~/bin·~/vnc·~/novnc)에 받는다.
+      # 받은 라이브러리 경로는 화면 도구 두 개에만 준다 — 전체에 주거나 비우면 파이썬·크롬이 실행되지 않는다(실행 51100836388).
+      - name: Facebook 원격 로그인 화면 (인증만, 수집·저장 없음)
+        if: inputs.mode == 'remote_login'
+        working-directory: crawler
+        env:
+          VNC_PW: ${{ secrets.ZALO_VNC_PASSWORD }}  # 원격 화면 암호. 값은 출력하지 않음
+          FB_LOGIN_ID: ${{ inputs.account != 'korea' && secrets.FB_LOGIN_ID || '' }}  # korea는 화면에서 직접 입력
+          FB_LOGIN_PW: ${{ inputs.account != 'korea' && secrets.FB_LOGIN_PW || '' }}
+        run: |
+          fail() { echo "::error title=$1::$2"; for f in /tmp/fbrv-*.log; do [ -f "$f" ] && { echo "── $f"; tail -n 8 "$f"; }; done; exit 1; }
+          rm -f /tmp/fbrv-*.log
+          [ ${#VNC_PW} -ge 6 ] || fail "원격 화면 암호 없음" "GitHub Secrets에 ZALO_VNC_PASSWORD(6자 이상)가 필요합니다"
+          V="$HOME/vnc"; mkdir -p "$HOME/bin" "$V" "$HOME/novnc"; export PATH="$HOME/bin:$V/usr/bin:$PATH"
+          if ! command -v x11vnc >/dev/null || ! command -v Xvfb >/dev/null; then
+            A="-o Dir::State::Lists=$V/lists -o Dir::Cache=$V/cache -o Debug::NoLocking=1"
+            mkdir -p "$V/lists/partial" "$V/cache/archives/partial"
+            apt-get $A update -q >/tmp/fbrv-apt.log 2>&1 || true
+            (cd "$V" && for pkg in x11vnc x11vnc-data libvncserver1 libvncclient1 libxtst6 libxdamage1 libxinerama1 libxss1 libxrandr2 libxfixes3 libjpeg-turbo8 libjpeg8 libssl3 xvfb; do apt-get $A download -q "$pkg" >>/tmp/fbrv-apt.log 2>&1 || true; done
+             for d in *.deb; do [ -f "$d" ] && dpkg -x "$d" . ; done; rm -f *.deb)
+          fi
+          command -v websockify >/dev/null || python -m pip install -q websockify==0.12.0 >/tmp/fbrv-pip.log 2>&1 || true
+          [ -f "$HOME/novnc/vnc.html" ] || curl -fsSL https://github.com/novnc/noVNC/archive/refs/tags/v1.5.0.tar.gz | tar xz -C "$HOME/novnc" --strip-components=1
+          command -v cloudflared >/dev/null || { curl -fsSL -o "$HOME/bin/cloudflared" https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x "$HOME/bin/cloudflared"; }
+          for c in Xvfb x11vnc websockify cloudflared; do command -v $c >/dev/null || fail "원격 화면 도구 없음" "$c 받기 실패"; done
+
+          PWF=$(mktemp); PIDS=""
+          trap 'kill $PIDS 2>/dev/null || true; rm -f "$PWF"' EXIT
+          printf '%s\n' "$VNC_PW" > "$PWF"  # 암호를 명령 줄(프로세스 목록)에 두지 않는다
+          LD_LIBRARY_PATH="$V/usr/lib/x86_64-linux-gnu" Xvfb :77 -screen 0 1366x900x24 >/tmp/fbrv-xvfb.log 2>&1 & XV=$!; PIDS="$XV"
+          sleep 2; kill -0 $XV 2>/dev/null || fail "가상 화면 실패" "Xvfb가 시작되지 않음"
+          export DISPLAY=:77
+          LD_LIBRARY_PATH="$V/usr/lib/x86_64-linux-gnu" x11vnc -display :77 -forever -shared -localhost -passwdfile "$PWF" -rfbport 5977 >/tmp/fbrv-x11vnc.log 2>&1 & XN=$!; PIDS="$PIDS $XN"
+          websockify --web "$HOME/novnc" 127.0.0.1:6977 localhost:5977 >/tmp/fbrv-ws.log 2>&1 & WS=$!; PIDS="$PIDS $WS"
+          sleep 3
+          kill -0 $XN 2>/dev/null || fail "x11vnc 실패" "화면 전달 도구가 시작되지 않음"
+          kill -0 $WS 2>/dev/null || fail "websockify 실패" "웹 연결 도구가 시작되지 않음"
+          cloudflared tunnel --no-autoupdate --url http://127.0.0.1:6977 >/tmp/fbrv-cf.log 2>&1 & PIDS="$PIDS $!"
+          URL=""
+          for i in $(seq 1 30); do URL=$(grep -o 'https://[a-z0-9-]*[.]trycloudflare[.]com' /tmp/fbrv-cf.log | head -1 || true); [ -n "$URL" ] && break; sleep 2; done
+          [ -n "$URL" ] || fail "원격 링크 생성 실패" "임시 연결 주소를 받지 못함"
+          echo "::notice title=Facebook 인증 화면 (암호 = ZALO_VNC_PASSWORD)::$URL/vnc.html?autoconnect=1&resize=scale"
+          echo "▼ 링크 열기 → 암호 입력 → (로그인 칸이 보이면 아이디·비밀번호 입력) → Facebook 인증 마치기. 브라우저 창은 닫지 마세요 — 로그인이 확인되면 자동으로 닫힙니다(최대 14분)."
+          FB_HEADED=1 timeout -k 10 900 python -u crawl_facebook.py --login 840
+          test -f "$CRAWLER_STATE_DIR/FACEBOOK_SESSION"
+      # #872: Facebook 로그인·쿠키 갱신 후, 대표가 수동으로 선택한 dryrun 한 번만 잠금을 해제한다.
+      # 기본값 false; save에서는 절대 삭제하지 않으며, 크롤러의 재잠금 기능은 그대로 둔다.
+      - name: 계정 잠금 수동 해제 (위치·링크 검증)
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.mode == 'dryrun' && inputs.reset_account_lock == true
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected_home="/home/crawler-runner"
+          expected_workspace="$expected_home/actions-runner/_work/jobi-app/jobi-app"
+          expected_state="$expected_home/jobi-crawler-state/facebook"
+          expected_legacy="$expected_workspace/crawler/state"
+
+          [ "$HOME" = "$expected_home" ] || { echo "::error::HOME 경로 불일치"; exit 1; }
+          [ "$GITHUB_WORKSPACE" = "$expected_workspace" ] || { echo "::error::작업 폴더 경로 불일치"; exit 1; }
+
+          # 디렉터리 체인의 심볼릭 링크를 전부 거부한다. legacy 폴더는 없어도 정상이다.
+          for d in "$expected_home" \
+                   "$expected_home/jobi-crawler-state" "$expected_state" \
+                   "$expected_home/actions-runner" "$expected_home/actions-runner/_work" \
+                   "$expected_home/actions-runner/_work/jobi-app" "$expected_workspace" \
+                   "$expected_workspace/crawler" "$expected_legacy"; do
+            [ ! -L "$d" ] || { echo "::error::심볼릭 링크 디렉터리 차단"; exit 1; }
+          done
+
+          [ -d "$expected_state" ] || { echo "::error::상태 디렉터리 없음"; exit 1; }
+          [ -d "$expected_workspace/crawler" ] || { echo "::error::크롤러 디렉터리 없음"; exit 1; }
+          [ "$(cd "$expected_home" && pwd -P)" = "$expected_home" ] || exit 1
+          [ "$(cd "$expected_state" && pwd -P)" = "$expected_state" ] || exit 1
+          [ "$(cd "$expected_workspace" && pwd -P)" = "$expected_workspace" ] || exit 1
+          [ "$(cd "$expected_workspace/crawler" && pwd -P)" = "$expected_workspace/crawler" ] || exit 1
+          if [ -e "$expected_legacy" ]; then
+            [ -d "$expected_legacy" ] || exit 1
+            [ "$(cd "$expected_legacy" && pwd -P)" = "$expected_legacy" ] || exit 1
+          fi
+
+          lock1="$HOME/jobi-crawler-state/facebook/FACEBOOK_ACCOUNT_LOCK"
+          lock2="$GITHUB_WORKSPACE/crawler/state/FACEBOOK_ACCOUNT_LOCK"
+          [ "$lock1" = "$expected_state/FACEBOOK_ACCOUNT_LOCK" ] || exit 1
+          [ "$lock2" = "$expected_legacy/FACEBOOK_ACCOUNT_LOCK" ] || exit 1
+
+          for file in "$lock1" "$lock2"; do
+            [ ! -L "$file" ] || { echo "::error::잠금 파일 심볼릭 링크 차단"; exit 1; }
+            if [ -e "$file" ]; then
+              [ -f "$file" ] || { echo "::error::잠금 대상이 일반 파일이 아님"; exit 1; }
+            fi
+          done
+          rm -f -- "$lock1" "$lock2"
+          [ ! -e "$lock1" ] && [ ! -L "$lock1" ] || exit 1
+          [ ! -e "$lock2" ] && [ ! -L "$lock2" ] || exit 1
+          echo "잠금 해제 완료 (허용된 파일 2개만 검사)"
+
+      # 로그인 유지(대표 2026-12-22 "클라우드로"): PC·쿠키 복사 없이 VPS가 직접 로그인하고 그 브라우저 폴더를 다음 실행들이 이어 쓴다.
+      # 아이디·비밀번호는 이 단계에만 주고, 비밀번호는 한 번만 넣는다. 보안 확인은 우회하지 않고 휴대폰 승인을 10분까지 기다린다.
+      - name: 수집 서버 로그인(한 번, 수집·저장 없음)
+        if: inputs.mode == 'login'
+        working-directory: crawler
+        env:
+          FB_LOGIN_ID: ${{ secrets.FB_LOGIN_ID }}
+          FB_LOGIN_PW: ${{ secrets.FB_LOGIN_PW }}
+        run: python -u crawl_facebook.py --login 600
+
+      # 정기 수집: 서버에 로그인해 둔 브라우저 폴더만 쓴다(쿠키·DB 열쇠 없음). 계정 잠금이 있으면 수집기가 시작하지 않고 실패로 알린다.
+      # 새 글은 받기 전용 열쇠로 받는 곳에 1건씩 — 위치·회사·중복·공개 판정은 전부 받는 곳(Zalo 수집과 같음). 한 번에 10건까지.
+      - name: 정기 수집 — 그룹 1곳
+        if: env.MODE == 'collect'
+        working-directory: crawler
+        env:
+          INTAKE_RECEIVE_KEY: ${{ secrets.INTAKE_RECEIVE_KEY }}  # 받기 전용 열쇠(원문 1건 보내기만). 값은 출력하지 않음
+        run: |
+          [ -n "$INTAKE_RECEIVE_KEY" ] || { echo "::error title=받기 전용 열쇠 없음::INTAKE_RECEIVE_KEY"; exit 1; }
+          [ -f "$CRAWLER_STATE_DIR/FACEBOOK_SESSION" ] || { echo "::error title=Facebook 로그인 없음::mode=login을 먼저 실행해 주세요."; exit 1; }
+          set -o pipefail
+          python -u crawl_facebook.py --group "$GROUP" --max-save 10 2>&1 | tee /tmp/fb.log
       - name: 미리 보기(저장 없음) — 그룹 1개
         if: inputs.mode == 'dryrun'
         working-directory: crawler
@@ -87,36 +242,32 @@ jobs:
           FB_DATR: ${{ secrets.FB_DATR }}
           FB_FR: ${{ secrets.FB_FR }}
         run: |
-          { [ -n "$FB_C_USER" ] && [ -n "$FB_XS" ]; } || { echo "::error title=Facebook 쿠키 없음::GitHub Secrets에 FB_C_USER·FB_XS가 없습니다. Lee가 Facebook 로그인 쿠키를 Secrets에 등록해야 수집할 수 있습니다."; exit 1; }
+          [ -f "$CRAWLER_STATE_DIR/FACEBOOK_SESSION" ] || { [ -n "$FB_C_USER" ] && [ -n "$FB_XS" ]; } || { echo "::error title=Facebook 로그인 없음::mode=login을 먼저 실행해 주세요."; exit 1; }
           set -o pipefail
           python -u crawl_facebook.py --dry-run --group "$GROUP" 2>&1 | tee /tmp/fb.log || {
             echo "::error title=Facebook 미리 보기 실패::$(tail -c 1500 /tmp/fb.log | tr '\n' ' ')"; exit 1; }
           out=$(ls -t "$CRAWLER_STATE_DIR"/facebook_dryrun_*.json | head -1)
           cp "$out" /tmp/facebook_dryrun.json
           python - <<'PY'
-          import json, os
+          import json, os, re
           d = json.load(open('/tmp/facebook_dryrun.json', encoding='utf-8'))
           jobs = d.get('jobs') or []
+          # 공개 저장소라 실행 기록·요약은 누구나 본다(2026-12-14 C-12): 원문은 찍지 않고, 고를 때 필요한 짧은 제목만 연락처(전화·Zalo 숫자·이메일)를 가려 싣는다.
+          # 원문은 비공개 결과 파일(1일 보관)과 원본 보관(research_artifacts)에서 본다.
+          hide = lambda t: re.sub(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+', '(이메일)', re.sub(r'\+?\d[\d .\-()]{6,}\d', '(번호)', t))
           lines = [f"## Facebook 미리 보기: 후보 {len(jobs)}건 (DB 중복 {d.get('db_duplicates')}) · 중단 {d.get('stop_state') or '없음'}", "",
-                   "| 게시물 키 | 제목 | 회사 | 위치 | 연락처 |", "|---|---|---|---|---|"]
+                   "| 게시물 키 | 제목 | 연락처 |", "|---|---|---|"]
           for j in jobs[:20]:
               contact = '있음' if (j.get('employer_phone') or j.get('contact_zalo')) else '없음'
-              cell = lambda v: str(v or '').replace('|', '/').replace('\n', ' ')[:60]
-              lines.append(f"| {j.get('fb_post_key')} | {cell(j.get('title'))} | {cell(j.get('company'))} | {cell(j.get('location'))} | {contact} |")
-              print(f"::notice title=후보 {j.get('fb_post_key')}::{cell(j.get('title'))} / {cell(j.get('company'))} / 연락처 {contact}")
-          # 원문 읽기(작업자가 회사 이름·주소 읽기 오류를 로그로 바로 고치게, #633) — 전화번호는 끝 3자리만, 로그에만(요약·DB 아님)
-          import re
-          mask = lambda t: re.sub(r'(?<![\d.])(?:\+?84|0)[\d .\-]{5,}(\d{3})', lambda m: '***' + m.group(1), t)
-          for j in jobs[:20]:
-              text = str(j.get('source_text') or j.get('description') or '')[:1500]
-              print(f"::group::원문 {j.get('fb_post_key')}")
-              print(mask(text))
-              print("::endgroup::")
+              cell = lambda v: hide(str(v or '').replace('|', '/').replace('\n', ' '))[:60]
+              lines.append(f"| {j.get('fb_post_key')} | {cell(j.get('title'))} | {contact} |")
+              print(f"::notice title=후보 {j.get('fb_post_key')}::{cell(j.get('title'))} / 연락처 {contact}")
           if not jobs:
               print(f"::warning title=후보 0건::{json.dumps([g.get('stop_reason') for g in d.get('groups', [])], ensure_ascii=False)}")
           open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8').write('\n'.join(lines) + '\n')
           PY
       - name: 미리 보기 결과 보관(1일, 비공개)
+        id: keep_dryrun
         if: inputs.mode == 'dryrun'
         uses: actions/upload-artifact@v4
         with:
@@ -137,33 +288,34 @@ jobs:
           path: /tmp/fbdry
           run-id: ${{ inputs.dryrun_run_id }}
           github-token: ${{ github.token }}
-      # 회사 이름 AI 확인(scripts/ocr/read-company-ai.mjs, #872 R)은 Node 22 형식 지우기 실행이 필요하다(설치 패키지 없음).
-      - uses: actions/setup-node@v4
-        if: inputs.mode == 'save'
-        with:
-          node-version: '22'
-      - name: 고른 1건만 입구(ingest_job)로 저장
-        if: inputs.mode == 'save'
+      - name: 고른 1건만 입구(ingest_job)로 저장 (retry_held 모드는 보류함 다시 확인만)
+        if: inputs.mode == 'save' || inputs.mode == 'retry_held'
         working-directory: crawler
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          # 등록 입구 포스터 글자 읽기(회사 이름이 글에 없을 때만, Lee 2026-11-07) + 원문 회사 이름 AI 3회 확인(#872 R)
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          INTAKE_RECEIVE_KEY: ${{ secrets.INTAKE_RECEIVE_KEY }}  # 받기 전용 열쇠(#1503 7단계) — 받는 곳으로 전환한 뒤의 새 공고만 넘긴다(전환 전에는 쓰이지 않음)
         run: |
           test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "::error::GitHub Secrets에 SUPABASE_SERVICE_ROLE_KEY 없음"; exit 1; }
           set -o pipefail
+          if [ "$MODE" = retry_held ]; then
+            # 보류함 다시 확인만: 기존 retry_held(한 번에 5건) 그대로 — Facebook 접속·쿠키 없음, 새 글을 읽지 않는다.
+            python -u crawl_facebook.py --retry-held 2>&1 | tee /tmp/fb.log || {
+              echo "::error title=보류함 다시 확인 실패::$(tail -c 1500 /tmp/fb.log | tr '\n' ' ')"; exit 1; }
+            grep -E '보류 공고 다시 확인|보류함|다시 확인할 때' /tmp/fb.log | while read -r line; do echo "::notice title=보류함 결과::$line"; done
+            exit 0
+          fi
           python -u crawl_facebook.py --save-from /tmp/fbdry/facebook_dryrun.json --post-keys "$POST_KEY" --max-save 1 2>&1 | tee /tmp/fb.log || {
             echo "::error title=저장 실패::$(tail -c 1500 /tmp/fb.log | tr '\n' ' ')"; exit 1; }
           grep -E '저장 ID|결과:|⛔|🚧|저장 전 점검' /tmp/fb.log | while read -r line; do echo "::notice title=저장 결과::$line"; done
       - name: 서버 정리(실행마다) — VPS 디스크가 차지 않게
-        # 저장(save)은 GitHub 서버에서 돌아 VPS 정리가 필요 없다(2026-11-11)
-        if: always() && inputs.mode != 'save'
+        # 저장(save)·보류함 다시 확인(retry_held)은 GitHub 서버에서 돌아 VPS 정리가 필요 없다(2026-11-11)
+        if: always() && (env.MODE == 'collect' || inputs.mode == 'dryrun')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # 2026-11-06: VPS(11GB)가 실행 찌꺼기로 100% 참. 다시 받을 수 있는 캐시·임시 파일·하루 지난 실행기 기록만 지운다.
           python -m pip cache purge >/dev/null 2>&1 || true
-          rm -rf /tmp/deps.log /tmp/fb.log /tmp/facebook_dryrun.json /tmp/fbdry
+          rm -rf /tmp/deps.log /tmp/fb.log /tmp/facebook_dryrun.json /tmp/fbdry crawler/facebook_jobs.json
           ls -t "$CRAWLER_STATE_DIR"/facebook_dryrun_*.json 2>/dev/null | tail -n +6 | xargs -r rm -f  # 미리 보기 결과는 최근 5개만
           find "$HOME/actions-runner/_diag" -name '*.log' -mtime +1 -delete 2>/dev/null || true
           # 2026-11-10 Lee(11-07 "바로 지울 수 있는 공간 정리" 마무리): 수집기 playwright(requirements 고정 버전)가 쓰는 브라우저만 남기고
@@ -185,3 +337,35 @@ jobs:
               "https://api.github.com/repos/$GITHUB_REPOSITORY/issues/636/comments" \
               -d "{\"body\":\"수집 서버 남은 공간 $left(1GB 미만) — 실행 $GITHUB_RUN_ID. 시스템 파일 정리 필요(관리자 권한).\"}" >/dev/null || true
           fi
+
+  archive:
+    # 수집 원본 보관(Lee 2026-12-05 「수집 원본 보존」): 미리 보기 결과(1일 임시 보관) 후보 전부의 원본을 비공개 research_artifacts(crawl-source)에 보관한다 —
+    # 저장(save)으로 고른 1건만이 아니라 나머지도. 판정·등록·Facebook 접속 없음, 열쇠는 GitHub 서버(ops-keys, master)에서만. 로그에 원문·원본 주소 없음.
+    needs: one
+    if: needs.one.result == 'success' && needs.one.outputs.dryrun != '' && github.ref == 'refs/heads/master'
+    environment: ops-keys
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 의존성 설치(브라우저 없음 — Facebook에 접속하지 않는다)
+        run: python -m pip install -r crawler/requirements.txt
+      - name: 같은 실행의 미리 보기 결과 가져오기
+        uses: actions/download-artifact@v4
+        with:
+          name: facebook-dryrun
+          path: /tmp/fbdry
+      - name: 원본 보관(판정·등록 없음)
+        working-directory: crawler
+        env:
+          SUPABASE_URL: https://edhuesdnuxlbcfephutq.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SOURCE_RUN_ID: ${{ github.run_id }}
+        run: |
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "::error::GitHub Secrets에 SUPABASE_SERVICE_ROLE_KEY 없음"; exit 1; }
+          python payload_save.py /tmp/fbdry/facebook_dryrun.json --archive-only

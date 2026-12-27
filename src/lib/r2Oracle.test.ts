@@ -3,9 +3,9 @@
 // 실패 목록을 모아서 한 번에 보여 준다(오류 재현 로그). 정답을 코드 출력에 맞춰 고치지 않는다 — 코드를 고친다.
 import { R2_ORACLE } from './r2Oracle.fixtures.ts'
 import { buildDescriptionFromSources } from './jobDescriptionBuild.ts'
-import { detailSections } from './jobDetailSections.ts'
+import { detailSections, phonesIn, stripPhones } from './jobDetailSections.ts'
 import { inspectJob } from './jobInspect.ts'
-import { ruleConfirmedFlags } from './aiClassifyGuard.ts'
+import { appliedFlags } from './aiClassifyGuard.ts'
 import { readSalary } from './salaryReader.ts'
 
 // 이 시험 전용 낱말 정규화(생산 bare()를 쓰지 않는다 — 같은 정규화에 기대지 않으려고)
@@ -23,9 +23,16 @@ for (const o of R2_ORACLE) {
 
   // ① 칸 배치: 각 근거 줄이 확정 칸에 들어가 있나(어느 칸에도 없으면 '빠짐')
   const description = buildDescriptionFromSources([{ name: 'source_text', text: o.source }], o.ctx).description
-  const sections = detailSections(description, {}).sections
+  const shownResult = detailSections(description, {})
+  const sections = shownResult.sections
+  // 대표 2026-12-08 강제: 상세 칸 어디에도 전화번호 숫자가 남지 않는다(실제 공고 사례 전부)
+  ok(!sections.some((s) => s.lines.some((l) => phonesIn(l).length > 0)), o.id, '상세 칸에 전화번호 없음', JSON.stringify(sections.flatMap((s) => s.lines).filter((l) => phonesIn(l).length)))
   for (const f of o.facts) {
-    const e = norm(f.evidence)
+    // 대표 2026-12-08: 상세 화면에는 전화번호 글자를 두지 않는다 — 번호가 든 근거 줄은 번호를 뺀 모양으로 칸을 보고, 번호뿐인 줄은 뺀 줄(dropped)에 원본이 남는지 본다.
+    const phones = phonesIn(f.evidence)
+    const visible = phones.length ? stripPhones(f.evidence, new Set(phones)) : f.evidence
+    if (!visible) { ok(shownResult.dropped.some((d) => d.reason === 'contact_shown' && norm(d.line).includes(norm(f.evidence))), o.id, `"${f.evidence}" → 화면에서 뺌(번호 줄)`, '뺀 줄 기록에 원본이 없음'); continue }
+    const e = norm(visible)
     const where = sections.filter((s) => s.lines.some((l) => norm(l).includes(e))).map((s) => s.key)
     const right = where.length === 1 && (where[0] === f.section || (f.ai === true && where[0] === '07'))
     ok(right, o.id, `"${f.evidence}" → 칸 ${f.section}${f.ai ? ' (AI 판정 줄: 07 미정 허용)' : ''}`, `실제 칸: ${where.length ? where.join(',') : '(빠짐)'}`)
@@ -44,7 +51,7 @@ for (const o of R2_ORACLE) {
 
   // ③ 복리후생: 만드는 쪽(AI 근거 → 공고 칸 확정)이 기대와 같은가
   for (const [k, b] of Object.entries(o.benefits)) if (b?.evidence) {
-    const flags = ruleConfirmedFlags([{ code: k as 'dormitory', evidence: b.evidence }], description)
+    const flags = appliedFlags([{ code: k as 'dormitory', evidence: b.evidence }], description)
     ok(flags.includes(k as 'dormitory') === b.on, o.id, `AI 근거 "${b.evidence}" → ${k} ${b.on ? '켜짐' : '꺼짐'}`, `공고 칸 확정 결과: ${JSON.stringify(flags)}`)
   }
 

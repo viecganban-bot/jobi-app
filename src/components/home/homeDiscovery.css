@@ -104,6 +104,8 @@
   .discovery-jobs--horizontal { display: grid; grid-auto-flow: column; grid-auto-columns: 78%; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; }
   .discovery-jobs--horizontal > a, .discovery-jobs--grid > a { padding: 14px; border: 1px solid #e2e8f0; background: #fff; border-radius: 12px; scroll-snap-align: start; }
   .discovery-jobs--grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  /* 상세의 전화·Zalo 막대가 이 메뉴에 가려 누를 수 없던 것 — 메뉴 바로 위로(대표 2026-12-22 연락 버튼 정상 작동) */
+  div.jd2-mobile-cta { bottom: calc(61px + env(safe-area-inset-bottom)); padding-bottom: 0.6rem; }
   .mobile-bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 400; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); min-height: 62px; box-sizing: border-box; background: #fff; border-top: 1px solid #e2e8f0; }
   .mobile-bottom-nav > a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 48px; font-size: 10px; color: #64748b; text-decoration: none; }
   .mobile-bottom-nav > a.active { color: #dc542e; font-weight: 750; }

@@ -1,4 +1,4 @@
-name: 병합 조건 검사(ai-review·approval-gate, 검사 전용 앱)
+name: 병합 조건 검사(approval-gate, 검사 전용 앱)
 # S4 8단계(Lee 2026-11-15): 독립 검토 결과와 위험도·Lee 승인 판정을 '검사 전용 앱' 이름으로 PR 커밋에 검사 결과로 남긴다.
 # (S4 B단계 2026-11-16: Claude 앱 토큰 교환은 checks:write 발급 불가 — run 43797922253 — 이라 검사 전용 앱으로 바꿈.)
 # 앱 열쇠는 기존 운영 열쇠 환경 'ops-keys'(배포 브랜치 master만)에만 있고, 이 작업은 늘 master 사본만 돈다 → PR 브랜치 쪽은 같은 이름의 통과 결과를 만들 수 없다.
@@ -8,8 +8,10 @@ on:
     types: [opened, reopened, synchronize, ready_for_review, edited, labeled, unlabeled]
   # pull_request_review 트리거는 이 파일에 두지 않는다(그 이벤트는 PR 브랜치의 이 파일 사본이 돌 수 있다).
   # 대신 review-signal.yml(권한 없는 신호 워크플로)이 끝나면 workflow_run — 항상 기본 브랜치(master) 사본 — 으로 깨어나 승인·승인 취소를 즉시 반영한다.
+  # 2026-12-02 23:16Z부터 pull_request_target 실행이 startup_failure로 시작조차 못 해 새 PR·새 커밋에 approval-gate가 안 생겼다(#1346, 원인 미확인 — 같은 파일이 다른 트리거로는 정상).
+  # 보조 경로(#1346): PR 검사(pr-checks)가 끝나면 같은 workflow_run(master 사본)으로 깨어나 열린 PR 전체를 다시 판정한다 → 필수 기계 검사 뒤 게이트가 생기고, 5분 예약(GitHub이 자주 건너뜀)에 기대지 않는다.
   workflow_run:
-    workflows: ['검토 신호(승인·승인 취소 즉시 재검사 호출)']
+    workflows: ['검토 신호(승인·승인 취소 즉시 재검사 호출)', 'PR 검사 (병합 전 필수)']
     types: [completed]
   issue_comment:
     types: [created]
@@ -49,7 +51,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch }}
-          sparse-checkout: scripts
+          # 판정 코드(scripts) + 판정이 읽는 신뢰 사본: 공통 엔진 우회 판정의 판독 함수 소유 파일(src·crawler·api)·정책 자료(policy) — 결정 0008 보완(Lee 2026-12-04)
+          sparse-checkout: |
+            scripts
+            src
+            crawler
+            api
+            policy
+            .github/workflows
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:

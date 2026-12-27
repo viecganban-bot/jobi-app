@@ -1,7 +1,7 @@
 // ops-run-sql.yml 허용 문장 시험(Lee 2026-11-09 "좁히기"). DB가 읽기 전용으로 쓰기를 거부하는 것은 로컬 PostgreSQL로 확인(PR 설명).
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { planSql } from './run-sql-plan.mjs'
+import { planSql, sqlScope } from './run-sql-plan.mjs'
 
 const fix = (o) => `select public.ingest_job($ingest$${JSON.stringify(o)}$ingest$::jsonb) as job_id \\gset`
 const ok = fix({ title: 't', salary: '1', job_id: 5422, update_fields: ['salary'] })
@@ -29,7 +29,7 @@ bad('select 1; delete from public.local_jobs;', 'two statements on one line reje
 bad('select 1;\nselect 2', 'unterminated statement rejected')
 bad(`select 1;\n${ok}`, 'ingest call must be first')
 bad(`${ok}\n${ok}`, 'only one ingest call')
-bad(fix({ title: 'new job' }), 'new job (no job_id) must use ops-insert-job')
+bad(fix({ title: 'new job' }), 'new job (no job_id) must use api/intake')
 bad(fix({ job_id: 1 }), 'update_fields required')
 bad(fix({ job_id: 1, update_fields: [] }), 'empty update_fields rejected')
 bad('select public.ingest_job($ingest${"job_id":1,"update_fields":["a"]} $ingest$ $ingest$::jsonb) as job_id \\gset', 'dollar tag inside payload rejected')
@@ -50,4 +50,23 @@ bad('select $$x$$;', 'dollar quoting in queries rejected')
 bad('', 'empty file rejected')
 assert.equal(planSql("select '::notice::' || count(*) from public.local_jobs;").ok, true, 'colons inside quoted text are not psql variables')
 assert.equal(planSql('\\pset footer off\nselect 1;').ok, true, 'footer display command allowed')
+// 승인 범위 고정(Lee 2026-12-10): 실행 CLI가 쓰는 guard 판 — 실행 전 그 공고를 찍고, 입구 뒤 공고 번호·바뀐 칸을 DB 안에서 확인한다.
+const g = planSql(`-- 근무일 원복\n${ok}\nselect id from public.local_jobs where id = :job_id;\n`, { guard: true })
+assert.equal(g.ok, true)
+const gl = g.sql.trim().split('\n')
+assert.match(gl[2], /^select to_jsonb\(j\) as scope_before from public\.local_jobs j where j\.id = 5422 \\gset$/, '실행 전 대상 공고 한 줄 찍기')
+assert.equal(gl[3], ok, '입구 호출은 찍은 뒤')
+assert.match(gl[4], /1 \/ \(case when :job_id = 5422 then 1 else 0 end\) as scope_target_ok/, '입구가 고친 공고 = 승인한 공고')
+assert.match(gl[6], /b\.key <> all\(array\['salary', 'updated_at'.*\]::text\[\]\)/, '승인 칸 + 시스템 기록 칸 밖 변화는 0으로 나누기')
+assert.ok(!/'active'|'admin_hidden'|'occupation_code'|'category'|'source_text'/.test(gl[6]), '공개 상태·직업분류·원문은 승인 없이 못 바뀜')
+assert.equal(gl.indexOf('set transaction read only;'), 7, '확인 뒤 읽기 전용')
+const ga = planSql(`-- 허용 변화: active, publish_gate_reason\n${fix({ job_id: 7, update_fields: ['occupation_code'], occupation_code: '5131' })}\n`, { guard: true })
+assert.match(ga.sql, /array\['occupation_code', 'category', 'occupation_evidence', .*'active', 'publish_gate_reason'\]/, '직업 코드 → 업종·근거 함께 + 허용 변화 줄')
+assert.equal(planSql('-- 허용 변화: active\nselect 1;\n').ok, false, '읽기 전용 파일에 허용 변화 금지')
+assert.equal(planSql(`-- 허용 변화: active;drop\n${ok}\n`).ok, false, '허용 변화 칸 이름 형식')
+assert.equal(planSql('select 1;\n', { guard: true }).sql, planSql('select 1;\n').sql, '읽기 전용은 guard 판도 같음')
+assert.deepEqual(sqlScope(`-- 원복\n${ok}\n`), { writes: true, purpose: '원복', table: 'public.local_jobs', job_id: 5422, update_fields: ['salary'], values: { salary: '1' }, allow: [] })
+assert.deepEqual(sqlScope('-- 조회\nselect 1;\n'), { writes: false, purpose: '조회', allow: [] })
+// 병합되면 바로 실행되므로 저장소의 모든 운영 SQL 파일은 병합 전에 실행 판(guard)으로 만들어져야 한다
+for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql'))) assert.equal(planSql(readFileSync(new URL(f, dir), 'utf8'), { guard: true }).ok, true, `${f}: 병합 즉시 실행 가능한 허용 문장`)
 console.log('run-sql-plan: all assertions passed')

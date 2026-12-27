@@ -44,15 +44,6 @@
     "landing_url": "https://commons.wikimedia.org/wiki/File:Cleaning_the_floor_with_a_vacuum_cleaner_in_a_home_setting.jpg",
     "attribution": "File:Cleaning the floor with a vacuum cleaner in a home setting.jpg — Shixart1985 — CC BY 2.0 (Wikimedia Commons)"
   },
-  "cntt_ky_thuat": {
-    "title": "File:Wiring (3304870229).jpg",
-    "creator": "dave_7 from Lethbridge, Canada",
-    "license": "CC BY 2.0",
-    "license_url": "https://creativecommons.org/licenses/by/2.0",
-    "source": "wikimedia_commons",
-    "landing_url": "https://commons.wikimedia.org/wiki/File:Wiring_(3304870229).jpg",
-    "attribution": "File:Wiring (3304870229).jpg — dave_7 from Lethbridge, Canada — CC BY 2.0 (Wikimedia Commons)"
-  },
   "thiet_ke": {
     "title": "File:Stylus graphics tablet.jpg",
     "creator": "Piotr Krzemiński",
@@ -81,13 +72,13 @@
     "attribution": "File:Chokai JHS 2B classroom 2.jpg — Douglas P Perkins — CC BY 3.0 (Wikimedia Commons)"
   },
   "khac": {
-    "title": "File:Genesee County Community Action Resource Department (GCCARD) partners with USDA to help Flint, MI - TEFAP and CSFP (20161005-FNS-LSC-0721).jpg",
-    "creator": "USDAgov",
-    "license": "Public domain",
+    "title": "중립 기본 이미지(자체 생성 단색 그라디언트 — 업종·직무를 특정하지 않음)",
+    "creator": "JOBI(ImageMagick으로 자체 생성)",
+    "license": "자체 제작(제3자 저작물 없음)",
     "license_url": null,
-    "source": "wikimedia_commons",
-    "landing_url": "https://commons.wikimedia.org/wiki/File:Genesee_County_Community_Action_Resource_Department_(GCCARD)_partners_with_USDA_to_help_Flint,_MI_-_TEFAP_and_CSFP_(20161005-FNS-LSC-0721).jpg",
-    "attribution": "File:Genesee County Community Action Resource Department (GCCARD) partners with USDA to help Flint, MI - TEFAP and CSFP (20161005-FNS-LSC-0721).jpg — USDAgov — Public domain (Wikimedia Commons)"
+    "source": "generated",
+    "landing_url": null,
+    "attribution": "자체 생성 중립 이미지 — 2026-11-28 대표 지시로 창고 사진(USDA, Public domain)을 대체. 이전 사진은 저장소 기록(git)에 남아 있음"
   },
   "van_phong": {
     "title": "File:Laptop on a neat desk (Unsplash).jpg",
@@ -192,5 +183,192 @@
     "landing_url": "https://commons.wikimedia.org/wiki/File:Interior_of_Morrisons_Daily_convenience_store,_East_End,_Redruth,_Cornwall_-_April_2026_(1).jpg",
     "attribution": "File:Interior of Morrisons Daily convenience store, East End, Redruth, Cornwall - April 2026 (1).jpg — Mutney — CC BY 4.0 (Wikimedia Commons)",
     "checked": "2026-11-03 Claude 직접 확인: 가게 종류에 맞음, 상표 글자 크게 안 보임(약국 후보는 옛 사진·상표라 제외)"
+  },
+  "general_electronics_003": {
+    "title": "전자 공장 생산 라인 전경",
+    "creator": "대표 제공",
+    "license": "대표 확인 — 자유 이용 가능(2026-12-22)",
+    "source": "lee_provided",
+    "attribution": "대표 제공 사진(2026-12-22)"
+  },
+  "brand_jollibee_001": {
+    "title": "Deep Fried Chicken Wing",
+    "creator": "Andres Segura",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/deep-fried-chicken-wing-13795311/",
+    "attribution": "Deep Fried Chicken Wing — Andres Segura — Pexels License",
+    "checked": "2026-12-23 대표가 분위기 확인 후 데모 지시, 해당 브랜드의 실제 사진이 아니라 참고 이미지로 표시"
+  },
+  "brand_haidilao_001": {
+    "title": "Hot Pot with Meat and Vegetables",
+    "creator": "Markus Winkler",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/hot-pot-with-meat-and-vegetables-13688385/",
+    "attribution": "Hot Pot with Meat and Vegetables — Markus Winkler — Pexels License",
+    "checked": "2026-12-23 대표가 분위기 확인 후 데모 지시, 해당 브랜드의 실제 사진이 아니라 참고 이미지로 표시"
+  },
+  "brand_joythai_001": {
+    "title": "Person Cooking Noodles",
+    "creator": "Aesthos AR",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/person-cooking-noodles-3054690/",
+    "attribution": "Person Cooking Noodles — Aesthos AR — Pexels License",
+    "checked": "2026-12-23 대표가 분위기 확인 후 데모 지시, 해당 브랜드의 실제 사진이 아니라 참고 이미지로 표시"
+  },
+  "brand_shopee_001": {
+    "title": "Industrial Warehouse with Stacked Cardboard Boxes",
+    "creator": "Freek Wolsink",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/industrial-warehouse-with-stacked-cardboard-boxes-34221998/",
+    "attribution": "Industrial Warehouse with Stacked Cardboard Boxes — Freek Wolsink — Pexels License",
+    "checked": "2026-12-23 대표가 분위기 확인 후 데모 지시, 해당 브랜드의 실제 사진이 아니라 참고 이미지로 표시"
+  },
+  "brand_wallace_001": {
+    "title": "Fried Chicken on Stainless Steel Bowl",
+    "creator": "Pexels",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/fried-chicken-on-stainless-steel-bowl-4253705/",
+    "attribution": "Fried Chicken on Stainless Steel Bowl — Pexels — Pexels License",
+    "checked": "2026-12-23 대표가 분위기 확인 후 데모 지시, 해당 브랜드의 실제 사진이 아니라 참고 이미지로 표시"
+  },
+  "general_electronics_004": {
+    "title": "A Worker in a Lab",
+    "creator": "Российский центр гибкой электроники",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/a-worker-in-a-lab-5118462/",
+    "attribution": "A Worker in a Lab — Российский центр гибкой электроники — Pexels License",
+    "checked": "2026-12-25 대표가 시안 확인 후 적용 지시, 그 회사의 실제 공장이 아니라 참고 이미지로 표시"
+  },
+  "general_electronics_005": {
+    "title": "Smartphone motherboards placed in box in workshop",
+    "creator": "Andrey Matveev",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/smartphone-motherboards-placed-in-box-in-workshop-4211136/",
+    "attribution": "Smartphone motherboards placed in box in workshop — Andrey Matveev — Pexels License",
+    "checked": "2026-12-25 대표가 시안 확인 후 적용 지시, 그 회사의 실제 공장이 아니라 참고 이미지로 표시"
+  },
+  "general_electronics_006": {
+    "title": "Automated Circuit Board Inspection System",
+    "creator": "Peter Xie",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/automated-circuit-board-inspection-system-36522029/",
+    "attribution": "Automated Circuit Board Inspection System — Peter Xie — Pexels License",
+    "checked": "2026-12-25 대표가 시안 확인 후 적용 지시, 그 회사의 실제 공장이 아니라 참고 이미지로 표시"
+  },
+  "general_electronics_007": {
+    "title": "Production Line of Computer Elements",
+    "creator": "Andrey Matveev",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/production-line-of-computer-elements-5554948/",
+    "attribution": "Production Line of Computer Elements — Andrey Matveev — Pexels License",
+    "checked": "2026-12-25 대표가 시안 확인 후 적용 지시, 그 회사의 실제 공장이 아니라 참고 이미지로 표시"
+  },
+  "general_electronics_008": {
+    "title": "Technician Soldering a Circuit Board in Lab",
+    "creator": "Maikol Herrera",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/technician-soldering-a-circuit-board-in-lab-37426133/",
+    "attribution": "Technician Soldering a Circuit Board in Lab — Maikol Herrera — Pexels License",
+    "checked": "2026-12-25 대표가 시안 확인 후 적용 지시, 그 회사의 실제 공장이 아니라 참고 이미지로 표시"
+  },
+  "general_factory_001": {
+    "title": "Modern Industrial Production Facility Interior",
+    "creator": "YIHAI LASER",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/modern-industrial-production-facility-interior-38804512/",
+    "attribution": "Modern Industrial Production Facility Interior — YIHAI LASER — Pexels License",
+    "checked": "2026-12-25 대표가 시안 확인 후 적용 지시, 그 회사의 실제 공장이 아니라 참고 이미지로 표시"
+  },
+  "general_factory_002": {
+    "title": "Industrial Factory Floor with Machinery",
+    "creator": "Mazhar Ulazhar",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/industrial-factory-floor-with-machinery-31352672/",
+    "attribution": "Industrial Factory Floor with Machinery — Mazhar Ulazhar — Pexels License",
+    "checked": "2026-12-25 대표가 시안 확인 후 적용 지시, 그 회사의 실제 공장이 아니라 참고 이미지로 표시"
+  },
+  "general_factory_003": {
+    "title": "Vast Industrial Manufacturing Plant Interior Scene",
+    "creator": "Pexels User",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/vast-industrial-manufacturing-plant-interior-scene-33369528/",
+    "attribution": "Vast Industrial Manufacturing Plant Interior Scene — Pexels User — Pexels License",
+    "checked": "2026-12-25 대표가 시안 확인 후 적용 지시, 그 회사의 실제 공장이 아니라 참고 이미지로 표시"
+  },
+  "general_factory_004": {
+    "title": "Industrial Factory Interior with Conveyor",
+    "creator": "확인 못 함(Pexels 사진 34718930)",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/industrial-factory-interior-with-conveyor-34718930/",
+    "attribution": "Industrial Factory Interior with Conveyor — 확인 못 함(Pexels 사진 34718930) — Pexels License",
+    "checked": "2026-12-25 대표가 시안 확인 후 적용 지시, 그 회사의 실제 공장이 아니라 참고 이미지로 표시"
+  },
+  "general_factory_005": {
+    "title": "Modern Industrial Warehouse Interior with Machinery",
+    "creator": "확인 못 함(Pexels 사진 34207364)",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/modern-industrial-warehouse-interior-with-machinery-34207364/",
+    "attribution": "Modern Industrial Warehouse Interior with Machinery — 확인 못 함(Pexels 사진 34207364) — Pexels License",
+    "checked": "2026-12-25 대표가 시안 확인 후 적용 지시, 그 회사의 실제 공장이 아니라 참고 이미지로 표시"
+  },
+  "general_plastics_001": {
+    "title": "Yellow Parts on Production Line",
+    "creator": "Cọ Sơn Thanh Bình",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/yellow-parts-on-production-line-17937669/",
+    "attribution": "Yellow Parts on Production Line — Cọ Sơn Thanh Bình — Pexels License",
+    "checked": "2026-12-25 대표가 시안 확인 후 적용 지시, 그 회사의 실제 공장이 아니라 참고 이미지로 표시"
+  },
+  "general_factory_006": {
+    "title": "Fresh Bread Dough Rising on Baking Racks",
+    "creator": "확인 못 함(Pexels 사진 36131750)",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/fresh-bread-dough-rising-on-baking-racks-36131750/",
+    "attribution": "Fresh Bread Dough Rising on Baking Racks — 확인 못 함(Pexels 사진 36131750) — Pexels License",
+    "checked": "2026-12-25 대표가 시안 확인 후 적용 지시, 그 회사의 실제 공장이 아니라 참고 이미지로 표시"
+  },
+  "brand_trungnguyen_001": {
+    "title": "Vietnamese Coffee with Condensed Milk",
+    "creator": "Nguyen Huy",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "source": "pexels",
+    "landing_url": "https://www.pexels.com/photo/vietnamese-coffee-with-condensed-milk-16496241/",
+    "attribution": "Vietnamese Coffee with Condensed Milk — Nguyen Huy — Pexels License",
+    "checked": "2026-12-25 잔에 Trung Nguyên Legend 로고가 찍힌 실제 사진. 그 공고 매장의 사진은 아니어서 참고 이미지로 표시"
   }
 }

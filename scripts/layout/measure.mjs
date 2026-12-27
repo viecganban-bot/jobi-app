@@ -137,7 +137,7 @@ function measureInPage() {
   }
 
   // 5) 길찾기 버튼
-  const dir = [...page.querySelectorAll('a')].filter(vis).find((a) => /Chỉ đường|Đến cổng|Gọi hỏi đường/.test(a.textContent || ''))
+  const dir = [...page.querySelectorAll('a')].filter(vis).find((a) => /Chỉ đường|Đến KCN|Gọi hỏi đường/.test(a.textContent || ''))
   if (dir) { const b = box(dir); out['directions.h'] = r1(b.h); out['directions.kind'] = dir.className.split(' ')[0] }
 
   // 6) 모바일 하단 고정 버튼

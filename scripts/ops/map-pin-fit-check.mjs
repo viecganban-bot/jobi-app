@@ -88,7 +88,9 @@ try {
       if (new URL(base).hostname !== 'localhost') await page.waitForTimeout(15000)
       if (process.env.MAP_CLEANUP_CHECK === '1') {
         // Real radius controls must filter representative pins and list together.
-        const preset = (text) => page.locator('.hme').getByRole('button', {name:text, exact:true})
+        // 대표 2026-12-21 PC 시안: 새 PC 화면(.hmx-bar)은 끄는 막대, 예전 화면·모바일은 버튼(두 화면 모두 통과 — 화면 PR 전에 병합).
+        const pcBar = await page.locator('.hmx-bar').count() > 0
+        const preset = (text) => ({ click: () => !pcBar ? page.locator('.hme').getByRole('button', {name:text, exact:true}).click() : page.getByRole('slider', {name:'Bán kính tìm kiếm (km)', exact:true}).fill(text === '100 m' ? '0.1' : String(parseFloat(text))) })
         if (width === 390) await page.getByRole('button', {name:'Mở bộ lọc bản đồ'}).click()
         await preset('100 m').click()
         if (width === 390) await page.getByRole('button', {name:'Đóng bộ lọc',exact:true}).click()
@@ -112,7 +114,7 @@ try {
         await actions.waitFor()
         assert.equal(await actions.locator('a').count(),2,'selected workplace panel has detail and directions')
         assert.equal(await actions.locator('a').first().innerText(),'Xem chi tiết')
-        assert.match(await actions.locator('a').nth(1).innerText(),/Chỉ đường|Đến cổng KCN|Xem khu vực/)
+        assert.match(await actions.locator('a').nth(1).innerText(),/Chỉ đường|Đến KCN|Xem khu vực/)
         assert.match(await actions.locator('a').nth(1).getAttribute('href'),/^https:\/\/(www\.)?google\.com\/maps/)
         assert.equal(await page.locator('.hme-job .jd2-map-links, .hme-tag--distance').count(), 0)
         const colors = await actions.evaluate(el => [...el.querySelectorAll('a')].map(a => {

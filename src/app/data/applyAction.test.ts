@@ -1,0 +1,23 @@
+const assert = { equal(a: unknown, b: unknown, msg = '') { if (a !== b) throw new Error(msg || `${a} !== ${b}`) } }
+import { appApplyButton } from './applyAction.ts'
+
+assert.equal(appApplyButton({ employerId: 'e1' }).kind, 'internal', 'employer-account posting → in-app apply')
+assert.equal(appApplyButton({ employerId: 'e1' }).label, 'Ứng tuyển', 'label')
+const c = appApplyButton({ employerPhone: '0912 345 678' })
+assert.equal(c.kind, 'contact', 'collected posting with a phone → contact')
+assert.equal(c.label, 'Gọi', 'label')
+assert.equal(c.contact, 'phone', 'phone → fetched on tap')
+assert.equal(c.href, undefined, 'no number in the button before tap')
+const pub = appApplyButton({ hasContact: true, hasPhone: true })
+assert.equal(pub.label + pub.contact, 'Gọiphone', 'public posting (no number in the list) keeps the call button')
+assert.equal(appApplyButton({ hasContact: true, hasPhone: false }).contact, 'zalo', 'public posting with Zalo only')
+assert.equal(appApplyButton({ zalo: '0912345678' }).label, 'Zalo', 'zalo only → Zalo button')
+assert.equal(appApplyButton({}).kind, 'none', 'no contact → no button')
+assert.equal(appApplyButton({}).label, '', 'no label')
+const em = appApplyButton({ description: 'Gửi CV: hr@congty.vn', title: 'Công nhân', company: 'Cty A' })
+assert.equal(em.kind, 'contact', 'email only → contact')
+assert.equal(em.label, 'Gửi email', 'email only → Gửi email label (same button area)')
+assert.equal(em.href?.startsWith('mailto:hr@congty.vn?subject='), true, 'mailto recipient + subject')
+assert.equal(appApplyButton({ employerPhone: '0912345678', description: 'hr@congty.vn' }).label, 'Gọi', 'phone + email → phone stays primary')
+assert.equal(appApplyButton({ description: 'không có' }).kind, 'none', 'no email → none')
+console.log('app applyAction: internal / contact(phone, zalo) / none follow resolveApplyAction passed')

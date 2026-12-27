@@ -10,9 +10,10 @@
 import { chromium } from 'playwright'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import { screenAudit } from '../../src/lib/screenAudit.ts'
+import { screenAudit, shownPhone } from '../../src/lib/screenAudit.ts'
+import { shownCompany } from '../../src/lib/industrialPark.ts'
 import { preciseStreetAddressQuery } from '../../src/lib/directionsPlan.ts'
-import { collectScreen, collectCards, waitForMap, SCREEN_CANDIDATES } from './screen-collect.mjs'
+import { collectScreen, collectCards, visibleText, waitForMap, SCREEN_CANDIDATES } from './screen-collect.mjs'
 
 const { SUPABASE_DB_URL, ADMIN_E2E_EMAIL, ADMIN_E2E_PASSWORD, GH_TOKEN, REPO, ISSUE } = process.env
 const BASE_URL = (process.env.BASE_URL || 'https://viecganban.vn').replace(/\/$/, '')
@@ -41,7 +42,7 @@ if (SUPABASE_DB_URL) {
   await db.connect()
   try {
     const rows = (await db.query(`
-      select j.id, j.title, j.company, j.origin, j.occupation_code, j.source_text, j.ocr_text, j.employer_phone, j.contact_zalo, j.active, j.admin_hidden,
+      select j.id, j.title, j.company, j.location, j.origin, j.occupation_code, j.source_text, j.ocr_text, j.employer_phone, j.contact_zalo, j.active, j.admin_hidden,
         public.job_inspect_content_hash(j) as content_hash,
         coalesce((select jsonb_agg(jsonb_build_object('kind', w.point_kind, 'verified', w.location_verified, 'lat', w.lat, 'lng', w.lng,
           'source', w.point_evidence->>'source', 'raw', w.raw_address, 'park', w.industrial_park)) from public.job_work_locations w where w.job_id = j.id), '[]') as locs
@@ -101,8 +102,40 @@ let failed = 0
 let openFailed = 0 // 대상 공고 모드: 화면을 못 연 공고 수
 const summary = [`## 상세 화면 읽기 (${BASE_URL})`, '']
 const audits = []
+// 공개 뒤 화면 감사(#1503 5-2, 대표 2026-12-11 — 자동으로 내리는 경우는 전화번호 노출·상세 화면 안 뜸 둘뿐): 공개 중인 대상 공고가 안 열리면
+// 한 번 더 열어 보고, 그래도 안 열리는데 다른 공개 공고의 상세 화면은 열릴 때만 '열기 실패'를 기록한다. 사이트 첫 화면만 뜨는지로는 판단하지 않는다 —
+// 상세 화면은 공고 목록 조회가 실패하면 모든 공고에서 같이 안 뜨므로(격리 검증에서 재현), 그때 기록하면 그 시간에 공개된 공고가 한꺼번에 내려간다.
+// 다른 공고도 안 열리면(사이트·조회 장애) 기록하지 않고 실행을 실패로 끝내 알린다(다음 실행에 다시 감사).
+let otherOpenedAt = 0
+async function otherDetailOpens(exceptId) {
+  if (Date.now() - otherOpenedAt < 60_000) return true
+  const { rows } = await db.query('select j.id from public.local_jobs j where j.active and not j.admin_hidden and j.id <> $1 order by j.created_at desc, j.id desc limit 2', [exceptId])
+  for (const r of rows) {
+    const context = await browser.newContext({ viewport: VIEWPORTS[0].viewport, locale: 'vi-VN' })
+    try {
+      const page = await context.newPage()
+      await page.goto(`${BASE_URL}/viec-lam/sb-${r.id}`, { waitUntil: 'domcontentloaded', timeout: 60_000 })
+      await page.locator('h1.jd2-header__title').first().waitFor({ timeout: 30_000 })
+      otherOpenedAt = Date.now()
+      return true
+    } catch { /* 다음 공고로 한 번 더 */ } finally { await context.close() }
+  }
+  return false
+}
 async function readJob(id) {
   const job = dbJobs.get(id)
+  const publicCandidate = CANDIDATES && !!job?.active && !job?.admin_hidden
+  let { views, openError } = await openViews(id, job)
+  let confirmedDown = false
+  if (publicCandidate && openError) {
+    await new Promise((r) => setTimeout(r, 15_000))
+    const again = await openViews(id, job)
+    if (!again.openError) ({ views, openError } = again)
+    else confirmedDown = await otherDetailOpens(id)
+  }
+  await finishJob(id, job, views, openError, confirmedDown)
+}
+async function openViews(id, job) {
   const views = []
   let openError
   for (const v of VIEWPORTS) {
@@ -124,7 +157,7 @@ async function readJob(id) {
       await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 150)) } window.scrollTo(0, 0) })
       await page.waitForTimeout(800)
       const mapReady = await waitForMap(page, (apiPins[id]?.length ?? 0) > 0)
-      views.push({ ...(await collectScreen(page, v.label)), pinsUnread: !mapReady })
+      views.push({ ...(await collectScreen(page, v.label)), pinsUnread: !mapReady, phoneShown: shownPhone(await visibleText(page)) })
       if (keepText) {
         text = (await page.locator('main').first().innerText().catch(() => '')) || (await page.locator('body').innerText())
         await page.screenshot({ path: `${OUT}/${id}-${v.name}.png`, fullPage: true })
@@ -148,18 +181,22 @@ async function readJob(id) {
     }
     await context.close()
   }
+  return { views, openError }
+}
+async function finishJob(id, job, views, openError, confirmedDown) {
   if (!job) return
   const findings = openError ? [{ key: 'open', sure: true, device: '-', detail: `화면 열기 실패: ${openError}` }]
-    : screenAudit({ ...job, id, googlePin: googlePinOf(job.locs), apiPins: apiPins[id] ?? null, ...(ALL ? { cards: Object.fromEntries(VIEWPORTS.map((v) => [v.label, (cardsByDevice[v.label] ?? [null]).map((r) => r?.[String(id)] ?? null).filter(Boolean)])) } : {}) }, views)   // 이 공고가 나온 화면의 카드만 따로 대조, 어느 화면에도 없으면 빈 배열 = 미검증
+    : screenAudit({ ...job, company: shownCompany(job.company, ...job.locs.map((l) => l.raw), job.location), id, googlePin: googlePinOf(job.locs), apiPins: apiPins[id] ?? null, ...(ALL ? { cards: Object.fromEntries(VIEWPORTS.map((v) => [v.label, (cardsByDevice[v.label] ?? [null]).map((r) => r?.[String(id)] ?? null).filter(Boolean)])) } : {}) }, views)   // 이 공고가 나온 화면의 카드만 따로 대조, 어느 화면에도 없으면 빈 배열 = 미검증
   audits.push({ id, title: job.title, active: job.active, findings, views })
-  // 기록(대상 공고만): 화면 열기 실패는 기록하지 않는다(일시 오류 — 다음 실행에 다시). 대조 중 내용이 바뀌면 기록하지 않는다.
+  // 기록(대상 공고만): 화면 열기 실패는 기록하지 않는다(일시 오류 — 다음 실행에 다시). 단 공개 중인 공고가 두 번 다 안 열리고 다른 공개 공고의 상세는 열리면 기록한다(검사표가 내림).
+  // 대조 중 내용이 바뀌면 기록하지 않는다.
   if (CANDIDATES && openError) openFailed++
-  if (CANDIDATES && !openError) {
+  if (CANDIDATES && (!openError || confirmedDown)) {
     const rec = { content_hash: job.content_hash, ok: !findings.some((f) => f.sure), checked_at: new Date().toISOString(), base_url: BASE_URL,
       findings: findings.map(({ key, sure, device, detail }) => ({ key, sure, device, detail })) }
-    const w = await db.query(`update public.local_jobs set ocr_check = coalesce(ocr_check, '{}'::jsonb) || jsonb_build_object('screen_audit', $2::jsonb)
-      where id = $1 and public.job_inspect_content_hash(local_jobs) = $3`, [id, JSON.stringify(rec), job.content_hash])
-    if (w.rowCount !== 1) console.log(`sb-${id} 대조 중 공고 내용 변경: 다음 실행에서 다시`)
+    // 판정 칸 쓰기 입구(#1171 B단계) — 내용 지문이 읽을 때와 같을 때만 쓴다(돌려준 값 = 고친 행 수)
+    const w = await db.query('select public.job_judgment_write($1, $2::jsonb) as n', [id, JSON.stringify({ merge: { screen_audit: rec }, expect_content_hash: job.content_hash })])
+    if (w.rows[0]?.n !== 1) console.log(`sb-${id} 대조 중 공고 내용 변경: 다음 실행에서 다시`)
   }
   const sure = findings.filter((f) => f.sure).length
   console.log(`화면 대조 sb-${id}: ${sure ? `확정 오류 ${sure}` : '확정 오류 없음'}${findings.length - sure ? ` · 불명확 ${findings.length - sure}` : ''}`)

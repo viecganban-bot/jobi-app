@@ -8,13 +8,15 @@ import {
   normalizeSearchQuery,
   countSearchResults,
   buildRepresentativePageCopy,
-  stripSourceTags,
+  publicDescriptionText,
   toPublicJobs,
+  NO_COMPANY,
 } from '../dist/server/entry-server.js'
+import { ssrCacheControl } from './_lib/ssr-cache.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
-const SITE_ORIGIN = 'https://viecganban.vn'
+const SITE_ORIGIN = 'https://viecgantoi.vn'
 
 // 빌드된 dist/index.html을 템플릿으로 그대로 재사용한다 — vite가 이미
 // 해시된 실제 script/css 태그(/assets/index-XXXX.js 등)를 박아둔 파일이라
@@ -62,7 +64,7 @@ function buildJobPostingJsonLd(job, canonicalUrl) {
   // "## Mô tả công việc" 같은 마크다운 헤딩 기호(##)는 화면에서만 카드
   // 제목으로 렌더되는 내부 구분자라, JSON-LD의 순수 텍스트 description에는
   // 기호 없이 줄바꿈만 남긴다(내용 자체는 원문 그대로 — 새로 만들지 않음).
-  const plainDescription = stripSourceTags(job.description ?? '').replace(/^## /gm, '').trim() || job.title
+  const plainDescription = publicDescriptionText(job.description).replace(/^## /gm, '').trim() || job.title
 
   const jsonLd = {
     '@context': 'https://schema.org/',
@@ -84,7 +86,7 @@ function buildJobPostingJsonLd(job, canonicalUrl) {
     },
     identifier: {
       '@type': 'PropertyValue',
-      name: 'Việc gần Bạn',
+      name: 'Việc gần tôi',
       value: job.id,
     },
     url: canonicalUrl,
@@ -220,15 +222,17 @@ export default async function handler(req, res) {
   // 구분·인용할 근거(제목·요약)가 없다. 목록 페이지는 그대로 둔다(공고가
   // 수시로 바뀌어 대표 제목을 정하기 애매함).
   if (foundJob) {
-    const descSnippet = stripSourceTags(foundJob.description ?? '')
+    const descSnippet = publicDescriptionText(foundJob.description)
       .replace(/^##.*$/gm, '')
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 150)
-    const title = `${foundJob.title} — ${foundJob.company} | Việc gần Bạn`
+    const named = foundJob.company !== NO_COMPANY   // 회사 이름이 원문에 없는 공고는 '… tại Chưa cung cấp tên công ty'로 쓰지 않는다
+    const at = named ? `${foundJob.title} tại ${foundJob.company}` : foundJob.title
+    const title = `${named ? `${foundJob.title} — ${foundJob.company}` : foundJob.title} | Việc gần tôi`
     const description = descSnippet
-      ? `${foundJob.title} tại ${foundJob.company}. ${descSnippet}`
-      : `${foundJob.title} tại ${foundJob.company} — ${foundJob.location}. Xem chi tiết và ứng tuyển trên Việc gần Bạn.`
+      ? `${at}. ${descSnippet}`
+      : `${at} — ${foundJob.location}. Xem chi tiết và ứng tuyển trên Việc gần tôi.`
     finalHtml = finalHtml
       .replace(/<title>.*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
       .replace(
@@ -248,9 +252,10 @@ export default async function handler(req, res) {
   res.statusCode = notFound ? 404 : 200
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
   // 크롤러가 반복 요청하는 URL이므로 짧게라도 캐시해 매 요청마다 DB
-  // 전체를 다시 훑지 않게 한다 — 크롤링 갱신은 "몇 분 내 반영"이면 충분
-  // (초 단위 실시간 반영이 요구사항이 아니었음). stale-while-revalidate로
+  // 전체를 다시 훑지 않게 한다 — 공고 1건 3분 안 공개(#1503)를 위해 최대 30초.
+  // stale-while-revalidate로
   // 캐시 만료 직후에도 옛 응답을 즉시 내려주고 백그라운드에서 새로 받는다.
-  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=120, stale-while-revalidate=600')
+  // 없는 공고(404)는 캐시하지 않는다 — 이유는 _lib/ssr-cache.mjs.
+  res.setHeader('Cache-Control', ssrCacheControl(notFound))
   res.end(finalHtml)
 }

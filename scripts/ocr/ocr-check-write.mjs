@@ -15,3 +15,30 @@ export function ocrCheckUpdateSql(hold) {
             age_min::text, age_max::text
           ])::text)))${hold ? ` || case when active then '{"ocr_hold": true}'::jsonb else '{}'::jsonb end, active = false` : ''} where id = $1`
 }
+
+// 사진을 못 받은 이유 가르기(#990, 2026-11-23): 같은 공고가 매 실행 '실패(exit 2)'로 멈추지 않게 영구 접근 거부와 일시 오류를 나눈다.
+// 영구 = 우리 저장소가 아닌 외부 주소(예: 페이스북 사진 주소)가 403·404·410 — 만료·삭제라 다시 받아도 같다 → 이 사진은 '읽을 수 없음'으로 건너뛴다(글자 읽을 사진이 하나도 없으면 compareWithOcr의 읽기불가가 그대로 적용).
+// 일시 = 5xx·429·네트워크 오류, 그리고 우리 저장소(비공개 bucket)의 403·404는 열쇠·저장 문제라 실제 실패로 남겨 다시 시도·알린다.
+// (AI 판독 입력 파일이 아니라서 교정 검사 대상이 아니다 — 판독·대조 결과에 영향을 주지 않고 '사진을 받았는가'만 가른다.)
+export function imageFetchPermanent(status, url, ownStorageUrl) {
+  const own = ownStorageUrl && String(url).startsWith(String(ownStorageUrl))
+  return !own && [403, 404, 410].includes(Number(status))
+}
+
+// 후처리(job-ocr-check) 자기 쓰기 표지(2026-12-10): 이 작업이 결과 칸(직업코드·분류)을 쓸 때 DB 신호(job_signal_from_job)가 같은 작업을 다시 부르지 않게,
+// 쓰기와 같은 트랜잭션 안에 표지(jobi.result_writer)를 건다 — 기존 트리거 표지(jobi.logo_lookup_writer·jobi.ingest_*)와 같은 방식.
+// 연결 이름(application_name)은 운영 연결 경로에서 DB까지 오지 않아(2026-12-10 03:59:12 운영 신호 출처 job:result_by_other) 판별에 쓸 수 없었다.
+// 표지는 트랜잭션이 끝나면 사라지므로(set_config 세 번째 인자 true) 같은 연결의 다른 쓰기·다른 작업에 번지지 않는다.
+export const RESULT_WRITER = 'job-ocr-check'
+export async function asResultWriter(client, write) {
+  await client.query('begin')
+  try {
+    await client.query("select set_config('jobi.result_writer', $1, true)", [RESULT_WRITER])
+    const out = await write()
+    await client.query('commit')
+    return out
+  } catch (e) {
+    await client.query('rollback')
+    throw e
+  }
+}

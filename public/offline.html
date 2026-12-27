@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e53935">
+<title>Việc gần tôi — Không có kết nối mạng</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#fff;color:#1a1a1a;font-family:Inter,"Noto Sans","Segoe UI",Arial,sans-serif;text-align:center}
+  main{max-width:320px}
+  h1{margin:0 0 8px;font-size:20px;color:#e53935}
+  p{margin:0 0 20px;font-size:15px;line-height:1.5;color:#555}
+  button{min-height:44px;padding:0 24px;border:0;border-radius:10px;background:#e53935;color:#fff;font-size:16px;font-weight:600}
+</style>
+</head>
+<body>
+<main role="status">
+  <h1>Không có kết nối mạng</h1>
+  <p>Hãy kiểm tra Wi‑Fi hoặc dữ liệu di động. Trang sẽ tự tải lại khi có mạng.</p>
+  <button type="button" onclick="location.reload()">Thử lại</button>
+</main>
+<script>
+// 연결이 돌아오면 다시 연다. 'online' 신호가 오기 전에 새로고침이 먼저 실패하거나 신호가 안 오는 기기가 있어, 3초마다 실제 응답도 확인한다.
+function back() { location.reload() }
+window.addEventListener('online', back)
+setInterval(function () { fetch('/sw.js', { cache: 'no-store' }).then(function (r) { if (r.ok) back() }).catch(function () {}) }, 3000)
+</script>
+</body>
+</html>

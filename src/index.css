@@ -6884,6 +6884,41 @@ a:hover {
 }
 .home-brand-hero__links a { color: #ed1c18; font-weight: 800; text-decoration: none; }
 
+/* PC 메인 배너 = 일하는 사람들 영상을 배너 전체에(대표 2026-12-24 "왼쪽 하얀색 하지 말고 다 영상으로"). 글자는 흰색, 왼쪽은 읽히게 살짝 어둡게. 휴대폰 폭은 기존 사진. */
+@media (min-width: 769px) {
+  .home-brand-hero--video { background: #1f2430 url('/images/home-hero-workers.webp') 70% center / cover no-repeat; }
+  .home-brand-hero__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% center; opacity: 0; transition: opacity 0.3s; }
+  .home-brand-hero__video.is-ready { opacity: 1; }
+  .home-brand-hero--video::before {
+    content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(90deg, rgba(12,16,24,0.66) 0%, rgba(12,16,24,0.5) 26%, rgba(12,16,24,0) 52%);
+  }
+  .home-brand-hero--video .home-brand-hero__title, .home-brand-hero--video .home-brand-hero__title span { color: #fff; }
+  .home-brand-hero--video .home-brand-hero__lead { color: rgba(255,255,255,0.88); }
+  .home-brand-hero--video .home-brand-hero__content { pointer-events: none; }
+  /* 배너 전체가 지금 보이는 공고로 가는 링크 하나. 누르는 곳은 빨간 알약 단추로 드러낸다 */
+  .home-hero-job { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-end; gap: 1.6rem; padding: 0 2.5rem 1.9rem; color: #fff; text-decoration: none; cursor: pointer; }
+  .home-hero-job:hover { text-decoration: none; }
+  .home-hero-job__line { display: flex; flex-direction: column; gap: 0.3rem; min-width: 372px; animation: home-hero-job-in 0.45s ease-out; }
+  .home-hero-job--ko .home-hero-job__line { min-width: 236px; }
+  .home-hero-job strong { font-size: 2.1rem; line-height: 1.15; font-weight: 900; letter-spacing: -0.02em; }
+  .home-hero-job small { margin-left: 0.15rem; font-size: 1.05rem; font-weight: 700; letter-spacing: 0; }
+  .home-hero-job__what { font-size: 1rem; font-weight: 600; white-space: nowrap; }
+  .home-hero-job__go { flex: none; margin-bottom: 0.35rem; padding: 0.85rem 1.5rem; border-radius: 999px; background: #ed1c18; font-size: 1.05rem; font-weight: 800; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,0.35); animation: home-hero-go 2.4s ease-out infinite; transition: background 0.15s; }
+  .home-hero-job__go i { display: inline-block; margin-left: 0.5rem; font-style: normal; transition: transform 0.2s; }
+  .home-hero-job:hover .home-hero-job__go { background: #c91410; animation: none; }
+  .home-hero-job:hover i { transform: translateX(5px); }
+  .home-hero-sound { position: absolute; right: 1.5rem; bottom: 1.5rem; z-index: 4; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(12,16,24,0.6); color: #fff; cursor: pointer; }
+  .home-hero-sound:hover { background: rgba(12,16,24,0.85); }
+  .home-hero-sound:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .home-hero-job:focus-visible { outline: 3px solid #fff; outline-offset: -6px; border-radius: 16px; }
+}
+@media (min-width: 769px) and (max-width: 1024px) { .home-hero-job { padding-inline: 2rem; } .home-brand-hero--video::before { background: linear-gradient(90deg, rgba(12,16,24,0.7) 0%, rgba(12,16,24,0.55) 45%, rgba(12,16,24,0) 80%); } }
+@media (max-width: 768px) { .home-brand-hero__video, .home-hero-sound { display: none; } }
+@keyframes home-hero-job-in { from { opacity: 0; transform: translateY(1.2rem); } to { opacity: 1; transform: none; } }
+@keyframes home-hero-go { 0% { outline: 0 solid rgba(237,28,24,0.55); outline-offset: 0; } 60%, 100% { outline: 12px solid rgba(237,28,24,0); outline-offset: 0; } }
+@media (prefers-reduced-motion: reduce) { .home-hero-job__line, .home-hero-job__go { animation: none; } }
+
 /* ── Curated opportunity cards ────────────────────────────── */
 .home-discovery { margin: 0.8rem 0 1.15rem; }
 .home-discovery__head { margin-bottom: 1.15rem; }
@@ -12044,6 +12079,14 @@ details[open] .sc2-info__summary::before { transform: rotate(90deg); }
   .home-top-bg { padding-bottom: 12px; margin-bottom: 12px; }
   .hme { margin: 8px auto; }
 }
+/* 대표 2026-12-23 "1280px 적용" — PC 메인 본문을 머리 줄·바닥(siteChrome.css)과 같은 1,280px로 맞추고 회색 바탕·구역 간격. 지도·목록 칸(.hmx)과 아래 구역은 components/home/nearHome.css.
+   .home-page는 모바일도 쓰는 이름이라 .layout--d(PC 틀)로만 건다. */
+.layout--d .layout__main:has(> .home-page) { max-width: 1320px; }
+.layout--d .home-page .home-top-bg { background: transparent; border-bottom: 0; padding: 0; margin-bottom: 32px; }
+.layout--d .home-page .home-brand-hero { border-radius: 16px; overflow: hidden; margin-bottom: 28px; }
+.layout--d .home-page .hme.hmx { margin: 0; }
+.layout--d .home-page .pjs { padding-top: 40px; margin-bottom: 40px; }
+.layout--d .home-page .home-featured__title, .layout--d .home-page .home-section__title { margin: 0 0 14px; font-size: 20px; font-weight: 800; }
 @media (max-width: 760px) {
   .hme { margin: 12px 12px 20px; display: flex; flex-direction: column; height: auto; border-radius: 14px; }
   .hme__controls { height: min(420px, 55vh); border-right: 0; overflow-y: auto; }
@@ -12425,6 +12468,10 @@ details[open] .sc2-info__summary::before { transform: rotate(90deg); }
   .jd2-header__actions .jd2-meta-date--top { position: absolute; right: calc(100% + 12px); top: 50%; transform: translateY(-50%); white-space: nowrap; }
   .jd2-header .jd2-hl-salary__note { display: none; }
 }
+/* 직무마다 급여가 다른 공고의 상단 급여(대표 2026-12-26): 문구 자리에 직무별 금액을 한 줄씩. */
+.jd2-header .jd2-hl-salary .jd2-hl-salary__val--roles { display: grid; gap: 1px; font-size: 16px; line-height: 1.35; font-weight: 700; }
+.jd2-header .jd2-hl-salary__role > span:first-child { color: #334155; font-weight: 600; }
+@media (max-width: 760px) { .jd2-header .jd2-hl-salary .jd2-hl-salary__val--roles { font-size: 14px; } }
 @media (max-width: 760px) {
   .jd2-header__actions { display: contents; }
   .jd2-header__actions .jd2-meta-date--top { display: none; }
@@ -12492,6 +12539,8 @@ details[open] .sc2-info__summary::before { transform: rotate(90deg); }
 /* #563 데모(Lee 2026-11-08): 상세요강 ④ 간편 템플릿 모양 — 업종 그림 머리(왼쪽 하얗게 흐림 위 검정 회사·제목) + 소제목 막대를 템플릿 색으로. */
 .jd2-desc-visual { position: relative; margin: 0 0 2rem; aspect-ratio: 708 / 300; overflow: hidden; border-radius: 6px; background: #eef0f3; }
 .jd2-desc-visual__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.jd2-desc-visual__logo { position: absolute; z-index: 2; top: 50%; right: 9%; width: 21%; aspect-ratio: 1; padding: 3%; box-sizing: border-box; transform: translateY(-50%); border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.jd2-desc-visual__logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .jd2-desc-visual::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: linear-gradient(90deg, rgba(255,255,255,.92) 0%, rgba(255,255,255,.78) 42%, rgba(255,255,255,0) 68%); }
 .jd2-desc-visual__company { position: absolute; z-index: 2; top: 22%; left: 6%; max-width: 50%; margin: 0; font-size: 1.05rem; line-height: 1.35; color: #202020; }
@@ -12732,7 +12781,7 @@ details[open] .sc2-info__summary::before { transform: rotate(90deg); }
 .jd2-page--v2 .jd2-salary-row { display: contents; }
 .jd2-page--v2 .jd2-salary-row__label { font-size: 14px; font-weight: 600; color: #475569; }
 .jd2-page--v2 .jd2-salary-row__amount { font-size: 15px; font-weight: 700; color: #e53935; }
-@media (max-width: 640px) { .jd2-page--v2 .jd2-salary-rows { column-gap: .75rem; } .jd2-page--v2 .jd2-salary-row__amount { font-size: 14px; } }
+@media (max-width: 640px) { .jd2-page--v2 .jd2-salary-rows { column-gap: .75rem; grid-template-columns: minmax(0, max-content) minmax(45%, 1fr); } .jd2-page--v2 .jd2-salary-row__amount { font-size: 14px; } }
 
 /* 상세 ④ 꾸민 본문(Lee 2026-11-10 "이런 식으로 좀 화려하게", 알바몬 쿠팡 공고 참고) — src/components/DetailRich.tsx.
    색: 업종별(--jd2-head 바탕, --jd2-bar 형광펜, --jd2-point 아이콘·화살표·버튼 — albamonTemplate DETAIL_PALETTE), 금액 빨강(#e53935, 위 급여와 같음)·흰 카드·검정 글자는 모든 업종 같음. */
@@ -12767,3 +12816,14 @@ details[open] .sc2-info__summary::before { transform: rotate(90deg); }
   .jd2-mobile-cta__inner { min-width: 0; }
   .jd2-mobile-cta__call, .jd2-mobile-cta__zalo, .jd2-mobile-cta__apply { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* 2026-11-28: 휴대폰(≤640px)만 — 웹 /cong-dong 목록 표와 /ho-so 이력서 만들기가 화면보다 넓어 옆으로 밀리던 것(390px에서 가로 659·477px). PC 규칙 변경 없음.
+   표: 제목 칸의 한 줄 말줄임(white-space: nowrap)이 자동 폭 표를 넓히므로 고정 폭 표로. 이력서: 한 칸 격자 최소 폭을 0으로, 미리보기는 자기 안에서만 옆으로 넘김. */
+@media (max-width: 640px) {
+  .community-table { table-layout: fixed; }
+  .cv-builder__split { grid-template-columns: minmax(0, 1fr); }
+  .cv-builder__preview-wrap { min-width: 0; overflow-x: auto; }
+}
+
+/* 이메일 지원 버튼(Lee 2026-11-30): Zalo 버튼과 같은 틀, 색만 구분 */
+.jd2-mobile-cta__zalo.jd2-contact-email, .jd2-aside-contact__zalo.jd2-contact-email { background: #475569; border-color: #475569; color: #fff; }

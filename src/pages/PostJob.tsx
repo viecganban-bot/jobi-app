@@ -8,88 +8,28 @@ import { VN_WARDS_BY_PROVINCE } from '../data/vnWards'
 import { SUBCATEGORY_LABELS } from '../data/subcategories'
 import { useAuth } from '../context/AuthContext'
 import { useJobs } from '../context/JobsContext'
+import { publishedNotice } from '../lib/jobPolicyWrite'
 import { checkIsEmployer } from '../lib/accountRoles'
 import { supabase } from '../lib/supabase'
 import VietMapPinPicker from '../components/job-form/VietMapPinPicker'
 import { findRegionCenter } from '../lib/jobCoords'
 import { shrinkImage } from '../lib/imageResize'
 import { RECRUITMENT_LABELS, SHIFT_LABELS } from '../lib/jobConditions'
-import { BENEFIT_TAG_OPTIONS, composeAge, composeDescription, composeHires, composeHours, composeLocation, composeSalary, normalizeVnPhone, type GenderChoice, type PayUnit } from '../lib/postJobForm'
+import { BENEFIT_TAG_OPTIONS, composeAge, composeDescription, composeHires, composeHours, composeLocation, composeSalary, normalizeVnPhone, type PayUnit } from '../lib/postJobForm'
 import type { PinPoint } from '../components/job-form/LocationPinPicker'
 import { PREVIEW_KEY } from '../lib/postJobPreview'
+import { addDays, buildJobFields, emptyPostForm, occupationNotice, preferenceText as preferenceTextOf, processText as processTextOf, workText, salaryNoteText as salaryNoteTextOf, saveJobPin, uploadJobPhotos, validatePostForm, type PostFieldKey } from '../lib/postJobSubmit'
 import { AlbamonTemplateEditor } from '../components/template/AlbamonTemplate'
 import { sanitizeTemplateHtml } from '../lib/templateHtml'
 import { EMPTY_CONDITIONS, type JobConditions } from '../lib/jobConditions'
 import type { JobCategory, ShiftType } from '../types/job'
+import { T, useT } from '../lib/i18n'
 
 // 2026-10-30 Lee: 공고 작성 체크리스트 순서(① 근무조건 ② 모집조건 ③ 근무지역 ④ 상세요강). 필수 9개 = 급여·근무시간·고용형태·업직종·모집마감·모집인원·주소·업무 내용·연락처.
-const emptyForm = {
-  title: '',
-  company: '',
-  // 'khac'(기타)가 지금 분류의 fallback(구 'other'는 폐기).
-  category: 'khac' as JobCategory,
-  subcategory: '',
-  salaryAmount: '',
-  salaryUnit: 'month' as PayUnit,
-  salaryNegotiable: false,
-  salaryIncludesOvertime: false,
-  allowance: '',
-  payMethod: '',
-  timeStart: '',
-  timeEnd: '',
-  breakMinutes: '',
-  jobDuration: '',
-  employmentType: '' as '' | 'full_time' | 'seasonal' | 'part_time',
-  // 알바몬처럼 고용형태 하나 더(최대 2개, Lee 2026-11-08) — local_jobs.employment_type_extra
-  employmentTypeExtra: '' as '' | 'contract' | 'internship' | 'collaborator',
-  benefitTags: [] as string[],
-  insurance: false,
-  benefitOther: '',
-  applicationDeadline: '',
-  ongoing: false,
-  hires: '',
-  hiresUndecided: false,
-  ageMin: '',
-  ageMax: '',
-  gender: '' as GenderChoice,
-  genderMale: '',
-  genderFemale: '',
-  education: '',
-  preference: '',
-  street: '',
-  province: '',
-  ward: '',
-  park: '',
-  work: '',
-  overtime: '',
-  environment: '',
-  // Lee 2026-11-08 "4 적용"(알바몬 공고등록 따라 하기): DB 새 칸 없이 기존 칸에 넣는다 — 경력·우대는 preference, 식대·수습은 salaryNote, 접수 방법·담당자 이름은 상세요강 '채용 절차'.
-  beginner: false,
-  withFriends: false,
-  prefPicks: [] as string[],
-  mealAllowance: false,
-  probation: false,
-  applyMethods: ['Gọi điện', 'Nhắn Zalo'] as string[],
-  contactName: '',
-  process: '',
-  employerPhone: '',
-  zalo: '',
-  zaloSameAsPhone: true,
-  urgent: false,
-  laborContractPledge: false,
-  workDays: [] as string[],
-  daysNegotiable: false,
-  hoursNegotiable: false,
-}
+const emptyForm = emptyPostForm
 
 type EmployerCheck = 'checking' | 'employer' | 'guest'
 type PostMode = 'quick' | 'email'
-
-function addDays(n: number): string {
-  const t = new Date()
-  t.setDate(t.getDate() + n)
-  return t.toISOString().slice(0, 10)
-}
 
 function randomPassword(): string {
   const bytes = new Uint8Array(24)
@@ -110,6 +50,7 @@ const Check = ({ checked, onChange, children }: { checked: boolean; onChange: (v
 
 // Lee 2026-11-08 승인(알바몬 공고등록 따라 하기 5번): 임시저장 = 이 브라우저에만 보관(서버·DB 저장 없음). 사진·지도 핀은 넣지 않는다.
 const DRAFT_KEY = 'vgb:postjob-draft'
+const OWN_WARD = '__own'
 const CONTACT_KEY = 'vgb:postjob-contact'
 
 // (키는 lib/postJobPreview.ts 한 곳)
@@ -125,11 +66,12 @@ const PREF_GROUPS = [
 const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
 
 // 업직종 선택 창(알바몬 '업직종을 선택해주세요.'): 검색 + 대분류 | 세부 두 칸 + 취소·확인. 우리 공고는 업직종 1개만 저장.
-function CategoryPicker({ category, subcategory, onClose, onPick }: {
-  category: JobCategory, subcategory: string, onClose: () => void, onPick: (c: JobCategory, sub: string) => void
+function CategoryPicker({ category, subcategory, customJob, onClose, onPick }: {
+  category: JobCategory, subcategory: string, customJob: string, onClose: () => void, onPick: (c: JobCategory, sub: string, custom: string) => void
 }) {
   const [cat, setCat] = useState<JobCategory>(category)
   const [sub, setSub] = useState(subcategory)
+  const [custom, setCustom] = useState(customJob)
   const [q, setQ] = useState('')
   const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase()
   const hits = q.trim() ? ALL_CATEGORIES.flatMap((c) => [
@@ -148,25 +90,31 @@ function CategoryPicker({ category, subcategory, onClose, onPick }: {
         {hits ? (
           <ul className="pj-cat__hits">
             {hits.length ? hits.map((h) => (
-              <li key={h.c + h.id}><button type="button" aria-pressed={cat === h.c && sub === h.id} onClick={() => { setCat(h.c); setSub(h.id); setQ('') }}>{h.label}</button></li>
+              <li key={h.c + h.id}><button type="button" aria-pressed={cat === h.c && sub === h.id} onClick={() => { setCat(h.c); setSub(h.id); setCustom(''); setQ('') }}>{h.label}</button></li>
             )) : <li className="pj-cat__none">Không tìm thấy</li>}
           </ul>
         ) : (
           <div className="pj-cat">
             <div className="pj-cat__col">
               <div className="pj-cat__h">Ngành</div>
-              <ul>{ALL_CATEGORIES.map((c) => <li key={c}><button type="button" aria-pressed={cat === c} onClick={() => { setCat(c); if (c !== cat) setSub('') }}>{CATEGORY_LABELS[c]}</button></li>)}</ul>
+              <ul>{ALL_CATEGORIES.map((c) => <li key={c}><button type="button" aria-pressed={cat === c} onClick={() => { setCat(c); if (c !== cat) setSub('') }}><T>{CATEGORY_LABELS[c]}</T></button></li>)}</ul>
             </div>
             <div className="pj-cat__col">
               <div className="pj-cat__h">Chi tiết</div>
-              {subs ? <ul>{Object.entries(subs).map(([id, l]) => <li key={id}><button type="button" aria-pressed={sub === id} onClick={() => setSub(sub === id ? '' : id)}>{l}</button></li>)}</ul>
+              {subs ? <ul>{Object.entries(subs).map(([id, l]) => <li key={id}><button type="button" aria-pressed={sub === id} onClick={() => { setSub(sub === id ? '' : id); setCustom('') }}>{l}</button></li>)}</ul>
                 : <p className="pj-cat__none">Ngành này không có phân loại chi tiết.</p>}
             </div>
           </div>
         )}
+        {/* 목록에 없는 업종은 직접 쓴다(대표 2026-12-26) — 목록을 내리지 않아도 늘 보이는 한 줄 */}
+        <label className="pj-cat__own">
+          <span>Không có trong danh sách?</span>
+          <input className="pj-input" maxLength={40} value={custom} placeholder="Tự nhập ngành nghề, ví dụ: Thợ sửa khóa"
+            onChange={(e) => { setCustom(e.target.value); if (e.target.value.trim()) setSub('') }} />
+        </label>
         <div className="pj-cat__foot">
           <button type="button" className="pj-btn-ghost" onClick={onClose}>Hủy</button>
-          <button type="button" className="pj-btn-main" onClick={() => onPick(cat, sub)}>Xác nhận</button>
+          <button type="button" className="pj-btn-main" onClick={() => onPick(cat, sub, custom.trim())}>Xác nhận</button>
         </div>
       </section>
     </div>
@@ -174,6 +122,7 @@ function CategoryPicker({ category, subcategory, onClose, onPick }: {
 }
 
 export function PostJob() {
+  const tr = useT()
   const navigate = useNavigate()
   const { user } = useAuth()
   const { addPostedJob } = useJobs()
@@ -188,6 +137,10 @@ export function PostJob() {
   const imagePreview = photos[0]?.url ?? null
   const clearPhotos = () => setPhotos([])
   const [catOpen, setCatOpen] = useState(false)
+  // 동·읍·면이 목록에 없으면(옛 이름 등) 직접 쓴다(대표 2026-12-26). 임시 저장을 불러온 값도 목록에 없으면 직접 쓴 것으로 본다.
+  const wardList = VN_WARDS_BY_PROVINCE[form.province] ?? []
+  const [wardTyping, setWardTyping] = useState(false)
+  const wardOwn = !!form.province && (wardTyping || (!!form.ward && !wardList.includes(form.ward)))
   const fileInputRef = useRef<HTMLInputElement>(null)
   const errorRef = useRef<HTMLParagraphElement>(null)
 
@@ -211,6 +164,7 @@ export function PostJob() {
     if (error) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, [error])
 
+  const fieldRefs: Record<PostFieldKey, RefObject<HTMLElement | null>> = { title: titleRef, company: companyRef, salary: salaryRef, time: timeRef, employment: employmentRef, deadline: deadlineRef, hires: hiresRef, age: ageRef, street: streetRef, description: descriptionRef, phone: employerPhoneRef, zalo: zaloRef }
   function goToField(ref: RefObject<HTMLElement | null>) {
     ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     ref.current?.focus()
@@ -252,6 +206,10 @@ export function PostJob() {
     try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); if (d?.at) setDraftAt(d.at) } catch { /* 저장소를 못 쓰면 넘어간다 */ }
   }, [])
   const flash = (t: string) => { setToast(t); window.setTimeout(() => setToast(''), 2000) }
+  const clearForm = () => {
+    if (!window.confirm(tr('Xoá toàn bộ nội dung đã nhập?'))) return
+    setForm(emptyForm); setConditions(EMPTY_CONDITIONS); setPin(null); clearPhotos()
+  }
   const saveDraft = () => {
     const at = new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ at, form, conditions })); flash('Đã lưu tạm trên trình duyệt này') } catch { flash('Không lưu được trên trình duyệt này') }
@@ -262,8 +220,8 @@ export function PostJob() {
   }
   const dropDraft = () => { try { localStorage.removeItem(DRAFT_KEY) } catch { /* 무시 */ } setDraftAt(null) }
   const [guestEmail, setGuestEmail] = useState('')
-  const [guestSuccess, setGuestSuccess] = useState<{ jobId: string; manageUrl: string } | null>(null)
-  const [emailSuccess, setEmailSuccess] = useState<{ jobId: string; email: string } | null>(null)
+  const [guestSuccess, setGuestSuccess] = useState<{ jobId: string; manageUrl: string; published: boolean } | null>(null)
+  const [emailSuccess, setEmailSuccess] = useState<{ jobId: string; email: string; published: boolean } | null>(null)
 
   useEffect(() => {
     if (!user) { setEmployerCheck('guest'); return }
@@ -287,9 +245,9 @@ export function PostJob() {
   }
 
   // 4번: 기존 칸에 넣을 글(제출·미리보기 공용)
-  const preferenceText = () => [form.beginner && 'Không cần kinh nghiệm', form.withFriends && 'Có thể đi làm cùng bạn bè', ...form.prefPicks, form.preference.trim()].filter(Boolean).join(', ')
-  const processText = () => [form.process.trim(), form.applyMethods.length ? `Cách ứng tuyển: ${form.applyMethods.join(', ')}` : '', form.contactName.trim() ? `Người liên hệ: ${form.contactName.trim()}` : ''].filter(Boolean).join('\n')
-  const salaryNoteText = () => [form.allowance.trim() && `Phụ cấp·Thưởng: ${form.allowance.trim()}`, form.mealAllowance && 'Phụ cấp ăn riêng', form.probation && 'Có thời gian thử việc', form.payMethod && `Trả lương: ${form.payMethod}`].filter(Boolean).join('; ')
+  const preferenceText = () => preferenceTextOf(form)
+  const processText = () => processTextOf(form)
+  const salaryNoteText = () => salaryNoteTextOf(form)
   const saveContact = () => { try { localStorage.setItem(CONTACT_KEY, JSON.stringify({ name: form.contactName.trim(), phone: form.employerPhone.trim() })); flash('Đã lưu thông tin người liên hệ') } catch { flash('Không lưu được trên trình duyệt này') } }
 
   // 3번 미리보기: 지금 입력값으로 상세 화면을 새 창에 그대로(저장·등록 없음). 빈 칸은 빈 채로.
@@ -305,7 +263,7 @@ export function PostJob() {
       salaryBasis: form.salaryIncludesOvertime && !form.salaryNegotiable ? 'total_with_overtime' : undefined,
       salaryNote: salaryNoteText() || undefined,
       location: composeLocation(form.street, form.ward, form.province, form.park) ?? [form.street, form.ward, form.province].filter(Boolean).join(', '),
-      description: composeDescription({ work: form.work, overtime: form.overtime, environment: form.environment, process: processText(), benefitOther: form.benefitOther }) ?? '',
+      description: composeDescription({ work: workText(form), overtime: form.overtime, environment: form.environment, process: processText(), benefitOther: form.benefitOther }) ?? '',
       hours: hours || undefined, jobDuration: form.jobDuration || undefined, employmentType: form.employmentType || undefined,
       employmentTypeExtra: form.employmentTypeExtra || undefined, descriptionHtml: tplHtml || undefined,
       workDays: form.daysNegotiable ? 'Thỏa thuận' : (form.workDays.length ? form.workDays.join(', ') : undefined),
@@ -327,35 +285,14 @@ export function PostJob() {
     e.preventDefault()
     setError(null)
 
-    const salary = composeSalary(form.salaryAmount, form.salaryUnit, form.salaryNegotiable)
-    const hours = form.hoursNegotiable ? 'Thỏa thuận' : composeHours(form.timeStart, form.timeEnd, form.breakMinutes)
-    const hires = composeHires(form.hires, form.hiresUndecided, form.gender, form.genderMale, form.genderFemale)
-    const age = composeAge(form.ageMin, form.ageMax)
-    const location = composeLocation(form.street, form.ward, form.province, form.park)
-    const description = composeDescription({ work: form.work, overtime: form.overtime, environment: form.environment, process: processText(), benefitOther: form.benefitOther })
-    const phone = normalizeVnPhone(form.employerPhone)
-    const zalo = form.zaloSameAsPhone ? phone : (form.zalo.trim() ? normalizeVnPhone(form.zalo) : null)
-    const deadlineChosen = form.ongoing || !!form.applicationDeadline.trim() || quickGuestMode
-    const requiredFields: { valid: boolean; message: string; ref: RefObject<HTMLElement | null> }[] = [
-      { valid: !!form.title.trim(), message: 'Vui lòng nhập tiêu đề công việc.', ref: titleRef },
-      { valid: !!form.company.trim(), message: 'Vui lòng nhập tên công ty / đơn vị.', ref: companyRef },
-      { valid: !!salary, message: 'Vui lòng nhập mức lương (hoặc chọn Thỏa thuận).', ref: salaryRef },
-      { valid: !!hours, message: 'Vui lòng nhập giờ bắt đầu và kết thúc.', ref: timeRef },
-      { valid: !!form.employmentType, message: 'Vui lòng chọn hình thức làm việc.', ref: employmentRef },
-      { valid: deadlineChosen, message: 'Vui lòng chọn hạn nộp hồ sơ hoặc Tuyển liên tục.', ref: deadlineRef },
-      { valid: !!hires, message: 'Vui lòng nhập số lượng tuyển (hoặc chọn Chưa xác định).', ref: hiresRef },
-      { valid: age !== null, message: 'Độ tuổi không hợp lệ (15–70, từ nhỏ đến lớn).', ref: ageRef },
-      { valid: !!location, message: 'Vui lòng nhập số nhà/đường, chọn tỉnh/thành và phường/xã.', ref: streetRef },
-      { valid: !!description, message: 'Vui lòng nhập nội dung công việc.', ref: descriptionRef },
-      { valid: !!phone, message: 'Số điện thoại không hợp lệ (ví dụ 0912 345 678).', ref: employerPhoneRef },
-      { valid: form.zaloSameAsPhone || !form.zalo.trim() || !!zalo, message: 'Số Zalo không hợp lệ.', ref: zaloRef },
-    ]
-    const firstInvalid = requiredFields.find((f) => !f.valid)
-    if (firstInvalid) {
-      setError(firstInvalid.message)
-      goToField(firstInvalid.ref)
+    const checked = validatePostForm(form, quickGuestMode)
+    if (!checked.ok) {
+      setError(checked.message)
+      goToField(fieldRefs[checked.field])
       return
     }
+    const { composed } = checked
+    const location = composed.location
     if (employerCheck === 'guest' && postMode === 'email' && !guestEmail.trim()) {
       setError('Vui lòng nhập email để đăng ký.')
       goToField(guestEmailRef)
@@ -364,62 +301,14 @@ export function PostJob() {
 
     setSubmitting(true)
     try {
-      let imageUrl: string | undefined = undefined
-      const imagePaths: string[] = []
-      for (const [i, photo] of photos.entries()) {
-        const ext = photo.file.name.split('.').pop()
-        const path = `${Date.now()}-${i}.${ext}`
-        const { error: uploadError } = await supabase.storage
-          .from('job-images')
-          .upload(path, photo.file, { upsert: true })
-        if (uploadError) throw new Error('Tải ảnh thất bại: ' + uploadError.message)
-        imagePaths.push(path)
-        if (i === 0) imageUrl = supabase.storage.from('job-images').getPublicUrl(path).data.publicUrl
-      }
-
-      const salaryNote = salaryNoteText()
-      const baseFields = {
-        title: form.title.trim(),
-        company: form.company.trim(),
-        category: form.category,
-        subcategory: form.subcategory || undefined,
-        salary: salary!.salary,
-        salaryPeriod: salary!.salaryPeriod,
-        salaryBasis: form.salaryIncludesOvertime && !form.salaryNegotiable ? 'total_with_overtime' as const : undefined,
-        salaryNote: salaryNote || undefined,
-        location: location!,
-        description: description!,
-        hours: hours!,
-        jobDuration: form.jobDuration || undefined,
-        employmentType: form.employmentType || undefined,
-        employmentTypeExtra: form.employmentTypeExtra || undefined,
-        descriptionHtml: sanitizeTemplateHtml(tplHtml) || undefined,
-        workDays: form.daysNegotiable ? 'Thỏa thuận' : (form.workDays.length ? form.workDays.join(', ') : undefined),
-        benefitTags: form.benefitTags.length ? form.benefitTags : undefined,
-        numHires: hires!,
-        genderRequirement: form.gender || undefined,
-        ageRequirement: age || undefined,
-        education: form.education || undefined,
-        preference: preferenceText() || undefined,
-        laborContractPledge: form.laborContractPledge || undefined,
-        socialInsurancePledge: form.insurance || undefined,
-        employerPhone: phone!,
-        zalo: zalo || undefined,
-        urgent: form.urgent,
-        imageUrl,
-        images: imagePaths.length ? imagePaths : undefined,
-        ...conditions,
-        workSchedule: form.workDays.length === 5 ? '5_days' as const : form.workDays.length === 6 ? '6_days' as const : form.workDays.length ? 'other' as const : conditions.workSchedule,
-      }
+      const { imageUrl, imagePaths } = await uploadJobPhotos(photos.map((p) => p.file))
+      const baseFields = buildJobFields(form, conditions, composed, { descriptionHtml: sanitizeTemplateHtml(tplHtml), imageUrl, imagePaths })
       const deadlineOr = (days: number) => form.ongoing ? '' : (form.applicationDeadline.trim() || addDays(days))
 
       // 근무지 핀은 공고 저장 뒤 소유 확인 RPC로 저장한다(실패해도 공고는 유지 — 관리 화면에서 다시 지정 가능).
       const savePin = async (jobId: string, token: string | null) => {
         if (!pin) return
-        const { error: pinError } = await supabase.rpc('set_job_pinned_location', {
-          p_job_id: Number(jobId.replace(/^sb-/, '')), p_token: token, p_address: location!, p_lat: pin.lat, p_lng: pin.lng,
-        })
-        if (pinError) setPinWarning(true)
+        if (!(await saveJobPin(jobId, token, location, pin))) setPinWarning(true)
       }
       const resetForm = () => { setForm(emptyForm); setConditions(EMPTY_CONDITIONS); setPin(null); dropDraft() }
 
@@ -452,7 +341,7 @@ export function PostJob() {
         })
         resetForm()
         clearPhotos()
-        setEmailSuccess({ jobId: job.id, email })
+        setEmailSuccess({ jobId: job.id, email, published: job.active === true })
       } else if (employerCheck === 'guest' && postMode === 'quick') {
         // "Đăng nhanh, không cần đăng ký" — 계정 없이, 클라이언트가 만든
         // 무작위 토큰만으로 등록(local_jobs_guest_insert RLS 참고). 관리자
@@ -473,6 +362,7 @@ export function PostJob() {
         setGuestSuccess({
           jobId: job.id,
           manageUrl: `${window.location.origin}/quan-ly-tin/${rawId}?token=${token}`,
+          published: job.active === true,
         })
       } else {
         // 기존 기업 계정 경로 — 그대로 유지.
@@ -497,7 +387,7 @@ export function PostJob() {
           <h1 className="page-header__title">Đăng tin thành công!</h1>
         </header>
         <div className="form-card">
-          <p>Tin của bạn đã hiển thị công khai ngay bây giờ.</p>
+          <p>{publishedNotice(guestSuccess.published)}</p>
           {pinWarning && <p className="jcf-help">Chưa lưu được vị trí trên bản đồ. Bạn có thể chọn lại ở trang quản lý tin.</p>}
           <p>
             <strong>Lưu lại link này để sau này chỉnh sửa hoặc ngừng đăng tin</strong> — vì bạn đăng không qua tài
@@ -531,7 +421,7 @@ export function PostJob() {
           <h1 className="page-header__title">Đăng tin thành công!</h1>
         </header>
         <div className="form-card">
-          <p>Tin của bạn đã hiển thị công khai ngay bây giờ.</p>
+          <p>{publishedNotice(emailSuccess.published)}</p>
           <p>
             Chúng tôi đã gửi một email đến <strong>{emailSuccess.email}</strong> để bạn đặt mật khẩu — dùng email
             đó để đăng nhập và quản lý tin đăng trong bảng điều khiển nhà tuyển dụng sau này.
@@ -610,11 +500,13 @@ export function PostJob() {
           <Row label="Ngành nghề" req>
             {/* 알바몬 '업직종 추가하기'처럼 짧은 버튼 → 선택 창(대분류·세부 두 칸). 고르면 버튼 옆에 고른 이름 */}
             <div className="pj-line">
-              <button type="button" className="pj-btn-line pj-btn-line--add" onClick={() => setCatOpen(true)}>+ {form.category === 'khac' && !form.subcategory ? 'Chọn ngành nghề' : 'Đổi ngành nghề'}</button>
-              {(form.category !== 'khac' || form.subcategory) && (
-                <span className="pj-picked">{CATEGORY_LABELS[form.category]}{form.subcategory && subcategoryOptions?.[form.subcategory] ? ` › ${subcategoryOptions[form.subcategory]}` : ''}</span>
+              <button type="button" className="pj-btn-line pj-btn-line--add" onClick={() => setCatOpen(true)}>+ {form.category === 'khac' && !form.subcategory && !form.customJob ? 'Chọn ngành nghề' : 'Đổi ngành nghề'}</button>
+              {(form.category !== 'khac' || form.subcategory || form.customJob) && (
+                <span className="pj-picked"><T>{CATEGORY_LABELS[form.category]}</T>{form.subcategory && subcategoryOptions?.[form.subcategory] ? ` › ${subcategoryOptions[form.subcategory]}` : ''}{form.customJob && ` › ${form.customJob}`}</span>
               )}
             </div>
+            {/* #717 B(Lee 2026-11-25): 업직종 아래 직업분류 안내 한 줄 — 저장 때와 같은 판정(lib/postJobSubmit.occupationNotice). 틀·순서 그대로. */}
+            {occupationNotice(form) && <p className="pj-hint">{occupationNotice(form)}</p>}
             <Check checked={form.beginner} onChange={(v) => set('beginner', v)}>Không cần kinh nghiệm</Check>
           </Row>
           <Row label="Hình thức" req count={`${(form.employmentType ? 1 : 0) + (form.employmentTypeExtra || conditions.recruitmentType === 'agency' ? 1 : 0)}/2`}>
@@ -797,15 +689,19 @@ export function PostJob() {
           </Row>
           <Row label="Khu vực" req count={`${[form.province, form.ward].filter(Boolean).length}/2`}>
             <div className="pj-line">
-              <select className="pj-select" style={{ flex: '1 1 200px' }} value={form.province} onChange={(e) => setForm((f) => ({ ...f, province: e.target.value, ward: '' }))}>
+              <select className="pj-select" style={{ flex: '1 1 200px' }} value={form.province} onChange={(e) => { setWardTyping(false); setForm((f) => ({ ...f, province: e.target.value, ward: '' })) }}>
                 <option value="">Tỉnh / Thành phố</option>
                 {VN_PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
-              <select className="pj-select" style={{ flex: '1 1 200px' }} value={form.ward} disabled={!form.province} onChange={(e) => set('ward', e.target.value)}>
+              <select className="pj-select" style={{ flex: '1 1 200px' }} value={wardOwn ? OWN_WARD : form.ward} disabled={!form.province}
+                onChange={(e) => { const own = e.target.value === OWN_WARD; setWardTyping(own); set('ward', own ? '' : e.target.value) }}>
                 <option value="">Phường / Xã</option>
-                {(VN_WARDS_BY_PROVINCE[form.province] ?? []).map((w) => <option key={w} value={w}>{w}</option>)}
+                {wardList.map((w) => <option key={w} value={w}>{w}</option>)}
+                <option value={OWN_WARD}>Không có trong danh sách — tự nhập</option>
               </select>
             </div>
+            {wardOwn && <input className="pj-input" style={{ marginTop: 8 }} maxLength={60} autoFocus={wardTyping} value={form.ward} onChange={(e) => { setWardTyping(true); set('ward', e.target.value) }}
+              aria-label="Phường / Xã" placeholder="Tự nhập phường / xã, ví dụ: Phường Võ Cường" />}
           </Row>
           <Row label="KCN / Nhà máy">
             <input className="pj-input" value={form.park} onChange={(e) => set('park', e.target.value)} placeholder="Ví dụ: KCN Quế Võ III (tuỳ chọn)" />
@@ -906,7 +802,7 @@ export function PostJob() {
 
         <div className="pj-bar">
           <button type="button" className="pj-bar__ghost" disabled={submitting}
-            onClick={() => { setForm(emptyForm); setConditions(EMPTY_CONDITIONS); setPin(null); clearPhotos() }}>Xoá form</button>
+            onClick={clearForm}>Xoá form</button>
           <button type="button" className="pj-bar__ghost" disabled={submitting} onClick={saveDraft}>Lưu tạm</button>
           <button type="button" className="pj-bar__ghost" disabled={submitting} onClick={() => openPreview(window.innerWidth < 761)}>Xem trước</button>
           <button type="submit" className="pj-bar__main" disabled={submitting || employerCheck === 'checking'}>{submitting ? 'Đang đăng...' : 'Đăng tin'}</button>
@@ -930,6 +826,7 @@ export function PostJob() {
           <button type="button" onClick={() => openPreview(false)}><b>Xem trước</b><span>PC</span></button>
           <button type="button" onClick={() => openPreview(true)}><b>Xem trước</b><span>Mobile</span></button>
         </div>
+        <button type="button" className="pj-side__clear" onClick={clearForm} disabled={submitting}>Xoá form</button>
       </aside>
       {prefOpen && (
         <div className="pj-modal" role="dialog" aria-modal aria-label="Điều kiện ưu tiên" onClick={(e) => { if (e.target === e.currentTarget) setPrefOpen(false) }}>
@@ -952,8 +849,8 @@ export function PostJob() {
           </section>
         </div>
       )}
-      {catOpen && <CategoryPicker category={form.category} subcategory={form.subcategory} onClose={() => setCatOpen(false)}
-        onPick={(category, subcategory) => { setForm((f) => ({ ...f, category, subcategory })); setCatOpen(false) }} />}
+      {catOpen && <CategoryPicker category={form.category} subcategory={form.subcategory} customJob={form.customJob} onClose={() => setCatOpen(false)}
+        onPick={(category, subcategory, customJob) => { setForm((f) => ({ ...f, category, subcategory, customJob })); setCatOpen(false) }} />}
       {toast && <div className="pj-toast" role="status">{toast}</div>}
     </div>
   )

@@ -17,17 +17,19 @@ const PORT = Number(process.env.PGLITE_TEST_PORT || 54329)
 const db = new PGlite()
 await db.exec(`create role anon nologin; create role authenticated nologin;
 create table public.job_posting_rules(rule_key text, check_ref text[]);
-create table public.job_brands(id int, name text, slug text, category text, domain text, logo_url text, initial text, color text, active boolean, featured boolean);
+create table public.job_brands(id int, name text, slug text, category text, domain text, logo_url text, apply_logo_to_jobs boolean, initial text, color text, active boolean, featured boolean);
 create table public.job_brand_aliases(brand_id int, alias text, is_primary boolean, active boolean);
 create table public.job_work_locations(job_id bigint, raw_address text, point_kind text, location_verified boolean, lat double precision, lng double precision);
 create table public.map_r1_location_jobs(job_id bigint, result jsonb);
 create table public.map_r1_unlocated(job_id bigint, reason text);
-create table public.local_jobs (id bigint primary key, origin text, title text default '', company text, contact_name text, salary text, salary_min numeric, salary_max numeric, salary_period text,
+create table public.local_jobs (id bigint primary key, origin text, source_url text, title text default '', company text, contact_name text, salary text, salary_min numeric, salary_max numeric, salary_period text,
   location text, description text, source_text text, ocr_text text, images jsonb default '[]', image_url text, company_domain text, logo_lookup jsonb, employer_phone text, contact_zalo text,
   category text, occupation_code text, hours text, work_days text, age_requirement text, gender_requirement text, education text, preference text, num_hires text, language_requirement text,
   age_min int, age_max int, publish_gate_reason text, recruitment_regions jsonb, required_documents text, shuttle_bus boolean, dormitory boolean, meal_provided boolean, employment_type text, work_period text, application_deadline date,
   active boolean default true, admin_hidden boolean not null default false, ocr_check jsonb, urgent boolean, created_at timestamptz default now(), updated_at timestamptz default now());`)
 for (const f of ['20261101110000_job_inspect_content_hash.sql', '20261101170000_inspect_keep_public.sql', '20261113000000_inspect_gate_employer_legacy.sql']) await db.exec(read(`../migrations/${f}`))
+// 판정 칸 쓰기 입구(#1171 B단계) — 검사표가 다른 공개 규정에 막힌 뒤 기록을 고치는 쓰기가 이 함수를 부른다
+await db.exec('create role service_role nologin;\n' + read('../migrations/20261201100000_job_judgment_write.sql'))
 // 실제 DB 공개 게이트(연락처·근무지 없으면 크롤러 공고 공개 거부) — 함수·트리거 부분만(그 뒤는 규정 표 갱신이라 이 시험 표에 없음). 이 트리거는 거부할 때 inspect_hold를 남기지 않는다.
 await db.exec(read('../migrations/20261101190000_db_publish_gate.sql').split('-- 기존 공고에 계산값을')[0])
 

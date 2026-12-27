@@ -6,6 +6,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { R2_ORACLE } from '../../src/lib/r2Oracle.fixtures.ts'
 import { ALLOWED_AREAS, AREA_TITLES } from '../../src/lib/r2Areas.fixtures.ts'
 import { buildDescriptionFromSources } from '../../src/lib/jobDescriptionBuild.ts'
+import { phonesIn, stripPhones } from '../../src/lib/jobDetailSections.ts'
 
 const base = process.env.BASE_URL || 'http://127.0.0.1:4190'
 if (!['127.0.0.1', 'localhost'].includes(new URL(base).hostname)) throw new Error('local replay only')
@@ -40,7 +41,8 @@ try {
     await context.route('https://edhuesdnuxlbcfephutq.supabase.co/**', (route) => {
       const url = new URL(route.request().url())
       if (url.pathname.includes('/storage/')) return route.fulfill({ contentType: 'image/png', body: readFileSync('public/logo.png') })
-      return route.fulfill({ json: url.pathname.split('/').at(-1) === 'local_jobs' ? [row] : [], headers: { 'content-range': '0-0/1' } })
+      const name = url.pathname.split('/').at(-1)
+      return route.fulfill({ json: name === 'local_jobs' ? [row] : name === 'public_job_texts' ? [{ id: row.id, description: row.description, description_html: null, has_phone: !!row.employer_phone, has_contact: phonesIn(o.source).length > 0 }] : [], headers: { 'content-range': '0-0/1' } })
     })
     await context.route('**/api/map-locations?**', (r) => r.fulfill({ json: { points: {} } }))
     const page = await context.newPage()
@@ -68,7 +70,18 @@ try {
     }
     const missingAreas = Object.keys(AREA_TITLES).filter((k) => !(k in areaText))
     checks++; if (missingAreas.length) failures.push(`✗ [${o.id}/${width}px] 승인된 영역 제목 없음: ${missingAreas.map((k) => k + AREA_TITLES[k]).join(', ')} (공고에 값이 없으면 영역이 빠질 수 있음 — 확인 필요)`)
-    for (const f of o.facts) {
+    // 대표 2026-12-06 "상세 페이지 하단 전화번호 지움" → 2026-12-08 "전화번호 노출 다 삭제": 이 검사는 줄이 맞는 칸에 있는지만 본다 — 기대 줄에서 번호를 뺀 나머지로 대조하고,
+    // 나머지가 없으면(번호뿐인 줄) 연락 버튼(a[data-contact] — 번호는 누를 때만 받음)이 있는지 본다. 번호가 화면 글자로 보이는지는 운영 화면 검사(app-smoke noVisiblePhone)가 막는다.
+    for (const f0 of o.facts) {
+      const linePhones = new Set(phonesIn(f0.evidence))
+      const rest = linePhones.size ? stripPhones(f0.evidence, linePhones) : f0.evidence
+      if (!rest) {
+        checks++
+        const hasButton = await page.locator('a[data-contact]').count() > 0
+        if (!hasButton) failures.push(`✗ [${o.id}/${width}px] "${f0.evidence}" 연락 버튼(전화·Zalo)이 없음`)
+        continue
+      }
+      const f = { ...f0, evidence: rest }
       const found = classify(areaText, f)
       const allowed = ALLOWED_AREAS[f.section]
       checks++

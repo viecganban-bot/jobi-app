@@ -1,0 +1,26 @@
+/* 지도 화면(/ban-do) — 메인 지도 부품을 화면 높이에 맞춰 크게(대표 2026-12-26). 지도·목록 모양은 home/nearHome.css 그대로. */
+.mapview { max-width: 1320px; margin: 0 auto; padding: 20px 20px 32px; }
+.mapview__head { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 14px; }
+.mapview__head h1 { margin: 0; font-size: 24px; font-weight: 800; color: #111827; }
+.mapview__search { position: relative; display: flex; gap: 8px; width: min(520px, 50%); }
+.mapview__search > input { flex: 1; min-width: 0; height: 44px; padding: 0 16px; border: 1px solid #cdd3d9; border-radius: 10px; background: #fff; font: inherit; font-size: 15px; }
+.mapview__search > input:focus-visible { outline: 2px solid var(--near-green); outline-offset: -1px; }
+.mapview__search > button { flex: none; height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--near-green); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.mapview__drop { position: absolute; top: 50px; left: 0; right: 0; z-index: 600; padding: 8px 0; border: 1px solid #cdd3d9; border-radius: 10px; background: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .14); }
+.mapview__drop > div { display: flex; justify-content: space-between; padding: 4px 16px; font-size: 13px; color: #6b7280; }
+.mapview__drop > div button { border: 0; background: none; color: #6b7280; font: inherit; text-decoration: underline; cursor: pointer; }
+.mapview__drop p { margin: 0; padding: 8px 16px; font-size: 14px; color: #6b7280; }
+.mapview__drop ul { max-height: 280px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.mapview__drop li button { display: block; width: 100%; padding: 10px 16px; border: 0; background: none; color: #1f2937; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.mapview__drop li button:hover { background: var(--near-green-soft); }
+.mapview .near-head h2 { display: none; }
+.mapview .hme.hmx { --hmx-h: clamp(440px, calc(100vh - 425px), 900px); margin: 0; }
+
+@media (max-width: 760px) {
+  .mapview { padding: 14px 0 0; }
+  .mapview__head { flex-direction: column; align-items: stretch; gap: 10px; margin: 0 14px 12px; }
+  .mapview__head h1 { font-size: 20px; }
+  .mapview__search { width: 100%; }
+  .mapview .hme-mobile-toolbar h2 { display: none; }
+  .mapview .hme__map { height: 40vh; flex-basis: 40vh; }
+}

@@ -1,5 +1,6 @@
 import type { Job } from '../types/job'
 import { mealLabel } from './mealBenefit'
+import { NO_COMPANY } from './industrialPark'
 import { JOB_SECTIONS, type JobSection } from '../data/jobSchema'
 
 /** 상세 화면 구역(순서·키는 jobSchema.ts가 정본) — 탭 라벨·앵커 id. 탭은 내용을 숨기지 않고 스크롤 이동만 한다. */
@@ -114,8 +115,15 @@ export function contactOf(job: Pick<Job, 'employerPhone' | 'zalo'>): { phone?: s
   return { phone, zalo }
 }
 
+/** 그릴 연락 버튼 종류 — 공개 공고는 번호 없이 가능 여부(hasPhone·hasContact)로 정한다(대표 2026-12-22). 판정은 contactOf와 같다(Zalo가 없으면 전화로). */
+export function contactKindsOf(job: Partial<Pick<Job, 'employerPhone' | 'zalo' | 'hasPhone' | 'hasContact'>>): { phone: boolean; zalo: boolean } {
+  const phone = !!job.employerPhone?.trim() || job.hasPhone === true
+  return { phone, zalo: phone || !!job.zalo?.trim() || job.hasContact === true }
+}
+
 /** 수집 출처가 회사명 대신 넣는 자리표시자("Nhà tuyển dụng Facebook" 등) — 같은 이름이어도 같은 회사가 아니다. */
 export function isGenericCompanyName(name: string | null | undefined): boolean {
   const n = (name ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim()
-  return !n || /^nhà tuyển dụng( facebook| ẩn danh)?$/.test(n) || n === 'facebook' || n === 'ẩn danh'
+  return !n || n === NO_COMPANY.toLowerCase() || /^nhà tuyển dụng( facebook| ẩn danh)?$/.test(n) || n === 'facebook' || n === 'ẩn danh'
+    || /^nhà máy tại (kcn|ccn) /.test(n)   // 회사 이름이 원문에 없는 공단 공장 공고를 부르는 말(industrialPark.shownCompany) — 같은 말이어도 같은 회사가 아니다
 }

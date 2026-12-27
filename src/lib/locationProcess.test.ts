@@ -23,13 +23,12 @@ const result = await resolveAutoLocation({ id: 900001, company: 'Example Robotic
   },
 })
 assert(calls.includes('google:company'), 'known industrial parks must not skip Google address recovery after a miss')
-// #560(Lee 2026-11-09 "잘못된 위치 확정 0건"): 원문은 KCN Yên Phong인데 Google 장소 주소가 그 공단이 아닌 시내 거리면
-// 같은 이름의 다른 사업장(사무실 등)일 수 있어 따르지 않는다 — Google 좌표도, 그 주소의 번지 검증 좌표도 쓰지 않고 공단 단계로 내려간다.
-assert(!(result.kind === 'exact' && result.lat === 21 && result.lng === 105.8), 'Google place outside the named park must not become an exact pin')
-assert(!('source' in result) || !/^Google /.test(String((result as { source?: string }).source)), 'never the Google company coordinate')
+// Lee 2026-11-23: Google이 같은 이름 1곳을 찾으면 번지·공단이 원문과 달라도 추가 검증 없이 채택한다(예전 #560 판정은 Google 후보에 더 쓰지 않음).
+// 원래 성 안 검사는 resolveMain이 그대로 한다. 같은 이름 후보가 여럿일 때만 거리·번지·공단으로 좁힌다.
+assert(result.kind === 'exact' && result.lat === 21.2 && result.lng === 106 && /^Google company/.test(String(result.source)), 'single same-name Google place is adopted as the exact pin: ' + JSON.stringify(result))
 // 2026-11-11 Lee 절대 원칙 "위치를 모르면 마음대로 찍지 마": 대략 위치(동·시·공단 중심)는 핀 없이 못 찾음 — 예전 대략 핀 기대값을 바꿈
 assert(result.kind === 'unresolved' ? !('lat' in result) : (result.address === original && result.workLocationId === 55), 'canonical writer target identity must remain the original work location (or no pin)')
-assert(result.evidence?.includes('google:park_mismatch'), 'why Google was not followed must be retained as evidence')
+assert(result.evidence?.includes('single_core_name'), 'why Google was followed must be retained as evidence')
 console.log('locationProcess: industrial-park recovery, address replay and canonical target passed')
 const missed = await resolveAutoLocation({ id: 900002, company: 'Example Robotics', location: original, targets: [] }, {
   async cached() { return null }, async cache() {}, async reserve() { return true }, async request() { return [] },

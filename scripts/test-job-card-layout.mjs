@@ -24,8 +24,8 @@ try {
   const cards = cases.map(job => renderToStaticMarkup(createElement(JobCard, { job: { ...data, ...job }, isApplied: false })))
   // This fails on the original bug, before any production edit.
   for (const [i, html] of cards.entries()) assert.match(html, /class="jc__logo-wrap"/, `case ${cases[i].id} must preserve poster slot`)
-  // 2026-11-11 Lee "3개 사진이 안 맞는데": 과자 공장 카드는 상세 ④와 같은 과자 공장 그림(같은 로고 칸, 같은 우리 폴더)
-  const candy = renderToStaticMarkup(createElement(JobCard, { job: { ...data, id: 'test-candy', company: 'CTY BÁNH KẸO HỮU NGHỊ', title: 'TUYỂN LIÊN TỤC NAM/NỮ' }, isApplied: false }))
+  // 2026-11-11 Lee "3개 사진이 안 맞는데": 과자 공장 카드는 상세 ④와 같은 과자 공장 그림(같은 로고 칸, 같은 우리 폴더). 대표 2026-12-14: 공장 종류는 낱말이 아니라 저장된 사진 분류(photoClass)에서 온다 — 이 공고의 분류를 함께 준다(기대값은 그대로).
+  const candy = renderToStaticMarkup(createElement(JobCard, { job: { ...data, id: 'test-candy', company: 'CTY BÁNH KẸO HỮU NGHỊ', title: 'TUYỂN LIÊN TỤC NAM/NỮ', occupationCode: '8212', photoClass: { env: 'nha_may', product: 'food-banhkeo', evidence: 'BÁNH KẸO', v: 1 } }, isApplied: false }))
   assert.match(candy, /src="\/images\/template\/07-food-banhkeo\.jpg"/, 'candy factory card uses the same candy factory art as the detail header')
   assert.match(candy, /class="jc__logo-wrap"/, 'candy factory keeps the same logo slot')
   browser = await chromium.launch({ headless: true })
@@ -46,13 +46,27 @@ try {
     assert.deepEqual(bounds[2], bounds[0], `rejected image layout at ${width}px`)
     assert.deepEqual(bounds[3], bounds[0], `stored image layout at ${width}px`)
     assert.deepEqual(bounds[4], bounds[0], `rejected imageUrl with stored image layout at ${width}px`)
-    for (const index of [3, 4]) assert.equal(await page.locator('.jc__logo').nth(index).getAttribute('src'), 'https://edhuesdnuxlbcfephutq.supabase.co/storage/v1/object/public/job-images/layout-first.png', 'stored image is converted and selected before the industry fallback')
+    for (const index of [3, 4]) assert.equal(await page.locator('.jc__logo').nth(index).getAttribute('src'), 'https://edhuesdnuxlbcfephutq.supabase.co/storage/v1/render/image/public/job-images/layout-first.png?width=192&quality=75', 'stored image is converted to the small card copy and selected before the industry fallback')
     // 2026-11-02 Lee "로고·사진 없는 공고는 업종 사진으로 대신(사람인처럼)": 빈 로고 자리만 업종 대표 사진(public/images/industry),
     // 카드 틀·크기는 그대로. 공고 사진처럼 꾸미지 않고 jc__logo--photo로 구분.
     assert.equal(await page.locator('.jc__logo').count(), 5, 'poster + 2 stored images + 2 industry photos in the same logo slot')
     assert.equal(await page.locator('.jc__logo--photo').count(), 2, 'missing or rejected image uses the industry photo')
     assert.ok((await page.locator('.jc__logo--photo').evaluateAll(els => els.map(e => e.getAttribute('src')))).every(src => /^\/images\/(?:industry|template)\//.test(src ?? '')), 'industry photo comes from our own folder')
     console.log(`JobCard ${width}px: image/missing/blocked-image geometry identical`)
+  }
+  // 대표 2026-12-25: 가까운 순 목록만 지역 앞에 거리를 적는다 — 거리를 안 주면 예전 카드 그대로, 줘도 카드 칸의 자리·크기는 같다.
+  for (const html of cards) assert.doesNotMatch(html, /jc__distance/, 'no distance text unless the list passes one')
+  const near = renderToStaticMarkup(createElement(JobCard, { job: { ...data, ...cases[1] }, isApplied: false, distance: '1,2 km' }))
+  assert.match(near, /<p class="jc__meta"><span class="jc__distance">1,2 km<\/span> · /, 'distance comes first in the place line')
+  for (const width of [390, 1366]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.setContent(`<style>${styles}\n#test-cards{display:grid;grid-template-columns:${width < 600 ? '1fr' : 'repeat(4,minmax(0,1fr))'};gap:14px;align-items:start}</style><div id="test-cards">${cards[1]}${near}</div>`)
+    const [plain, withKm] = await page.locator('.jc').evaluateAll(els => els.map(card => {
+      const o = card.getBoundingClientRect()
+      return [Math.round(o.height), ...['.jc__logo-wrap', '.jc__identity', '.jc__title', '.jc__footer'].flatMap(q => { const b = card.querySelector(q).getBoundingClientRect(); return [b.x - o.x, b.y - o.y, b.width, b.height].map(Math.round) })]
+    }))
+    assert.deepEqual(withKm, plain, `distance keeps the card frame at ${width}px`)
+    console.log(`JobCard ${width}px: distance text keeps the same frame`)
   }
   // Lee 2026-10-30: 여러 직무 공고는 급여 칸 안에서만 직무별 2줄 — 이미지·회사·제목 자리는 기준 카드와 같아야 한다.
   const multi = renderToStaticMarkup(createElement(JobCard, { job: { ...data, id: 'test-multi-role', salary: 'Theo vị trí — xem chi tiết',

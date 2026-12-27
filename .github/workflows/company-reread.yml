@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       field:
-        description: '다시 읽을 칸(company: 회사 이름 / salary: 급여 / agency: 소개소 표시 칸 건수)'
+        description: '다시 읽을 칸(company: 회사 이름 / salary: 급여 / agency: 소개소 표시 칸 건수 / workdays: 근무일 AI — 채워진 공고만, AI 호출 있음)'
         type: choice
-        options: [company, salary, agency]
+        options: [company, salary, agency, workdays]
         default: company
       show_text:
         description: '다른 공고의 원문 앞 8줄도 보기(전화번호 가림)'
@@ -28,6 +28,8 @@ jobs:
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       SHOW_TEXT: ${{ inputs.show_text && '1' || '0' }}
+      # 근무일 AI 다시 읽기(2026-12-10, #1488 정확성 운영 확인)만 AI 열쇠를 받는다. 다른 칸은 AI를 쓰지 않아 빈 값.
+      ANTHROPIC_API_KEY: ${{ inputs.field == 'workdays' && secrets.ANTHROPIC_API_KEY || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

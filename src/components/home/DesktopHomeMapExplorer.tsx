@@ -1,13 +1,13 @@
-import SalaryTicket from './SalaryTicket'
 import type { Job, JobCategory } from '../../types/job'
 import { planJobDirections } from '../../lib/directionsPlan'
-import { getUserLocation, onUserLocation } from '../../lib/userLocation'
+import { getUserLocation, markPromptAsked, onUserLocation } from '../../lib/userLocation'
 import { fitWithNearest } from '../../lib/fitPins'
+import { useMyLocationView } from './useMyLocationView'
 // 메인 중간 영역 — "내 주변 일자리 지도 + 선택한 공고 패널" (2026-10-01).
 // 왼쪽: 탐색 조건(위치·반경 / 급여 / 업종 / Thêm điều kiện) + 지도, 오른쪽: 선택 공고 1차 판단 패널.
 // 지도·거리에는 확인된 근무지만 쓴다(homeMapFilters.verifiedJobPoints). 데이터 필드가 아직 없는
 // 조건은 비활성으로만 보여주고 가짜 판정을 하지 않는다.
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { Briefcase, Clock, LocateFixed, MapPin, X } from 'lucide-react'
 import { useJobs } from '../../context/JobsContext'
@@ -17,34 +17,35 @@ import { findRegionCenter } from '../../lib/jobCoords'
 import { conditionBadges } from '../../lib/jobConditions'
 import {
   DEFAULT_FILTERS, RADIUS_MAX_KM, RADIUS_MIN_KM,
-  verifiedJobPoints,
-  type HomeMapFilterState, type MapJobPoint,
+  formatSalaryOption, verifiedJobPoints,
+  type ExtraConditionKey, type HomeMapFilterState, type MapJobPoint,
 } from '../../lib/homeMapFilters'
 import { formatSearchRadius, normalizeSearchRadius } from '../../lib/homeMapSearch'
 import type { HomeMapMode, NearbyState } from './map/HomeMapTypes'
 import NearbyLifePanel from './NearbyLifePanel'
-import MapAreaSummary from './MapAreaSummary'
-import SearchRadiusInput from './SearchRadiusInput'
 import PlaceDetailPanel from './PlaceDetailPanel'
 import { chainWheelToPage } from './pageScrollChain'
-import MobileDetailSheet from './MobileDetailSheet'
 import { jobsNearPlace, type PickedPlace } from '../../lib/mapPlace'
-import { DEFAULT_VIEWPORT, VIEWPORT_KEY, readViewport, mapSearch, selectedMapEntry, LOCATION_LABELS, validPoint, type RepresentativePoints, type MapBounds } from '../../lib/mapR1'
+import { DEFAULT_VIEWPORT, viewportFromSearch, mapSearch, selectedMapEntry, LOCATION_LABELS, validPoint, type RepresentativePoints, type MapBounds } from '../../lib/mapR1'
 import type { HomeMapViewport } from './map/HomeMapTypes'
+import { mapVisit, type MapOrigin } from '../../lib/mapOrigin'
+import { useAccountMapRegion } from './useAccountMapRegion'
 import { observeInViewOnce } from '../../lib/inViewOnce'
 import SalaryText from '../SalaryText'
+import { T, useLang, useT } from '../../lib/i18n'
+import { sortNear, writeNear, type NearSort } from '../../lib/nearSearch'
+import { useFirstPublished } from '../../lib/useFirstPublished'
+import NearJobList, { NearSortHead, STEP } from './NearJobList'
+import NearChips from './NearChips'
+import PinPopup from './PinPopup'
+import { NewTodaySection } from './HomeRows'
+import './nearHome.css'
 
 const HomeMapCanvas = lazy(() => import('./DesktopHomeMapCanvas'))
-/** 'Ngành nghề'에 처음부터 보이는 그룹 수(공고 많은 순). 나머지는 'Xem thêm'. */
 
 const DEFAULT_REGION = 'Hà Nội'
-/** index.css의 .hme 모바일 레이아웃 기준과 같은 값. */
-const MOBILE_LAYOUT_QUERY = '(max-width: 760px)'
 
-type Origin =
-  | { kind: 'user'; point: MapJobPoint; accuracyMeters: number }
-  | { kind: 'region'; label: string; point: MapJobPoint }
-  | { kind: 'chosen'; point: MapJobPoint }
+type Origin = MapOrigin
 
 function regionOrigin(label: string): Origin | null {
   const point = findRegionCenter(label)
@@ -57,31 +58,43 @@ export interface MapSummaryResult {
   selectionVersion: number
 }
 
-export default function HomeMapExplorer({ onResultsChange, clearCategoryRequest = 0 }: {
+export default function HomeMapExplorer({ onResultsChange, onListTopChange, clearCategoryRequest = 0, showNewToday = true, shownIds, afterMap }: {
   onResultsChange?: (result: MapSummaryResult) => void
+  /** 옆 목록이 처음 보여 주는 공고 번호(쉼표로 이음) — 아래 칸이 같은 공고를 되풀이하지 않게 */
+  onListTopChange?: (ids: string) => void
   clearCategoryRequest?: number
+  showNewToday?: boolean
+  /** 새 일자리 줄에서 뺄, 위쪽 「주요 일자리」에 나온 공고 */
+  shownIds?: readonly string[]
+  /** 지도와 오늘 신규 사이에 두는 칸(주요 일자리) */
+  afterMap?: ReactNode
 } = {}) {
   const { jobs, mapAcceptanceJobs, loading, jobsError } = useJobs()
+  const tr = useT()
+  const { lang } = useLang()
   const mapJobs = useMemo(() => [...jobs, ...mapAcceptanceJobs], [jobs, mapAcceptanceJobs])
-  const [origin, setOrigin] = useState<Origin>(() => regionOrigin(DEFAULT_REGION) ?? { kind: 'region', label: 'Hà Nội', point: { lat: 21.0285, lng: 105.8542 } })
+  // 출발 위치: 이번 방문에서 정한 위치(메모리) → 없으면 기본 Hà Nội(Hoàn Kiếm). 로그인 사용자가 고른 지역은 계정에서 되살린다(대표 2026-12-22, lib/mapOrigin.ts).
+  const [origin, setOriginState] = useState<Origin>(() => mapVisit.origin ?? regionOrigin(DEFAULT_REGION) ?? { kind: 'region', label: 'Hà Nội', point: { lat: 21.0285, lng: 105.8542 } })
+  const setOrigin = (next: Origin) => { mapVisit.origin = next; setOriginState(next) }
   const [initialViewport, setInitialViewport] = useState<HomeMapViewport>(DEFAULT_VIEWPORT)
   const [viewportReady, setViewportReady] = useState(false)
   const [bounds, setBounds] = useState<MapBounds | null>(null)
   const [cameraRequest, setCameraRequest] = useState<HomeMapViewport | undefined>()
-  const [radiusActive, setRadiusActive] = useState(false)
+  const [radiusActive, setRadiusActive] = useState(() => mapVisit.origin?.kind === 'user' || mapVisit.origin?.kind === 'chosen')
   const [pickingOrigin, setPickingOrigin] = useState(false)
   const representatives = useMemo<RepresentativePoints>(() => ({}), [])
   useEffect(() => {
-    try { setInitialViewport(readViewport(localStorage.getItem(VIEWPORT_KEY)) ?? DEFAULT_VIEWPORT) } catch { /* storage disabled */ }
+    setInitialViewport(viewportFromSearch(window.location.search) ?? mapVisit.viewport ?? DEFAULT_VIEWPORT)
     setViewportReady(true)
   }, [])
   // Public job coordinates only. Never send camera/GPS/selected origin to our server.
   const onViewportChange = (v: HomeMapViewport) => {
     setBounds(v.bounds ?? null)
-    try { if (validPoint(v.center)) localStorage.setItem(VIEWPORT_KEY, JSON.stringify({ center: v.center, zoom: v.zoom })) } catch { /* optional persistence */ }
+    mapVisit.bounds = v.bounds ?? null
+    if (validPoint(v.center)) mapVisit.viewport = { center: v.center, zoom: v.zoom }
   }
   const [filters, setFilters] = useState<HomeMapFilterState>(DEFAULT_FILTERS)
-  const [selectionVersion, setSelectionVersion] = useState(0)
+  const [selectionVersion] = useState(0)
   useEffect(() => {
     if (clearCategoryRequest > 0) setFilters(f => ({ ...f, categories: [] }))
   }, [clearCategoryRequest])
@@ -93,6 +106,8 @@ export default function HomeMapExplorer({ onResultsChange, clearCategoryRequest 
   const [pickedPlace, setPickedPlace] = useState<PickedPlace | null>(null)
   const [placeZoomRequest, setPlaceZoomRequest] = useState(0)
   const [mapMode, setMapMode] = useState<HomeMapMode>('street')
+  const [sortBy, setSortBy] = useState<NearSort>('distance')
+  const published = useFirstPublished()
   const locationRequest = useRef(0)
   // 지도는 화면 근처에 처음 보일 때만 불러온다(그 전엔 타일 요청 0). 한 번 불러오면 유지.
   const mapBoxRef = useRef<HTMLDivElement>(null)
@@ -103,20 +118,10 @@ export default function HomeMapExplorer({ onResultsChange, clearCategoryRequest 
     return observeInViewOnce(el, () => setMapInView(true))
   }, [mapInView])
   useEffect(() => () => { locationRequest.current += 1 }, [])
-  // 모바일 레이아웃(index.css의 .hme 760px 기준)에서만 상세를 하단 sheet로 띄운다. SSR·데스크톱은 false.
-  const [isMobileLayout, setIsMobileLayout] = useState(false)
-  useEffect(() => {
-    const query = window.matchMedia(MOBILE_LAYOUT_QUERY)
-    const update = () => setIsMobileLayout(query.matches)
-    update()
-    query.addEventListener('change', update)
-    return () => query.removeEventListener('change', update)
-  }, [])
-  const controlsRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLElement>(null)
   // 필터·패널 스크롤이 끝에 닿으면 같은 휠 동작을 페이지 스크롤로 잇는다(pageScrollChain.ts).
   useEffect(() => {
-    const cleanups = [controlsRef.current, panelRef.current].filter((el): el is HTMLElement => !!el).map(chainWheelToPage)
+    const cleanups = [panelRef.current].filter((el): el is HTMLElement => !!el).map(chainWheelToPage)
     return () => cleanups.forEach((cleanup) => cleanup())
   }, [])
 
@@ -124,7 +129,8 @@ export default function HomeMapExplorer({ onResultsChange, clearCategoryRequest 
   const result = useMemo(() => mapSearch(mapJobs, filters, searchOrigin, radiusActive ? filters.radiusKm : null, bounds, representatives), [mapJobs, filters, origin, radiusActive, bounds, representatives])
   const nearby = result.entries
   const selected = selectedMapEntry(nearby.find(n => n.job.id === selectedId) ?? null, selectedPoint, searchOrigin)
-  const listEntries = result.visibleEntries
+  // 반경을 고르면 반경 안 공고 전체, 아니면 지도 화면 안 공고. 지도가 뜨기 전에는 위치가 있는 공고를 먼저 보여 준다.
+  const listEntries = useMemo(() => radiusActive ? result.radiusJobs : bounds ? result.visibleEntries : result.entries.filter(e => e.point), [result, radiusActive, bounds])
   useEffect(() => {
     onResultsChange?.({ jobs: result.visibleEntries.map(e => e.job), categories: filters.categories, selectionVersion })
   }, [result.visibleEntries, filters.categories, selectionVersion, onResultsChange])
@@ -179,6 +185,7 @@ export default function HomeMapExplorer({ onResultsChange, clearCategoryRequest 
     return onUserLocation(apply)
   }, [])
 
+  const { showMyLocation, changeMapMode } = useMyLocationView(setMapMode, setCameraRequest, () => setCameraRequest(fitWithNearest(origin.point, markersRef.current)))
   const useCurrentLocation = () => {
     setPickingOrigin(false)
     if (typeof navigator === 'undefined' || !navigator.geolocation) { setGeoState('unsupported'); return }
@@ -190,7 +197,10 @@ export default function HomeMapExplorer({ onResultsChange, clearCategoryRequest 
         if (!validPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude })) { setGeoState('denied'); return }
         setRadiusActive(true)
         setOrigin({ kind: 'user', point: { lat: pos.coords.latitude, lng: pos.coords.longitude }, accuracyMeters: pos.coords.accuracy })
-        // 지도 이동은 아래 '내 위치 + 가까운 핀' 맞춤이 한다(2026-10-21)
+        const point = { lat: pos.coords.latitude, lng: pos.coords.longitude }
+        fittedWithPins.current = `${point.lat},${point.lng}`   // 단추로 부른 위치는 핀 맞춤 대신 위성으로 가까이
+        showMyLocation(point)
+        markPromptAsked('allow')   // 다음에 열 때도 내 위치에서 시작
         setGeoState('idle')
       },
       () => { if (request === locationRequest.current) { setGeoState('denied') } },
@@ -198,9 +208,14 @@ export default function HomeMapExplorer({ onResultsChange, clearCategoryRequest 
     )
   }
 
+  // 계정에 저장된 지역 되살리기 — 직접 고른 것과 달리 다시 저장하지 않고, 진행 중인 '내 위치' 요청도 끊지 않는다.
+  const saveRegion = useAccountMapRegion((label) => {
+    const next = regionOrigin(label)
+    if (next) { setOrigin(next); if (!viewportFromSearch(window.location.search)) setCameraRequest({ center: next.point, zoom: 10 }) }
+  })
   const chooseRegion = (label: string) => {
     const next = regionOrigin(label)
-    if (next) { locationRequest.current += 1; setRadiusActive(false); setPickingOrigin(false); setOrigin(next); setCameraRequest({center: next.point, zoom: 10}); setGeoState('idle') }
+    if (next) { saveRegion(label); locationRequest.current += 1; setRadiusActive(false); setPickingOrigin(false); setOrigin(next); setCameraRequest({center: next.point, zoom: 10}); setGeoState('idle') }
   }
 
   const update = (patch: Partial<HomeMapFilterState>) => setFilters((f) => ({ ...f, ...patch }))
@@ -208,7 +223,6 @@ export default function HomeMapExplorer({ onResultsChange, clearCategoryRequest 
   const setRadius = (radiusKm: number) => { update({ radiusKm }); setRadiusActive(true) }
 
   const originLabel = origin.kind === 'user' ? 'Vị trí hiện tại của bạn' : origin.kind === 'chosen' ? 'Điểm đã chọn' : origin.label
-  const emptyReason = loading ? 'Đang tải việc làm…' : jobsError ? 'Chưa tải được đầy đủ việc làm. Vui lòng thử lại sau.' : 'Chưa có việc làm phù hợp với điều kiện đã chọn.'
   const clearRadius = () => { locationRequest.current += 1; setRadiusActive(false); setPickingOrigin(false); setGeoState('idle') }
   const pickOrigin = (point: MapJobPoint) => {
     if (!pickingOrigin || !validPoint(point)) return
@@ -238,123 +252,116 @@ export default function HomeMapExplorer({ onResultsChange, clearCategoryRequest 
       <div className="hme-job__chips">
         <span className="hme-tag">{selected.point ? LOCATION_LABELS[selected.point.kind] : 'Đang xác minh vị trí'}</span>
         {selected.job.salary && <span className="hme-tag hme-tag--salary"><SalaryText job={selected.job} /></span>}
-        {selected.job.urgent && <span className="hme-tag hme-tag--urgent">Tuyển gấp</span>}
-        <span className="hme-tag">{CATEGORY_SHORT[selected.job.category]}</span>
+        {selected.job.urgent && <span className="hme-tag hme-tag--urgent"><T>Tuyển gấp</T></span>}
+        <span className="hme-tag"><T>{CATEGORY_SHORT[selected.job.category]}</T></span>
         {conditionBadges(selected.job).map((b) => (
           <span key={b.key} className={`hme-tag hme-tag--${b.tone}`}>{b.label}</span>
         ))}
       </div>
       <dl className="hme-job__rows">
-        <div><dt><MapPin size={14} aria-hidden /> Khu vực</dt><dd>{selected.job.location || 'Chưa cập nhật'}</dd></div>
-        <div><dt><Clock size={14} aria-hidden /> Giờ làm</dt><dd>{selected.job.hours || 'Chưa cập nhật'}</dd></div>
-        {selected.job.workPeriod && <div><dt><Briefcase size={14} aria-hidden /> Hình thức</dt><dd>{selected.job.workPeriod}</dd></div>}
+        <div><dt><MapPin size={14} aria-hidden /> <T>Khu vực</T></dt><dd>{selected.job.location || 'Chưa cập nhật'}</dd></div>
+        <div><dt><Clock size={14} aria-hidden /> <T>Giờ làm</T></dt><dd>{selected.job.hours || 'Chưa cập nhật'}</dd></div>
+        {selected.job.workPeriod && <div><dt><Briefcase size={14} aria-hidden /> <T>Hình thức</T></dt><dd>{selected.job.workPeriod}</dd></div>}
       </dl>
       {/* 2026-10-21 Lee B안: 버튼 2개(상세 보기 / Google 길찾기). 파란 버튼 3개·긴 안내 문장은 뺐다(전화는 상세 화면에 있음). */}
       <div className="hme-job__actions">
-        <NavLink to={`/viec-lam/${selected.job.id}${selected.job.id.startsWith('acceptance-') ? '?mapAcceptance=1' : ''}`} className="hme-job__detail">Xem chi tiết</NavLink>
-        {directionsHref && <a className="hme-job__dir" href={directionsHref} target="_blank" rel="noopener noreferrer">Chỉ đường</a>}
+        <NavLink to={`/viec-lam/${selected.job.id}${selected.job.id.startsWith('acceptance-') ? '?mapAcceptance=1' : ''}`} className="hme-job__detail"><T>Xem chi tiết</T></NavLink>
+        {directionsHref && <a className="hme-job__dir" href={directionsHref} target="_blank" rel="noopener noreferrer"><T>Chỉ đường</T></a>}
       </div>
       {selected.point?.kind === 'exact' && <NearbyLifePanel state={nearbyState} jobId={selected.job.id} />}
     </div>
   ) : null
 
+  // 대표 2026-12-23 시안(PC): 제목·위치 바꾸기 → 반경·조건 칩 한 줄 → 왼쪽 지도 60% · 오른쪽 공고 목록 40%(목록만 스크롤) → 전체 보기 → 오늘 신규.
+  // 예전 급여·근무 형태·반경 막대는 칩 줄 오른쪽에 그대로 둔다. 모바일 배치는 HomeMapExplorer.
+  const regionValue = origin.kind === 'region' ? origin.label : origin.kind === 'user' ? '__user' : '__chosen'
+  const onLocationSelect = (v: string) => { if (v === '__user') useCurrentLocation(); else if (v !== '__chosen') chooseRegion(v) }
+  const groups = useMemo(() => sortNear(listEntries, sortBy, origin.point, published), [listEntries, sortBy, origin, published])
+  const listTop = groups.flatMap(g => g.entries).slice(0, STEP).map(e => e.job.id).join(',')
+  useEffect(() => { onListTopChange?.(listTop) }, [listTop, onListTopChange])
+  const salaryOptions = [5, 6, 7, 8, 9, 10, 12, 15, 20].map(m => m * 1_000_000)
+  const toggleExtra = (key: ExtraConditionKey) => update({ extras: filters.extras.includes(key) ? filters.extras.filter(k => k !== key) : [...filters.extras, key] })
+  /** 전체 일자리 목록으로 — 위치·반경·조건·정렬을 그대로 넘긴다(좌표는 주소에 넣지 않음, lib/nearSearch) */
+  const allHref = (newOnly = false) => {
+    const p = new URLSearchParams()
+    writeNear(p, { scope: radiusActive ? 'radius' : bounds ? 'map' : 'all', region: origin.kind === 'region' ? origin.label : null, filters, newOnly, byDistance: radiusActive && sortBy === 'distance' })
+    if (sortBy === 'salary') p.set('sort', 'salary')
+    return `/viec-lam/tim-kiem?${p}`
+  }
+  const total = listEntries.length
+  const allTo = allHref()
+
   return (
-    <section className="hme" aria-label="Tìm việc quanh bạn trên bản đồ">
-      <div className="hme__controls" ref={controlsRef}>
-        {/* 위치 + 검색 반경 — 하나의 기능 */}
-        <div className="hme-block">
-          <div className="hme-block__head"><MapPin size={16} aria-hidden /> <span>Vị trí</span></div>
-          {/* 2026-11-03 Lee "저거 꼭 필요한 거야?": 펼침 메뉴·중복 Gần tôi 없이 Gần tôi 1개 + 성 선택 1개만 바로 보인다. */}
-          <div className="hme-loc">
-            <div className="hme-loc__menu">
-              <button type="button" className="hme-loc__use" onClick={useCurrentLocation} disabled={geoState === 'loading'}>
-                <LocateFixed size={15} aria-hidden /> {geoState === 'loading' ? 'Đang xác định vị trí…' : 'Gần tôi'}
-              </button>
-              {geoState === 'denied' && <p className="hme-loc__hint">Không lấy được vị trí. Hãy chọn khu vực bên dưới.</p>}
-              {geoState === 'unsupported' && <p className="hme-loc__hint">Trình duyệt không hỗ trợ định vị. Hãy chọn khu vực.</p>}
-              <label className="hme-loc__select-label" htmlFor="hme-region">Chọn khu vực</label>
-              <select id="hme-region" className="hme-loc__select" value={origin.kind === 'region' ? origin.label : ''}
-                onChange={(e) => chooseRegion(e.target.value)}>
-                {origin.kind !== 'region' && <option value="">{originLabel}</option>}
-                {REGION_MACRO_TABS.map((t) => (
-                  <optgroup key={t.id} label={t.label}>
-                    {t.provinces.map((p) => <option key={p.id} value={p.label}>{p.label}</option>)}
-                  </optgroup>
-                ))}
-              </select>
-            </div>
-          </div>
-          {/* 2026-11-03 Lee "거리재는 거 어디 갔냐 — 그냥 보이게 해": 반경 칸은 항상 보인다. 반경을 고르면 그때부터
-              고른 지역(또는 Gần tôi를 눌렀으면 내 위치) 기준으로 거리 검색. 전에는 Gần tôi를 눌러야만 나타났다(#99). */}
-          {radiusActive
-            ? <button type="button" className="hme-more-link" onClick={clearRadius}>Bỏ giới hạn bán kính</button>
-            : <p className="hme-loc__hint">Không giới hạn khoảng cách. Chọn bán kính để tìm quanh {originLabel}.</p>}
-          <div className="hme-radius">
-            <div className="hme-radius__row">
-              <span>Bán kính tìm kiếm</span>
-              <SearchRadiusInput value={filters.radiusKm} onChange={(radiusKm) => setRadius(radiusKm)} />
-            </div>
-            <input type="range" min={RADIUS_MIN_KM} max={RADIUS_MAX_KM} step={0.1} value={filters.radiusKm}
-              aria-label="Bán kính tìm kiếm (km)" aria-valuetext={formatSearchRadius(filters.radiusKm)} onChange={(e) => setRadius(normalizeSearchRadius(Number(e.target.value)))} />
-            <div className="hme-radius__scale"><span>{formatSearchRadius(RADIUS_MIN_KM)}</span><span>{formatSearchRadius(RADIUS_MAX_KM)}</span></div>
-            <div className="hme-radius__quick" aria-label="Chọn nhanh bán kính">
-              {[0.1, 0.3, 0.5, 1, 3, 5, 10, 20].map((km) => (
-                <button key={km} type="button" aria-pressed={radiusActive && filters.radiusKm === km} className={radiusActive && filters.radiusKm === km ? 'is-active' : ''} onClick={() => setRadius(km)}>{formatSearchRadius(km)}</button>
-              ))}
-            </div>
-          </div>
+    <>
+    <section className="hme hme--pc hmx" aria-label="Tìm việc quanh bạn trên bản đồ">
+      <div className="near-head">
+        <h2><T>Khám phá việc làm quanh bạn</T></h2>
+        <span className="near-head__origin"><span>{tr(originLabel)}</span>{radiusActive && <span> · {formatSearchRadius(filters.radiusKm)}</span>}</span>
+        <label className="near-pick near-link"><T>{geoState === 'loading' ? 'Đang xác định vị trí…' : 'Đổi vị trí'}</T>
+          <select aria-label="Vị trí" value={regionValue} onChange={(e) => onLocationSelect(e.target.value)} disabled={geoState === 'loading'}>
+            <option value="__user">{tr(geoState === 'loading' ? 'Đang xác định vị trí…' : 'Vị trí hiện tại')}</option>
+            {origin.kind === 'chosen' && <option value="__chosen">{tr('Điểm đã chọn')}</option>}
+            {REGION_MACRO_TABS.map((t) => (
+              <optgroup key={t.id} label={t.label}>
+                {t.provinces.map((p) => <option key={p.id} value={p.label}>{p.label}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="hmx-bar">
+        <NearChips radiusKm={radiusActive ? filters.radiusKm : null} extras={filters.extras} onRadius={setRadius} onExtra={toggleExtra} />
+        {/* 대표 2026-12-21: 반경은 마우스로 끄는 막대. 끌면 그 반경으로 거리 검색을 켠다. 대표 2026-12-25: 통근 버스 단추 바로 옆. */}
+        <span className="near-range">
+          <input type="range" min={RADIUS_MIN_KM} max={RADIUS_MAX_KM} step={0.1} value={filters.radiusKm} style={{ '--fill': (filters.radiusKm - RADIUS_MIN_KM) / (RADIUS_MAX_KM - RADIUS_MIN_KM) } as CSSProperties}
+            aria-label="Bán kính tìm kiếm (km)" aria-valuetext={formatSearchRadius(filters.radiusKm)} onChange={(e) => setRadius(normalizeSearchRadius(Number(e.target.value)))} />
+          <span>{radiusActive ? formatSearchRadius(filters.radiusKm) : tr('Không giới hạn')}</span>
+          {radiusActive && <button type="button" aria-label="Bỏ giới hạn bán kính" onClick={clearRadius}><X size={13} aria-hidden /></button>}
+        </span>
+        <div className="near-more">
+          <select aria-label="Lương tối thiểu" value={filters.minSalary ?? ''} onChange={(e) => update({ minSalary: e.target.value ? Number(e.target.value) : null, salaryMode: undefined })}>
+            <option value="">{tr('Mức lương')}</option>
+            {salaryOptions.map((v) => <option key={v} value={v}>{formatSalaryOption(v, lang)}</option>)}
+          </select>
+          <select aria-label="Hình thức làm việc" value={filters.workType ?? ''} onChange={(e) => update({ workType: (e.target.value || null) as HomeMapFilterState['workType'] })}>
+            <option value="">{tr('Hình thức làm việc')}</option>
+            <option value="full_time">{tr('Toàn thời gian')}</option>
+            <option value="part_time">{tr('Bán thời gian')}</option>
+            <option value="seasonal">{tr('Thời vụ')}</option>
+          </select>
         </div>
+      </div>
+      {geoState === 'denied' && <p className="hme-loc__hint hmx-hint"><T>Không lấy được vị trí. Bạn có thể chọn khu vực ở mục Đổi vị trí.</T></p>}
 
-        <SalaryTicket filters={filters} onChange={update} />
-        {/* 2026-11-03 Lee "거리하고 기본 금액만 남기면 될 것 같고" — PC 왼쪽 칸은 위치·급여만. 업종·조건 더보기 칸 제거(모바일은 그대로). */}
+      <div className="hmx-mapcard">
+        <div className="hme__map" ref={mapBoxRef}>
+          {!mapInView || !viewportReady ? <div className="hme-map hme-map--loading"><T>Đang tải bản đồ…</T></div> : (
+          <Suspense fallback={<div className="hme-map hme-map--loading"><T>Đang tải bản đồ…</T></div>}>
+            <HomeMapCanvas initialViewport={initialViewport} cameraRequest={cameraRequest} onViewportChange={onViewportChange} radiusActive={radiusActive} pickingOrigin={pickingOrigin} onOriginPick={pickOrigin} origin={origin.point} originIsUser={origin.kind === 'user'} radiusKm={filters.radiusKm} recenterRequest={recenterRequest}
+              markers={markers} selectedId={selectedId} selectedPoint={selected?.point} onSelect={selectJob} onNearbyChange={setNearbyState}
+              mapMode={mapMode} onMapModeChange={changeMapMode} pickedPlace={pickedPlace} onPlacePick={setPickedPlace} placeZoomRequest={placeZoomRequest} />
+          </Suspense>
+          )}
+          <p className="near-total"><strong data-testid="map-summary-total">{loading ? '…' : total}</strong> <T>việc làm gần bạn</T></p>
+          <button type="button" className="near-locate" onClick={useCurrentLocation} disabled={geoState === 'loading'}><LocateFixed size={18} aria-hidden /> <T>{geoState === 'loading' ? 'Đang xác định vị trí…' : 'Vị trí của tôi'}</T></button>
+          <PinPopup boxRef={mapBoxRef} entries={nearby} />
+        </div>
       </div>
 
-      <div className="hme__map" ref={mapBoxRef}>
-        {!mapInView || !viewportReady ? <div className="hme-map hme-map--loading">Đang tải bản đồ…</div> : (
-        <Suspense fallback={<div className="hme-map hme-map--loading">Đang tải bản đồ…</div>}>
-          <HomeMapCanvas initialViewport={initialViewport} cameraRequest={cameraRequest} onViewportChange={onViewportChange} radiusActive={radiusActive} pickingOrigin={pickingOrigin} onOriginPick={pickOrigin} origin={origin.point} originIsUser={origin.kind === 'user'} radiusKm={filters.radiusKm} recenterRequest={recenterRequest}
-            markers={markers} selectedId={selectedId} selectedPoint={selected?.point} onSelect={selectJob} onNearbyChange={setNearbyState}
-            mapMode={mapMode} onMapModeChange={setMapMode} pickedPlace={pickedPlace} onPlacePick={setPickedPlace} placeZoomRequest={placeZoomRequest} />
-        </Suspense>
-        )}
+      <div className="near-side">
+        {!detail && <NearSortHead value={sortBy} onChange={setSortBy} />}
+        <aside className="hme__panel near-scroll" aria-live="polite" ref={panelRef}>
+          {detail ?? (jobsError || total === 0
+            ? <p className="hmx-empty" role="status"><T>{jobsError ? 'Chưa tải được đầy đủ việc làm. Vui lòng thử lại sau.' : loading ? 'Đang tải việc làm…' : 'Chưa có việc làm phù hợp với điều kiện đã chọn.'}</T></p>
+            : <NearJobList groups={groups} resetKey={`${sortBy}|${radiusActive}|${JSON.stringify(filters)}`} showDistance={radiusActive} />)}
+        </aside>
       </div>
-
-      <aside className="hme__panel" aria-live="polite" ref={panelRef}>
-        {detail && !isMobileLayout ? detail : !isMobileLayout ? (
-          <MapAreaSummary entries={result.visibleEntries} radiusLabel={radiusActive ? formatSearchRadius(filters.radiusKm) : undefined}
-            selectedCategories={filters.categories} onCategory={(category) => { update({ categories: filters.categories.includes(category) ? [] : [category] }); setSelectionVersion(v => v + 1) }}
-            onClearCategory={() => update({ categories: [] })} loading={loading} error={!!jobsError} />
-        ) : (
-          <div className="hme-intro">
-            <h2 className="hme-intro__title">Tìm việc quanh bạn</h2>
-            <p className="hme-intro__summary">{radiusActive ? `${originLabel} · ${formatSearchRadius(filters.radiusKm)}` : 'Hà Nội · Bắc Ninh / Khu vực trên bản đồ · Không giới hạn khoảng cách'}</p>
-            <div className="hme-intro__count"><strong>{result.visibleCount}</strong> việc làm trong khung bản đồ hiện tại</div>
-            {radiusActive && <p>{result.radiusJobs.length} việc làm trong bán kính (gồm vị trí đại diện)</p>}
-            <p>{result.unresolvedCount} tin chưa xác định được vị trí · Ghim nét đứt: vị trí đại diện</p>
-            <div className="hme-map-r1-results">
-              {listEntries.map(e => <button type="button" key={e.job.id} onClick={() => selectJob(e.job.id)}>{e.job.title}<small>{e.point ? LOCATION_LABELS[e.point.kind] : 'Đang xác minh vị trí'}</small></button>)}
-            </div>
-            <p className="hme-intro__hint">
-              {nearby.length > 0 ? 'Chọn một ghim trên bản đồ để xem thông tin tin tuyển dụng.' : emptyReason}
-            </p>
-            {origin.kind !== 'user' && (
-              <button type="button" className="hme-intro__locate" onClick={useCurrentLocation} disabled={geoState === 'loading'}>
-                <LocateFixed size={16} aria-hidden /> {geoState === 'loading' ? 'Đang xác định vị trí…' : 'Gần tôi'}
-              </button>
-            )}
-            {geoState === 'denied' && <p className="hme-loc__hint">Không lấy được vị trí. Bạn có thể chọn khu vực ở mục Vị trí.</p>}
-          </div>
-        )}
-      </aside>
-      {isMobileLayout && detail && (
-        <MobileDetailSheet selectionKey={pickedPlace?.key ?? selectedId ?? ''} label={pickedPlace ? 'Thông tin địa điểm' : 'Thông tin tin tuyển dụng'}
-          onClose={() => { setPickedPlace(null); setSelectedId(null) }}>
-          {detail}
-        </MobileDetailSheet>
-      )}
+      {total > 0 && <NavLink className="near-link near-all" to={allTo}><T>{`Xem tất cả ${total} việc làm →`}</T></NavLink>}
       <span hidden data-testid="home-map-job-counts" data-loaded={new Set(mapJobs.map(j => j.id)).size}
         data-in-radius={result.radiusJobs.length} data-matched={result.visibleCount} data-unverified={result.unresolvedCount} data-radius-active={radiusActive} />
     </section>
+    {afterMap}
+    {showNewToday && <NewTodaySection entries={listEntries} published={published} href={allHref(true)} allHref={allHref()} plain shownIds={shownIds} />}
+    </>
   )
 }
-

@@ -1,4 +1,4 @@
-import { parseAdminJobDraft, adminSavedJob } from '../lib/adminJobDraft'
+import { parseAdminJobDraft, adminSavedJob, readAdminPost } from '../lib/adminJobDraft'
 import { checkedAdminCreateJob } from '../lib/jobPolicyWrite'
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -15,6 +15,7 @@ import { AdminAuditLogs } from '../components/admin/AdminAuditLogs'
 import { AdminLocations } from '../components/admin/AdminLocations'
 import { listAdminJobs, listAdminUsers } from '../lib/adminOperations'
 import { CATEGORY_ICONS, CATEGORY_LABELS as CATEGORY_NAME_LABELS } from '../data/categories'
+import { uploadJobPhotos } from '../lib/postJobSubmit'
 
 type Tab = 'dashboard' | 'jobs' | 'users' | 'brands' | 'reports' | 'inquiries' | 'locations' | 'audit'
 const ADMIN_TABS: readonly Tab[] = ['dashboard', 'jobs', 'users', 'brands', 'reports', 'inquiries', 'locations', 'audit']
@@ -103,7 +104,6 @@ export default function AdminDashboard() {
 
   // Post job state
   const [rawText, setRawText] = useState('')
-  const [parsing, setParsing] = useState(false)
   const [jobForm, setJobForm] = useState<Omit<Job, 'id'>>(EMPTY_JOB)
   const [source, setSource] = useState('Facebook')
   const [parseError, setParseError] = useState('')
@@ -142,15 +142,17 @@ export default function AdminDashboard() {
       setKoreaJobsError(!!koreaRes.error)
       setUsersError(users === null)
       setLocalJobsError(jobs === null)
+      // 대시보드 숫자·최근 가입도 실제 가입자만(시험 스크립트 계정 제외, 대표 2026-12-19)
+      const realUsers = users ? users.filter((u) => !u.is_test) : null
       setStats({
         koreaJobs: koreaRes.count ?? 0,
-        localUsers: users ? users.filter((u) => u.role === 'seeker').length : 0,
-        localEmployers: users ? users.filter((u) => u.role === 'employer').length : 0,
+        localUsers: realUsers ? realUsers.filter((u) => u.role === 'seeker').length : 0,
+        localEmployers: realUsers ? realUsers.filter((u) => u.role === 'employer').length : 0,
         localJobs: jobs ? jobs.filter((j) => j.active && !j.admin_hidden).length : 0,
       })
       setRecentAccounts(
-        users
-          ? users.slice(0, 10).map((u) => ({
+        realUsers
+          ? realUsers.slice(0, 10).map((u) => ({
               id: u.user_id,
               name: u.display_name || '(Chưa đặt tên)',
               role: u.role ?? 'seeker',
@@ -163,58 +165,13 @@ export default function AdminDashboard() {
     })
   }, [])
 
-  // Parse Facebook post with Claude AI
-  async function handleParse() {
+  // 원문 자동 채우기: 공통 판독기(lib/adminJobDraft.readAdminPost)로만 — 브라우저에서 AI를 부르지 않는다(#701 D).
+  function handleParse() {
     if (!rawText.trim()) return
-    setParsing(true)
     setParseError('')
-    try {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'claude-sonnet-4-20250514',
-          max_tokens: 1000,
-          messages: [{
-            role: 'user',
-            content: `Đây là bài đăng tuyển dụng từ Facebook. Hãy trích xuất thông tin và trả về JSON thuần túy (không có markdown, không có backtick).
-
-Bài đăng:
-"""
-${rawText}
-"""
-
-Trả về JSON với các trường sau (nếu không tìm thấy thì để chuỗi rỗng):
-{
-  "title": "chức danh công việc ngắn gọn",
-  "company": "tên công ty/cơ sở",
-  "category": "factory|cafe|delivery|cleaning|retail|other",
-  "salary": "mức lương rõ ràng, ví dụ: 9.000.000 – 13.000.000 đ/tháng",
-  "location": "tỉnh/thành phố — quận/huyện cụ thể",
-  "hours": "giờ làm việc / ca cụ thể",
-  "employerPhone": "số điện thoại liên hệ",
-  "applicationDeadline": "YYYY-MM-DD hoặc rỗng nếu không có",
-  "urgent": true hoặc false,
-  "description": "chỉ ghi các quyền lợi, yêu cầu bổ sung chưa nêu ở trên. KHÔNG lặp lại địa điểm, công ty, giờ làm, lương.",
-  "lat": null,
-  "lng": null
-}`
-          }]
-        })
-      })
-      const data = await res.json()
-      const text = data.content?.map((c: { type: string; text?: string }) => c.type === 'text' ? c.text : '').join('') || ''
-      const clean = text.replace(/```json|```/g, '').trim()
-      const parsed = JSON.parse(clean)
-      setJobForm({
-        ...EMPTY_JOB,
-        ...parsed,
-        postedAt: new Date().toISOString().slice(0, 10),
-      })
-    } catch {
-      setParseError('Không đọc được bài đăng. Thử lại hoặc điền thủ công.')
-    }
-    setParsing(false)
+    const read = readAdminPost(rawText)
+    if (!read.company && !read.location && !read.salary && !read.employerPhone) setParseError('Không đọc được bài đăng. Thử lại hoặc điền thủ công.')
+    setJobForm({ ...EMPTY_JOB, ...read, postedAt: new Date().toISOString().slice(0, 10) })
   }
 
   async function handleSave() {
@@ -253,6 +210,9 @@ Trả về JSON với các trường sau (nếu không tìm thấy thì để ch
       company_verified: jobForm.companyVerified ?? false,
       company_founded_year: jobForm.companyFoundedYear ?? null,
       hire_count: jobForm.hireCount ?? null,
+      // 원문 근거가 있을 때만(readAdminPost) — 없으면 NULL → 기존 DB 공개 판정(R8)
+      occupation_code: jobForm.occupationCode || null,
+      occupation_evidence: jobForm.occupationEvidence || null,
     }, rawText)
       error = result.error
       if (!error) saved = adminSavedJob(result.data)
@@ -285,7 +245,7 @@ Trả về JSON với các trường sau (nếu không tìm thấy thì để ch
       }}>
         <div>
           <h1 style={{ fontSize: '20px', fontWeight: 800, margin: 0 }}>Dashboard Quản trị</h1>
-          <p style={{ fontSize: '13px', opacity: 0.7, margin: '4px 0 0' }}>Việc gần Bạn</p>
+          <p style={{ fontSize: '13px', opacity: 0.7, margin: '4px 0 0' }}>Việc gần tôi</p>
         </div>
         <button onClick={handleLogout} style={{
           background: 'rgba(255,255,255,0.15)', color: '#fff', border: 'none',
@@ -395,8 +355,7 @@ Trả về JSON với các trường sau (nếu không tìm thấy thì để ch
 
         {/* ── POST JOB TAB ── */}
         {tab === 'jobs' && (
-          <div>
-            <AdminJobs key={`${jobsRevision}:${jobsView}`} view={jobsView} />
+          <AdminJobs key={jobsView} view={jobsView} revision={jobsRevision} register={<div>
             {/* Step 1: Paste */}
             <div style={{ background: '#fff', borderRadius: '16px', padding: '24px', boxShadow: '0 2px 12px rgba(0,0,0,0.06)', marginBottom: '20px' }}>
               <h2 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 6px', color: '#1a1a1a' }}>
@@ -418,15 +377,15 @@ Trả về JSON với các trường sau (nếu không tìm thấy thì để ch
               <button type="button" onClick={importDraft} disabled={saving || !rawText.trim()} style={{ marginTop: '12px', marginRight: '12px', padding: '12px 20px' }}>Nhập bản nháp JSON</button>
               <button
                 onClick={handleParse}
-                disabled={parsing || !rawText.trim()}
+                disabled={!rawText.trim()}
                 style={{
                   marginTop: '12px', padding: '12px 28px',
-                  background: parsing || !rawText.trim() ? '#ccc' : 'linear-gradient(135deg, #e74c3c, #c0392b)',
+                  background: !rawText.trim() ? '#ccc' : 'linear-gradient(135deg, #e74c3c, #c0392b)',
                   color: '#fff', border: 'none', borderRadius: '10px',
-                  fontSize: '14px', fontWeight: 700, cursor: parsing || !rawText.trim() ? 'not-allowed' : 'pointer'
+                  fontSize: '14px', fontWeight: 700, cursor: !rawText.trim() ? 'not-allowed' : 'pointer'
                 }}
               >
-                {parsing ? '⏳ Đang phân tích...' : '✨ Phân tích tự động'}
+                ✨ Phân tích tự động
               </button>
             </div>
 
@@ -553,12 +512,11 @@ Trả về JSON với các trường sau (nếu không tìm thấy thì để ch
                         onChange={async e => {
                           const file = e.target.files?.[0]
                           if (!file) return
-                          const ext = file.name.split('.').pop() ?? 'jpg'
-                          const filename = `job-upload-${Date.now()}.${ext}`
-                          const { error } = await supabase.storage.from('job-images').upload(filename, file, { contentType: file.type })
-                          if (error) { alert('업로드 실패: ' + error.message); return }
-                          const { data: { publicUrl } } = supabase.storage.from('job-images').getPublicUrl(filename)
-                          setJobForm(f => ({ ...f, imageUrl: publicUrl }))
+                          // 공고 사진 올리기는 공고 등록 데이터 모듈 한 곳(postJobSubmit.uploadJobPhotos, #1171 블록 경계)
+                          try {
+                            const { imageUrl } = await uploadJobPhotos([file])
+                            if (imageUrl) setJobForm(f => ({ ...f, imageUrl }))
+                          } catch (err) { alert('업로드 실패: ' + (err instanceof Error ? err.message : String(err))) }
                         }}
                       />
                     </label>
@@ -615,7 +573,7 @@ Trả về JSON với các trường sau (nếu không tìm thấy thì để ch
                 }}>🗑️ Xóa</button>
               </div>
             </div>
-          </div>
+          </div>} />
         )}
 
         {tab === 'users' && <AdminUsers initialRole={usersView} />}

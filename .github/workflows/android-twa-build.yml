@@ -55,6 +55,41 @@ jobs:
             -signedjar out/viecganban-${{ inputs.version_code }}.aab android/project/app/build/outputs/bundle/release/app-release.aab upload > /dev/null
           jarsigner -verify out/viecganban-${{ inputs.version_code }}.aab > /dev/null && echo "::notice::서명 확인 완료(versionCode ${{ inputs.version_code }})"
           rm -f "$ks"
+      - name: Validate bundle (Play upload requirements, no secrets printed)
+        env:
+          KEY: ${{ secrets.TWA_UPLOAD_KEYSTORE_B64 }}
+          PASS: ${{ secrets.TWA_UPLOAD_KEY_PASSWORD }}
+          VERSION_CODE: ${{ inputs.version_code }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          aab="out/viecganban-${VERSION_CODE}.aab"
+          # 1) bundle structure Play requires
+          entries=$(unzip -Z1 "$aab")
+          for need in BundleConfig.pb base/manifest/AndroidManifest.xml base/dex/classes.dex; do
+            grep -qx "$need" <<< "$entries" || { echo "::error::AAB에 $need 없음"; exit 1; }
+          done
+          echo "::notice::AAB 구조 확인(BundleConfig.pb·manifest·dex), 파일 $(wc -l <<< "$entries")개, 크기 $(stat -c %s "$aab") bytes"
+          # 2) merged manifest of the same build: package, versionCode, targetSdk, permissions
+          mf=""
+          for f in $(find android/project/app/build -name AndroidManifest.xml -path '*release*' 2>/dev/null); do
+            if grep -q 'android:targetSdkVersion' "$f" && grep -q 'android:versionCode' "$f"; then mf="$f"; break; fi
+          done
+          if [ -z "$mf" ]; then echo "::error::versionCode·targetSdk가 들어간 병합 manifest 없음"; find android/project/app/build -name AndroidManifest.xml | head -20; exit 1; fi
+          grep -q 'vn.viecganban.app' "$mf" || { echo "::error::패키지 이름 불일치"; exit 1; }
+          grep -q "android:versionCode=\"${VERSION_CODE}\"" "$mf" || { echo "::error::versionCode 불일치"; exit 1; }
+          target=$(grep -o 'android:targetSdkVersion="[0-9]*"' "$mf" | head -1 | grep -o '[0-9]*')
+          [ "${target:-0}" -ge 36 ] || { echo "::error::targetSdkVersion ${target:-없음} < 36 (Play 신규 앱 요구)"; exit 1; }
+          echo "::notice::manifest 확인: package vn.viecganban.app · versionCode ${VERSION_CODE} · targetSdk ${target}"
+          echo "::notice::선언된 권한: $(grep -o 'uses-permission[^>]*android:name="[^"]*"' "$mf" | grep -o 'android:name="[^"]*"' | tr '\n' ' ')"
+          # 3) signature + upload key fingerprint (public value, needed when Play asks to confirm the upload key)
+          jarsigner -verify "$aab" > /dev/null
+          umask 077
+          ks=$(mktemp)
+          echo "$KEY" | base64 -d > "$ks"
+          keytool -list -keystore "$ks" -storepass "$PASS" -alias upload 2>/dev/null | grep -i -E "Entry type|SHA" | sed 's/^/::notice::업로드 키 /' || true
+          keytool -printcert -jarfile "$aab" | grep -E "SHA256|Valid from" | sed 's/^/::notice::AAB 서명 /'
+          rm -f "$ks"
       - uses: actions/upload-artifact@v4
         with:
           name: viecganban-aab

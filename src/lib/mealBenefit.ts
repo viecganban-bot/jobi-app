@@ -11,7 +11,7 @@ const ALLOWANCE = /\b(?:phu cap|tro cap|ho tro tien|tien) an(?: uong| trua| ca| 
 const PROVIDED = /\b(?:an ca|bua ca|bua an|com trua|com ca|bao an|an trua|ho tro an)\b/
 
 /** 공고 칸 meal_provided를 원문 단어로 확인하는 규칙(식사 제공 + 식비 수당). */
-export const MEAL_HINT = /\b(?:an ca|bua ca|bua an|com trua|ho tro an|bao an|an trua|phu cap an|tro cap an|ho tro tien an|tien an)\b/
+export const MEAL_HINT = /\b(?:an ca|bua ca|bua an|com trua|ho tro an|bao an(?! toan)|an trua|phu cap an|tro cap an|ho tro tien an|tien an)\b/
 
 /** 원문에 식비 수당만 있고 식사 제공 낱말이 없으면 true(화면 이름 "Phụ cấp ăn"). */
 export function mealIsAllowance(text: string | null | undefined): boolean {

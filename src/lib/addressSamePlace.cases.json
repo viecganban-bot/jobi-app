@@ -1,0 +1,92 @@
+[
+ [
+  "Huyện Thuận Thành, Bắc Ninh",
+  "Thuận Thành, Bắc Ninh",
+  true,
+  "행정단위 낱말(Huyện)만 다름"
+ ],
+ [
+  "P. Kinh Bắc, TP. Bắc Ninh",
+  "Phường Kinh Bắc, Thành phố Bắc Ninh",
+  true,
+  "약칭·점"
+ ],
+ [
+  "Xã Phù Chẩn, Thành phố Từ Sơn, Tỉnh Bắc Ninh",
+  "Phù Chẩn, Từ Sơn, Bắc Ninh",
+  true,
+  "단위 낱말 여럿"
+ ],
+ [
+  "Huyen Thuan Thanh, Bac Ninh",
+  "Huyện Thuận Thành, Bắc Ninh",
+  true,
+  "성조 없는 표기"
+ ],
+ [
+  "Kho A, Thuận Thành, Bắc Ninh 📍",
+  "Kho A, Thuận Thành, Bắc Ninh",
+  true,
+  "끝의 이모지"
+ ],
+ [
+  "Kho Mappletree, Đường Số 6, KCN VSIP, Phù Chẩn, Từ Sơn, Bắc Ninh",
+  "Kho Maersk, Mappletree, Đường Số 6, KCN VSIP, Phù Chẩn, Thành phố Từ Sơn, Bắc Ninh",
+  true,
+  "LF 2026-12-05 창고 이름이 빠진 칸"
+ ],
+ [
+  "Quận 1, Hồ Chí Minh",
+  "Quận 10, Hồ Chí Minh",
+  false,
+  "번호가 다른 구"
+ ],
+ [
+  "Phường 1, Quận 3",
+  "Quận 1, Quận 3",
+  false,
+  "번호가 붙은 단위는 이름의 일부"
+ ],
+ [
+  "Phường 2, Quận 1",
+  "Phường 3, Quận 1",
+  false,
+  "번호가 다른 동"
+ ],
+ [
+  "Lô P, KCN A, Bắc Ninh",
+  "Lô Q, KCN A, Bắc Ninh",
+  false,
+  "lô 글자(한 글자 약칭과 구분)"
+ ],
+ [
+  "Lô 5, KCN Quế Võ, Bắc Ninh",
+  "Lô 7, KCN Quế Võ, Bắc Ninh",
+  false,
+  "다른 lô"
+ ],
+ [
+  "KCN Quế Võ, Bắc Ninh",
+  "KCN Yên Phong, Bắc Ninh",
+  false,
+  "다른 공단"
+ ],
+ [
+  "Phường Kinh Bắc, Bắc Ninh",
+  "Phường Vũ Ninh, Bắc Ninh",
+  false,
+  "다른 동"
+ ],
+ [
+  "Huyện Thuận Thành, Bắc Ninh",
+  "Huyện Yên Phong, Bắc Ninh",
+  false,
+  "다른 구·군"
+ ],
+ [
+  "Số 12 Lê Lợi, Quận 1",
+  "Số 112 Lê Lợi, Quận 1",
+  false,
+  "다른 번지(12 ≠ 112)"
+ ]
+]

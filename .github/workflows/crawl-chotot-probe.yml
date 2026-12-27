@@ -1,12 +1,30 @@
-name: Chợ Tốt 박닌 읽기 시험 (저장 없음)
+name: 수집원 읽기 시험 — Chợ Tốt·Muaban·Việc Làm Nhà Máy·후보 8곳 (읽기는 저장 없음)
 
 # Lee 2026-11-06 "2번(Chợ Tốt) 먼저 하자": 수집기를 만들기 전에 VPS에서 로그인 없이
 # 박닌 목록·상세·전화번호를 읽을 수 있는지만 본다. DB 저장 없음, 키 사용 없음, 정기 실행 없음(수동만).
+# Muaban(#1140)·Việc Làm Nhà Máy(Lee 2026-12-02 4번)도 같은 실행기·권한으로 source 선택만 달리 해서 읽는다(새 워크플로를 만들지 않음).
 on:
   workflow_dispatch:
+    inputs:
+      source:
+        description: 읽을 수집원
+        type: choice
+        options: [chotot, muaban, vieclamnhamay, sites]
+        default: chotot
+      urls:
+        description: 'vieclamnhamay만(선택): 직접 확인할 상세 주소(https://vieclamnhamay.vn/viec-lam/…), 쉼표로 구분 — 비우면 목록에서 고름'
+        type: string
+        required: false
+        default: ''
+      archive_run_ids:
+        description: '지난 실행 원본 보관(Lee 2026-12-05): 원본을 서버에 보관할 지난 수집 실행 번호(쉼표 구분, master 성공 실행만) — 판정·등록 없음, 사이트 접속 없음'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
+  actions: read  # 지난 실행 원본 보관: 보관 결과를 만든 실행 확인·받기(verify-artifact-run.sh)
 
 concurrency:
   group: crawl-chotot-probe
@@ -15,10 +33,77 @@ concurrency:
 jobs:
   probe:
     # 베트남 IP(AZDIGI VPS)에서 실제 수집과 같은 조건으로 확인.
+    if: inputs.archive_run_ids == ''
+    environment: ops-keys  # MUABAN_SESSION은 ops-keys 환경 열쇠(master만) — 비밀값 격리 규칙 R8
     runs-on: [self-hosted, Linux, X64]
-    timeout-minutes: 10
+    outputs:
+      payload: ${{ steps.keep.outputs.artifact-id }}
+    timeout-minutes: 25  # sites(8곳 × 최대 6요청)는 오래 걸릴 수 있음
     steps:
       - uses: actions/checkout@v4
       - name: 읽기 시험(요청 몇 번, 2~4초 간격)
         working-directory: crawler
-        run: python3 -u chotot_probe.py
+        env:
+          PROBE_SOURCE: ${{ inputs.source }}
+          PROBE_URLS: ${{ inputs.urls }}
+          MUABAN_SESSION: ${{ secrets.MUABAN_SESSION }}  # 대표가 자기 브라우저에서 로그인해 저장한 세션(없으면 비로그인). 'extract reveal <muaban 공고 주소>' 진단만 읽고 값은 출력하지 않음
+          PAYLOAD_OUT: ${{ github.workspace }}/ingest_payload.json  # sites "extract payload <주소>"만 이 파일을 씀(등록 입구 값 1건)
+          INTAKE_RECEIVE_KEY: ${{ secrets.INTAKE_RECEIVE_KEY }}  # 받기 전용 열쇠(원문 1건 보내기만, DB 열쇠 아님 — #1503 7-2). 정기 운영 모드("extract seen …")에서 받는 곳으로 글을 보낸다(한국 수집원 제외). 값은 출력하지 않음
+        run: python3 -u "${PROBE_SOURCE}_probe.py"
+      - name: 읽은 원본 보관 결과(아래 archive 잡이 비공개 원본 보관함에 넣음)
+        id: keep
+        if: hashFiles('ingest_payload.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ingest-payload
+          path: ingest_payload.json
+          retention-days: 7
+
+  archive:
+    # 수집 원본 보관(Lee 2026-12-05): 위 임시 보관 결과(7일 뒤 만료)와 별개로, 읽은 원본 전부를 수집 직후 비공개 research_artifacts(종류 crawl-source)에
+    # 보관한다 — 등록·보류·저장 안 함과 관계없이, 대표 저장 실행을 기다리지 않음. 판정·등록·사이트 접속 없음. VPS에는 DB 열쇠를 두지 않으므로 GitHub 서버(ops-keys, master만)에서.
+    # archive_run_ids를 넣으면 지난 실행(master 성공 실행만, verify-artifact-run.sh)의 원본을 같은 방식으로 한 번 보관한다. 로그에는 원문·원본 주소를 찍지 않는다(공개 저장소).
+    needs: probe
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && ((needs.probe.result == 'success' && needs.probe.outputs.payload != '') || (needs.probe.result == 'skipped' && inputs.archive_run_ids != ''))
+    environment: ops-keys
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 의존성 설치(브라우저 없음 — 사이트에 접속하지 않는다)
+        run: python -m pip install -r crawler/requirements.txt
+      - name: 이번 실행 보관 결과 가져오기
+        if: needs.probe.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: ingest-payload
+          path: /tmp/source/${{ github.run_id }}
+      - name: 지난 실행 보관 결과 가져오기(출처 확인 뒤)
+        if: needs.probe.result == 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_IDS: ${{ inputs.archive_run_ids }}
+        run: |
+          echo "$RUN_IDS" | grep -Eq '^[0-9]+(,[0-9]+){0,19}$' || { echo "::error::archive_run_ids 형식 오류(숫자, 쉼표 구분, 최대 20개)"; exit 1; }
+          for id in ${RUN_IDS//,/ }; do
+            bash scripts/ci/verify-artifact-run.sh "$id" .github/workflows/crawl-chotot-probe.yml workflow_dispatch
+            gh run download "$id" -R "$GITHUB_REPOSITORY" -n ingest-payload -D "/tmp/source/$id"
+          done
+      - name: 원본 보관(판정·등록 없음)
+        working-directory: crawler
+        env:
+          SUPABASE_URL: https://edhuesdnuxlbcfephutq.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "::error::GitHub Secrets에 SUPABASE_SERVICE_ROLE_KEY 없음"; exit 1; }
+          rc=0
+          for d in /tmp/source/*/; do
+            id=$(basename "$d"); echo "실행 $id"
+            SOURCE_RUN_ID="$id" python payload_save.py "$d/ingest_payload.json" --archive-only || rc=1
+          done
+          exit $rc

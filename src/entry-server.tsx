@@ -2,6 +2,7 @@ import { renderToString } from 'react-dom/server'
 import { StaticRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { AuthProvider } from './context/AuthContext'
+import { LangProvider } from './lib/i18n'
 import { JobsProvider } from './context/JobsContext'
 import { BrandsProvider } from './context/BrandsContext'
 import { NotificationProvider } from './context/NotificationContext'
@@ -19,6 +20,7 @@ import {
 } from './lib/representativeSearchPages'
 import { filterAndSortJobs, parseJobSearchParamsFromQueryString } from './lib/jobSearch'
 import { stripSourceTags, toPublicJobs } from './lib/sourceTag'
+import { withoutPhonesText } from './lib/publicText'
 import type { Job } from './types/job'
 
 /** api/ssr.js(순수 컴파일된 JS, Vercel Node 런타임에서 TS 소스를 직접
@@ -29,7 +31,13 @@ export async function loadJobsForSSR(): Promise<{ jobs: Job[]; jobsError: boolea
 }
 
 // api/ssr.js·api/sitemap.xml.js가 TS 소스를 직접 못 읽으므로 재수출.
+export { NO_COMPANY } from './lib/industrialPark'
 export { isRepresentativeCandidate, normalizeSearchQuery, buildRepresentativePageCopy, stripSourceTags, toPublicJobs }
+
+/** SSR 검색 요약·JSON-LD 설명용 공개 글: 출처 표시를 빼고 전화번호를 지운다(대표 2026-12-08 비노출, 판정은 상세 화면과 같은 jobDetailSections). */
+export function publicDescriptionText(raw: string | null | undefined): string {
+  return withoutPhonesText(stripSourceTags(raw ?? ''))
+}
 
 // sitemap.xml.js가 대표 후보 중 지금 실제로 sitemap에 올릴 만큼(기준
 // 이상) 공고가 있는 것만 뽑는다 — countSearchResults(아래)를 그대로
@@ -56,6 +64,7 @@ export function countSearchResults(jobs: Job[], search: string): number {
 export function render(url: string, jobs: Job[], jobsError: boolean): string {
   return renderToString(
     <StaticRouter location={url}>
+      <LangProvider>
       <AuthProvider>
         <JobsProvider initialJobs={jobs} initialJobsError={jobsError}>
           <BrandsProvider>
@@ -73,6 +82,7 @@ export function render(url: string, jobs: Job[], jobsError: boolean): string {
           </BrandsProvider>
         </JobsProvider>
       </AuthProvider>
+      </LangProvider>
     </StaticRouter>,
   )
 }

@@ -1,0 +1,5573 @@
+{
+ "_doc": "브랜드 채용관 확대 후보·등록 현황(설계 docs/design/brand-hall-expansion.md 「27업종 확정」). industry = 채용관 업종 선택 영역의 업종(src/data/brandIndustries.ts, 대표 2026-12-04 27업종 + 유아용품), category = DB job_brands.category(기존 7분류 — 기존 7분류 업종은 업종과 같은 값, 새 업종은 업종 목록의 family 값 = DB 호환용 상위 묶음이며 화면 묶음은 industry). status: registered(운영 등록·기존 분류와 같은 업종, 재분류 없음) / candidate(공식 출처·지점·별칭 충돌 확인 전) / verified(확인 끝, 등록 대기) / held(등록 보류 — holdReason). holdReason: policy_restricted(기존 정책상 제한 업종) / no_matching_industry(업종 목록에 맞는 업종이 없음 — 임의로 끼워 넣지 않음). 보류됐던 20개 새 업종은 기존 업종 선택 영역에 추가되어 candidate로 진행한다(공고가 있는 업종만 자동 노출, DB 구조 변경 없음). verified는 evidence(url·branches≥3·verifiedOn)와 collisionCheckedOn이 있어야 한다. 점검: node scripts/ops/brand-candidates.mjs siteCheck = 공식 사이트 자동 확인 기록(brand-logo.yml mode=verify) — 증거가 아니다: 등록 판단은 작업자가 지점 목록을 직접 보고 evidence에 적는다('addressesFound'는 HTML의 주소 낱말 개수라 앱 링크·JS 목록에서 틀릴 수 있다). domainCandidates = 공식 도메인 후보(확인 전).",
+ "brands": [
+  {
+   "slug": "jollibee",
+   "name": "Jollibee",
+   "industry": "fastfood",
+   "category": "fastfood",
+   "aliases": [
+    "Jollibee"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "mcdonalds",
+   "name": "McDonald's",
+   "industry": "fastfood",
+   "category": "fastfood",
+   "aliases": [
+    "McDonald's",
+    "McDonald"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "pizza-hut",
+   "name": "Pizza Hut",
+   "industry": "fastfood",
+   "category": "fastfood",
+   "aliases": [
+    "Pizza Hut"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "americano-coffee",
+   "name": "Americano Coffee",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Americano Coffee"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "the-orange-coffee",
+   "name": "The Orange Coffee",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Orange Coffee"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "tamba-coffee",
+   "name": "Tamba Coffee",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Tamba Coffee"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "seven-coffee",
+   "name": "Seven Coffee",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Seven Coffee"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "trung-nguyen-e-coffee",
+   "name": "Trung Nguyên E-Coffee",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Trung Nguyên E Coffee",
+    "Trung Nguyên E-Coffee"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "breadtalk",
+   "name": "BreadTalk",
+   "industry": "bakery",
+   "category": "bakery",
+   "aliases": [
+    "Breadtalk"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "gs25",
+   "name": "GS25",
+   "industry": "convenience",
+   "category": "convenience",
+   "aliases": [
+    "GS25",
+    "Gs 25",
+    "GS 25"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "spx-express",
+   "name": "SPX Express",
+   "industry": "delivery",
+   "category": "delivery",
+   "aliases": [
+    "Spx Express",
+    "SPX EXPRESS"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "xanh-sm-gsm",
+   "name": "Xanh SM (GSM)",
+   "industry": "delivery",
+   "category": "delivery",
+   "aliases": [
+    "Xanh Và Thông Minh GSM"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "shopee",
+   "name": "Shopee",
+   "industry": "delivery",
+   "category": "delivery",
+   "aliases": [
+    "Shopee"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "highlands-coffee",
+   "name": "Highlands Coffee",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Highlands Coffee"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "trung-nguyen-legend",
+   "name": "Trung Nguyên Legend",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Trung Nguyên Legend"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "wallace",
+   "name": "Wallace",
+   "industry": "fastfood",
+   "category": "fastfood",
+   "aliases": [
+    "Wallace"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "joythai",
+   "name": "JoyThai",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Joy Thái",
+    "JoyThai"
+   ],
+   "status": "registered"
+  },
+  {
+   "slug": "netco-post",
+   "name": "NETCO POST",
+   "category": null,
+   "aliases": [],
+   "status": "registered",
+   "note": "운영 관리자 승인분 — 업종·별칭은 migration에 없어 운영 조회 뒤 채운다(미확인)"
+  },
+  {
+   "slug": "phuc-long",
+   "name": "Phúc Long",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Phúc Long",
+    "Phuc Long"
+   ],
+   "priority": "P1",
+   "status": "candidate",
+   "domainCandidates": [
+    "phuclong.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "phuclong.com.vn",
+    "addressesFound": 0
+   },
+   "locatorUrls": [
+    "https://phuclong.com.vn/stores",
+    "https://phuclong.com.vn/he-thong-cua-hang"
+   ]
+  },
+  {
+   "slug": "the-coffee-house",
+   "name": "The Coffee House",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "The Coffee House"
+   ],
+   "priority": "P1",
+   "status": "candidate",
+   "domainCandidates": [
+    "thecoffeehouse.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "thecoffeehouse.com",
+    "addressesFound": 0
+   },
+   "locatorUrls": [
+    "https://thecoffeehouse.com/pages/stores",
+    "https://thecoffeehouse.com/pages/chung-toi"
+   ]
+  },
+  {
+   "slug": "cong-ca-phe",
+   "name": "Cộng Cà Phê",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Cộng Cà Phê",
+    "Cong Caphe"
+   ],
+   "priority": "P1",
+   "status": "registered",
+   "domainCandidates": [
+    "congcaphe.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "congcaphe.com",
+    "addressesFound": 52,
+    "locator": "https://congcaphe.com/stores"
+   },
+   "domain": "congcaphe.com",
+   "color": "#b51b21",
+   "initial": "C",
+   "evidence": {
+    "url": "https://congcaphe.com/stores",
+    "branches": 52,
+    "verifiedOn": "2026-12-04",
+    "note": "공식 매장 목록 페이지(위 주소)에서 주소 52줄 확인 — brand-logo.yml verify 2026-12-04, 로고는 공식 사이트 그림"
+   },
+   "collisionCheckedOn": "2026-12-04",
+   "logo": {
+    "sourceUrl": "https://congcaphe.com/_next/static/images/logo-01194a7b394bd852bd787596e3127b1d.png",
+    "sha256": "fb71771651c94ed7c358afdd9bb576b6c081107ddbb50d59ffbf85ceee54cd5c"
+   }
+  },
+  {
+   "slug": "starbucks",
+   "name": "Starbucks",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Starbucks"
+   ],
+   "priority": "P1",
+   "status": "registered",
+   "domainCandidates": [
+    "starbucks.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "starbucks.vn",
+    "addressesFound": 109,
+    "locator": "https://starbucks.vn/store-locator/"
+   },
+   "domain": "starbucks.vn",
+   "color": "#086646",
+   "initial": "S",
+   "evidence": {
+    "url": "https://starbucks.vn/store-locator/",
+    "branches": 109,
+    "verifiedOn": "2026-12-04",
+    "note": "공식 매장 목록 페이지(위 주소)에서 주소 109줄 확인 — brand-logo.yml verify 2026-12-04, 로고는 공식 사이트 그림"
+   },
+   "collisionCheckedOn": "2026-12-04",
+   "logo": {
+    "sourceUrl": "https://starbucks.vn/media/jlrf0uhs/logo_tcm89-366_w1024_n.png",
+    "sha256": "2c8446a9cb01265129b5cb6c125508e83599679021d86c4924635c4d117a30e8"
+   }
+  },
+  {
+   "slug": "katinat",
+   "name": "Katinat",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Katinat"
+   ],
+   "priority": "P1",
+   "status": "registered",
+   "domainCandidates": [
+    "katinat.vn",
+    "katinat.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "katinat.vn",
+    "addressesFound": 78,
+    "locator": "https://katinat.vn/cua-hang-2/"
+   },
+   "locatorUrls": [
+    "https://katinat.vn/he-thong-cua-hang"
+   ],
+   "domain": "katinat.vn",
+   "evidence": {
+    "url": "https://katinat.vn/cua-hang-2/",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://katinat.vn/cua-hang-2/)에서 지점 주소 78건 자동 집계(brand-logo.yml verify 실행 47665780532), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#ba946f",
+   "logo": {
+    "sourceUrl": "https://katinat.vn/wp-content/uploads/2023/12/cropped-Kat-Logo-fa-rgb-05__1_-removebg-preview.png",
+    "sha256": "4f63a47d275278b7fda9e948f1212c5e152dc4427facf897cb4392875d2c1ca6"
+   }
+  },
+  {
+   "slug": "gong-cha",
+   "name": "Gong Cha",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Gong Cha",
+    "Gongcha"
+   ],
+   "priority": "P1",
+   "status": "registered",
+   "domainCandidates": [
+    "gongcha.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "gongcha.com.vn",
+    "addressesFound": 45,
+    "locator": "https://gongcha.com.vn/cua-hang/"
+   },
+   "domain": "gongcha.com.vn",
+   "evidence": {
+    "url": "https://gongcha.com.vn/cua-hang/",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://gongcha.com.vn/cua-hang/)에서 지점 주소 45건 자동 집계(brand-logo.yml verify 실행 47651565255), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#c52234",
+   "logo": {
+    "sourceUrl": "https://gongcha.com.vn/wp-content/themes/theme/images/logo-footer.png",
+    "sha256": "5a573988f66af22a72b0e926b17fe418b27d8dfa600cd20367ecb1f47d82d770"
+   }
+  },
+  {
+   "slug": "koi-the",
+   "name": "KOI Thé",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "KOI Thé",
+    "KOI The"
+   ],
+   "priority": "P1",
+   "status": "candidate",
+   "domainCandidates": [
+    "koithe.com.vn",
+    "koithe.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "koithe.com",
+    "addressesFound": 0
+   },
+   "locatorUrls": [
+    "https://koithe.com/he-thong-cua-hang",
+    "https://koithe.com/stores"
+   ]
+  },
+  {
+   "slug": "tocotoco",
+   "name": "Tocotoco",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Tocotoco",
+    "Toco Toco"
+   ],
+   "priority": "P1",
+   "status": "registered",
+   "domainCandidates": [
+    "tocotocotea.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "tocotocotea.com",
+    "addressesFound": 48,
+    "locator": "https://tocotocotea.com/stores/"
+   },
+   "domain": "tocotocotea.com",
+   "color": "#ead6b1",
+   "initial": "T",
+   "evidence": {
+    "url": "https://tocotocotea.com/stores/",
+    "branches": 48,
+    "verifiedOn": "2026-12-04",
+    "note": "공식 매장 목록 페이지(위 주소)에서 주소 48줄 확인 — brand-logo.yml verify 2026-12-04, 로고는 공식 사이트 그림"
+   },
+   "collisionCheckedOn": "2026-12-04",
+   "logo": {
+    "sourceUrl": "https://tocotocotea.com/wp-content/themes/tocotocotea/assets/images/ft_logo.png",
+    "sha256": "b9fc38914ab6780acdbed6205360fe813a0703073d9072d943d90008f3104e17"
+   }
+  },
+  {
+   "slug": "passio-coffee",
+   "name": "Passio Coffee",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Passio Coffee"
+   ],
+   "priority": "P1",
+   "status": "candidate",
+   "domainCandidates": [
+    "passio.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "phe-la",
+   "name": "Phê La",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Phê La"
+   ],
+   "priority": "P1",
+   "status": "candidate",
+   "domainCandidates": [
+    "phela.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "열림·이름 불일치",
+    "domain": "phela.vn",
+    "addressesFound": 157,
+    "locator": "https://phela.vn/he-thong-cua-hang/"
+   }
+  },
+  {
+   "slug": "kfc",
+   "name": "KFC",
+   "industry": "fastfood",
+   "category": "fastfood",
+   "aliases": [
+    "KFC"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "kfcvietnam.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(매장 찾기 화면 직접 확인)",
+    "domain": "kfcvietnam.com.vn",
+    "addressesFound": 40
+   }
+  },
+  {
+   "slug": "lotteria",
+   "name": "Lotteria",
+   "industry": "fastfood",
+   "category": "fastfood",
+   "aliases": [
+    "Lotteria"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "lotteria.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "www.lotteria.vn",
+    "addressesFound": 0
+   },
+   "locatorUrls": [
+    "https://www.lotteria.vn/vn/store",
+    "https://www.lotteria.vn/store",
+    "https://www.lotteria.vn/stores"
+   ]
+  },
+  {
+   "slug": "burger-king",
+   "name": "Burger King",
+   "industry": "fastfood",
+   "category": "fastfood",
+   "aliases": [
+    "Burger King"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "burgerking.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "www.burgerking.vn",
+    "addressesFound": 7,
+    "locator": "https://www.burgerking.vn/storepickup"
+   },
+   "domain": "burgerking.vn",
+   "evidence": {
+    "url": "https://www.burgerking.vn/storepickup",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://www.burgerking.vn/storepickup)에서 지점 주소 7건 자동 집계(brand-logo.yml verify 실행 47665780532), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#d21101",
+   "logo": {
+    "sourceUrl": "https://www.burgerking.vn/skin/frontend/bk2/default/images/BK_LOGO_ICON.png",
+    "sha256": "cd62bf0bdfbb0d0f304e1ce2e280aea614a9ba44ab13e32dc71cc688fe3e96cf"
+   }
+  },
+  {
+   "slug": "domino-s",
+   "name": "Domino's",
+   "industry": "fastfood",
+   "category": "fastfood",
+   "aliases": [
+    "Domino's",
+    "Dominos",
+    "Domino Pizza"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "dominos.com.vn",
+    "dominos.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "the-pizza-company",
+   "name": "The Pizza Company",
+   "industry": "fastfood",
+   "category": "fastfood",
+   "aliases": [
+    "The Pizza Company"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "thepizzacompany.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "thepizzacompany.vn",
+    "addressesFound": 0
+   },
+   "logoUrls": [
+    "https://thepizzacompany.vn/logo.png"
+   ]
+  },
+  {
+   "slug": "texas-chicken",
+   "name": "Texas Chicken",
+   "industry": "fastfood",
+   "category": "fastfood",
+   "aliases": [
+    "Texas Chicken"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "texaschickenvn.com",
+    "texaschicken.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "texaschickenvn.com",
+    "addressesFound": 4,
+    "locator": "https://www.haravan.com/?utm_campaign=poweredby&utm_medium=haravan&utm_source=onlinestore"
+   },
+   "domain": "texaschickenvn.com",
+   "evidence": {
+    "url": "https://www.haravan.com/?utm_campaign=poweredby&utm_medium=haravan&utm_source=onlinestore",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://www.haravan.com/?utm_campaign=poweredby&utm_medium=haravan&utm_source=onlinestore)에서 지점 주소 4건 자동 집계(brand-logo.yml verify 실행 47665780532), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#efa504",
+   "logo": {
+    "sourceUrl": "https://cdn.hstatic.net/themes/200000937899/1001509643/14/favicon.png?v=82",
+    "sha256": "ba9a6c4b05bc3b69ec2c1bb82fff3347ebe89c0e2f895711cef7e333adfd62e8"
+   }
+  },
+  {
+   "slug": "popeyes",
+   "name": "Popeyes",
+   "industry": "fastfood",
+   "category": "fastfood",
+   "aliases": [
+    "Popeyes"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "popeyes.vn",
+    "popeyes.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   },
+   "locatorUrls": [
+    "https://popeyes.vn/store"
+   ]
+  },
+  {
+   "slug": "circle-k",
+   "name": "Circle K",
+   "industry": "convenience",
+   "category": "convenience",
+   "aliases": [
+    "Circle K"
+   ],
+   "priority": "P3",
+   "status": "registered",
+   "domainCandidates": [
+    "circlek.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "www.circlek.com.vn",
+    "addressesFound": 465,
+    "locator": "https://www.circlek.com.vn/vi/he-thong-circle-k/"
+   },
+   "domain": "circlek.com.vn",
+   "color": "#ef2930",
+   "initial": "C",
+   "evidence": {
+    "url": "https://www.circlek.com.vn/vi/he-thong-circle-k/",
+    "branches": 465,
+    "verifiedOn": "2026-12-04",
+    "note": "공식 매장 목록 페이지(위 주소)에서 주소 465줄 확인 — brand-logo.yml verify 2026-12-04, 로고는 공식 사이트 그림"
+   },
+   "collisionCheckedOn": "2026-12-04",
+   "logo": {
+    "sourceUrl": "https://www.circlek.com.vn/wp-content/themes/circlek/images/img/logo-pc.svg",
+    "sha256": "2e42d4ff9a463d47f9f133b32b564a752e9c5a461d634d7f76770b0aa75084dc"
+   }
+  },
+  {
+   "slug": "7-eleven",
+   "name": "7-Eleven",
+   "industry": "convenience",
+   "category": "convenience",
+   "aliases": [
+    "7-Eleven",
+    "7 Eleven"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "7-eleven.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   },
+   "locatorUrls": [
+    "https://7-eleven.vn/cua-hang"
+   ]
+  },
+  {
+   "slug": "familymart",
+   "name": "FamilyMart",
+   "industry": "convenience",
+   "category": "convenience",
+   "aliases": [
+    "FamilyMart",
+    "Family Mart"
+   ],
+   "priority": "P3",
+   "status": "registered",
+   "domainCandidates": [
+    "famima.vn",
+    "familymart.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "famima.vn",
+    "addressesFound": 5,
+    "locator": "https://famima.vn/branches"
+   },
+   "domain": "famima.vn",
+   "color": "#62afd1",
+   "initial": "F",
+   "evidence": {
+    "url": "https://famima.vn/branches",
+    "branches": 5,
+    "verifiedOn": "2026-12-04",
+    "note": "공식 매장 목록 페이지(위 주소)에서 주소 5줄 확인 — brand-logo.yml verify 2026-12-04, 로고는 공식 사이트 그림"
+   },
+   "collisionCheckedOn": "2026-12-04",
+   "logo": {
+    "sourceUrl": "https://famima.vn/_next/image?url=%2FFrame.png&w=640&q=75",
+    "sha256": "e9222d70a547333ed04e64210baaf0ac473aebeb5705862e60ebf9d09f7aa6e5"
+   }
+  },
+  {
+   "slug": "ministop",
+   "name": "Ministop",
+   "industry": "convenience",
+   "category": "convenience",
+   "aliases": [
+    "Ministop"
+   ],
+   "priority": "P3",
+   "status": "registered",
+   "domainCandidates": [
+    "ministop.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "ministop.vn",
+    "addressesFound": 25,
+    "locator": "https://ministop.vn/vi/ms"
+   },
+   "domain": "ministop.vn",
+   "color": "#044b98",
+   "initial": "M",
+   "evidence": {
+    "url": "https://ministop.vn/vi/ms",
+    "branches": 25,
+    "verifiedOn": "2026-12-04",
+    "note": "공식 매장 목록 페이지(위 주소)에서 주소 25줄 확인 — brand-logo.yml verify 2026-12-04, 로고는 공식 사이트 그림"
+   },
+   "collisionCheckedOn": "2026-12-04",
+   "logo": {
+    "sourceUrl": "https://ministop.vn/sites/default/files/logo.jpg",
+    "sha256": "8f5e3d62484c95618f39a665fe189931d4504d24fb04d7c98a4d1222b31e6f2d"
+   }
+  },
+  {
+   "slug": "b-s-mart",
+   "name": "B's Mart",
+   "industry": "convenience",
+   "category": "convenience",
+   "aliases": [
+    "B's Mart"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "bsmart.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "열림·이름 불일치",
+    "domain": "bsmart.vn",
+    "addressesFound": 0
+   }
+  },
+  {
+   "slug": "winmart",
+   "name": "WinMart",
+   "industry": "mart",
+   "category": "retail",
+   "aliases": [
+    "WinMart"
+   ],
+   "priority": "P3",
+   "status": "registered",
+   "domainCandidates": [
+    "winmart.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "winmart.vn",
+    "addressesFound": 3,
+    "locator": "https://winmart.vn/cua-hang"
+   },
+   "logoUrls": [
+    "https://winmart.vn/static/icons/apple-icon-152x152.png"
+   ],
+   "domain": "winmart.vn",
+   "evidence": {
+    "url": "https://winmart.vn/cua-hang",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://winmart.vn/cua-hang)에서 지점 주소 3건 자동 집계(brand-logo.yml verify 실행 47665780532), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#eb0e16",
+   "logo": {
+    "sourceUrl": "https://winmart.vn/static/icons/apple-icon-152x152.png",
+    "sha256": "c62150542a3bfcd55210186a30803467ccfea48953fa297404f02e551d397d20"
+   }
+  },
+  {
+   "slug": "bach-hoa-xanh",
+   "name": "Bách hóa XANH",
+   "industry": "mart",
+   "category": "retail",
+   "aliases": [
+    "Bách hóa XANH",
+    "Bach Hoa Xanh"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "bachhoaxanh.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   },
+   "locatorUrls": [
+    "https://www.bachhoaxanh.com/he-thong-cua-hang"
+   ]
+  },
+  {
+   "slug": "co-opmart",
+   "name": "Co.opmart",
+   "industry": "mart",
+   "category": "retail",
+   "aliases": [
+    "Co.opmart",
+    "Coop Mart"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "co-opmart.vn",
+    "saigoncoop.com.vn",
+    "coopmart.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "co-op-food",
+   "name": "Co.op Food",
+   "industry": "mart",
+   "category": "retail",
+   "aliases": [
+    "Co.op Food"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "cooopfood.vn",
+    "saigoncoop.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "lotte-mart",
+   "name": "Lotte Mart",
+   "industry": "mart",
+   "category": "retail",
+   "aliases": [
+    "Lotte Mart"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "lottemart.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "www.lottemart.vn",
+    "addressesFound": 3,
+    "locator": "https://play.google.com/store/apps/details?id=vn.ldcc.martonline"
+   },
+   "logoUrls": [
+    "https://www.lottemart.vn/asset/images/logo-cnf.svg"
+   ]
+  },
+  {
+   "slug": "aeon",
+   "name": "AEON",
+   "industry": "mart",
+   "category": "retail",
+   "aliases": [
+    "AEON"
+   ],
+   "priority": "P3",
+   "status": "registered",
+   "domainCandidates": [
+    "aeon.com.vn",
+    "aeonmall-vietnam.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "www.aeon.com.vn",
+    "addressesFound": 32,
+    "locator": "https://www.aeon.com.vn/he-thong-aeon-vietnam"
+   },
+   "domain": "aeon.com.vn",
+   "color": "#e529b3",
+   "initial": "A",
+   "evidence": {
+    "url": "https://www.aeon.com.vn/he-thong-aeon-vietnam",
+    "branches": 32,
+    "verifiedOn": "2026-12-04",
+    "note": "공식 매장 목록 페이지(위 주소)에서 주소 32줄 확인 — brand-logo.yml verify 2026-12-04, 로고는 공식 사이트 그림"
+   },
+   "collisionCheckedOn": "2026-12-04",
+   "logo": {
+    "sourceUrl": "https://www.aeon.com.vn/wp-content/themes/aeon/images/logo_vi.svg",
+    "sha256": "dbf4ff41ca0d22af5c674021ef47c6f8706217101513d947b00e350f33a78c6b"
+   }
+  },
+  {
+   "slug": "mm-mega-market",
+   "name": "MM Mega Market",
+   "industry": "mart",
+   "category": "retail",
+   "aliases": [
+    "MM Mega Market"
+   ],
+   "priority": "P3",
+   "status": "registered",
+   "domainCandidates": [
+    "mmvietnam.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "mmvietnam.com",
+    "addressesFound": 45,
+    "locator": "https://mmvietnam.com/danh-sach-he-thong/"
+   },
+   "domain": "mmvietnam.com",
+   "color": "#0870af",
+   "initial": "M",
+   "evidence": {
+    "url": "https://mmvietnam.com/danh-sach-he-thong/",
+    "branches": 45,
+    "verifiedOn": "2026-12-04",
+    "note": "공식 매장 목록 페이지(위 주소)에서 주소 45줄 확인 — brand-logo.yml verify 2026-12-04, 로고는 공식 사이트 그림"
+   },
+   "collisionCheckedOn": "2026-12-04",
+   "logo": {
+    "sourceUrl": "https://mmvietnam.com/wp-content/uploads/2020/12/logo.png",
+    "sha256": "e0ce175b9a5f3d8b036e711a9f1f8285be2e2546cc6000b9b8a93af593e1f931"
+   }
+  },
+  {
+   "slug": "big-c",
+   "name": "Big C",
+   "industry": "mart",
+   "category": "retail",
+   "aliases": [
+    "Big C"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "bigc.vn",
+    "go-vietnam.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "gogi-house",
+   "name": "Gogi House",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Gogi House"
+   ],
+   "priority": "P4",
+   "status": "candidate",
+   "domainCandidates": [
+    "gogihouse.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "kichi-kichi",
+   "name": "Kichi-Kichi",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Kichi-Kichi",
+    "Kichi Kichi"
+   ],
+   "priority": "P4",
+   "status": "candidate",
+   "domainCandidates": [
+    "kichikichi.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "sumo-bbq",
+   "name": "Sumo BBQ",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Sumo BBQ"
+   ],
+   "priority": "P4",
+   "status": "candidate",
+   "domainCandidates": [
+    "sumobbq.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "manwah",
+   "name": "Manwah",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Manwah"
+   ],
+   "priority": "P4",
+   "status": "candidate",
+   "domainCandidates": [
+    "manwah.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "manwah.com.vn",
+    "addressesFound": 0
+   }
+  },
+  {
+   "slug": "hotpot-story",
+   "name": "Hotpot Story",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Hotpot Story"
+   ],
+   "priority": "P4",
+   "status": "candidate",
+   "domainCandidates": [
+    "hotpotstory.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "pizza-4p-s",
+   "name": "Pizza 4P's",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Pizza 4P's",
+    "Pizza 4Ps"
+   ],
+   "priority": "P4",
+   "status": "candidate",
+   "domainCandidates": [
+    "pizza4ps.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "pizza4ps.com",
+    "addressesFound": 0,
+    "locator": "https://pizza4ps.com/vn/location/"
+   },
+   "locatorUrls": [
+    "https://pizza4ps.com/vn/stores",
+    "https://pizza4ps.com/stores"
+   ]
+  },
+  {
+   "slug": "pho-24",
+   "name": "Phở 24",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Phở 24",
+    "Pho 24"
+   ],
+   "priority": "P4",
+   "status": "candidate",
+   "domainCandidates": [
+    "pho24.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "mi-cay-sasin",
+   "name": "Mì Cay Sasin",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Mì Cay Sasin",
+    "Sasin"
+   ],
+   "priority": "P4",
+   "status": "candidate",
+   "domainCandidates": [
+    "sasin.vn",
+    "micaysasin.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "sasin.vn",
+    "addressesFound": 0
+   }
+  },
+  {
+   "slug": "com-tam-cali",
+   "name": "Cơm Tấm Cali",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Cơm Tấm Cali"
+   ],
+   "priority": "P4",
+   "status": "registered",
+   "domainCandidates": [
+    "comtamcali.vn",
+    "comtamcali.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "comtamcali.com",
+    "addressesFound": 6,
+    "locator": "https://comtamcali.com/uu-dai/eat-1-get-1-free-tai-chi-nhanh-q6"
+   },
+   "domain": "comtamcali.com",
+   "evidence": {
+    "url": "https://comtamcali.com/uu-dai/eat-1-get-1-free-tai-chi-nhanh-q6",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://comtamcali.com/uu-dai/eat-1-get-1-free-tai-chi-nhanh-q6)에서 지점 주소 6건 자동 집계(brand-logo.yml verify 실행 47665780532), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#672e90",
+   "logo": {
+    "sourceUrl": "https://comtamcali.com/images/logo.png",
+    "sha256": "e0054920ca9688fdbcf371a16734d62e38214f2bf96f09bf77933406db823635"
+   }
+  },
+  {
+   "slug": "tous-les-jours",
+   "name": "Tous Les Jours",
+   "industry": "bakery",
+   "category": "bakery",
+   "aliases": [
+    "Tous Les Jours"
+   ],
+   "priority": "P5",
+   "status": "candidate",
+   "domainCandidates": [
+    "touslesjours.vn",
+    "tlj.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "paris-baguette",
+   "name": "Paris Baguette",
+   "industry": "bakery",
+   "category": "bakery",
+   "aliases": [
+    "Paris Baguette"
+   ],
+   "priority": "P5",
+   "status": "registered",
+   "domainCandidates": [
+    "parisbaguette.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "parisbaguette.com.vn",
+    "addressesFound": 6,
+    "locator": "https://parisbaguette.com.vn/location/"
+   },
+   "domain": "parisbaguette.com.vn",
+   "evidence": {
+    "url": "https://parisbaguette.com.vn/location/",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://parisbaguette.com.vn/location/)에서 지점 주소 6건 자동 집계(brand-logo.yml verify 실행 47651565255), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#042765",
+   "logo": {
+    "sourceUrl": "https://parisbaguette.com.vn/wp-content/themes/paris-baguette/favicon.png",
+    "sha256": "d406d50b242ed75da5de26abc5d8694cfb60c7a3ed9fdfbf65f637ad2094a0c6"
+   }
+  },
+  {
+   "slug": "abc-bakery",
+   "name": "ABC Bakery",
+   "industry": "bakery",
+   "category": "bakery",
+   "aliases": [
+    "ABC Bakery"
+   ],
+   "priority": "P5",
+   "status": "registered",
+   "domainCandidates": [
+    "abcbakery.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "abcbakery.vn",
+    "addressesFound": 24,
+    "locator": "https://abcbakery.vn/He-Thong-Cua-Hang.html"
+   },
+   "domain": "abcbakery.vn",
+   "color": "#5b0224",
+   "initial": "A",
+   "evidence": {
+    "url": "https://abcbakery.vn/He-Thong-Cua-Hang.html",
+    "branches": 24,
+    "verifiedOn": "2026-12-04",
+    "note": "공식 매장 목록 페이지(위 주소)에서 주소 24줄 확인 — brand-logo.yml verify 2026-12-04, 로고는 공식 사이트 그림"
+   },
+   "collisionCheckedOn": "2026-12-04",
+   "logo": {
+    "sourceUrl": "https://abcbakery.vn/static/theme/31/abc.jpg",
+    "sha256": "46ce36b49620e14ab09fbd60e09ca8b5e5733002f9e03946c5a4baf4b1bdd59d"
+   }
+  },
+  {
+   "slug": "kinh-do-bakery",
+   "name": "Kinh Đô Bakery",
+   "industry": "bakery",
+   "category": "bakery",
+   "aliases": [
+    "Kinh Đô Bakery"
+   ],
+   "priority": "P5",
+   "status": "candidate",
+   "domainCandidates": [
+    "kinhdobakery.com.vn",
+    "kinhdo.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "열림·이름 불일치",
+    "domain": "kinhdobakery.com.vn",
+    "addressesFound": 0
+   }
+  },
+  {
+   "slug": "baskin-robbins",
+   "name": "Baskin-Robbins",
+   "industry": "dessert",
+   "category": "cafe",
+   "aliases": [
+    "Baskin-Robbins",
+    "Baskin Robbins"
+   ],
+   "priority": "P5",
+   "status": "candidate",
+   "domainCandidates": [
+    "baskinrobbins.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "kem-trang-tien",
+   "name": "Kem Tràng Tiền",
+   "industry": "dessert",
+   "category": "cafe",
+   "aliases": [
+    "Kem Tràng Tiền"
+   ],
+   "priority": "P5",
+   "status": "candidate",
+   "domainCandidates": [
+    "kemtrangtien.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "kemphoco.com.vn",
+    "addressesFound": 0
+   },
+   "locatorUrls": [
+    "https://kemphoco.com.vn/he-thong-cua-hang"
+   ]
+  },
+  {
+   "slug": "mixue",
+   "name": "Mixue",
+   "industry": "dessert",
+   "category": "cafe",
+   "aliases": [
+    "Mixue"
+   ],
+   "priority": "P5",
+   "status": "candidate",
+   "domainCandidates": [
+    "mixue.vn",
+    "mixue.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "dairy-queen",
+   "name": "Dairy Queen",
+   "industry": "dessert",
+   "category": "cafe",
+   "aliases": [
+    "Dairy Queen"
+   ],
+   "priority": "P5",
+   "status": "candidate",
+   "domainCandidates": [
+    "dairyqueen.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "dairyqueen.com.vn",
+    "addressesFound": 0
+   },
+   "locatorUrls": [
+    "https://dairyqueen.com.vn/he-thong-cua-hang"
+   ]
+  },
+  {
+   "slug": "miniso",
+   "name": "Miniso",
+   "industry": "retail",
+   "category": "retail",
+   "aliases": [
+    "Miniso"
+   ],
+   "priority": "P6",
+   "status": "candidate",
+   "domainCandidates": [
+    "miniso.vn",
+    "minisovietnam.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "daiso",
+   "name": "Daiso",
+   "industry": "retail",
+   "category": "retail",
+   "aliases": [
+    "Daiso"
+   ],
+   "priority": "P6",
+   "status": "candidate",
+   "domainCandidates": [
+    "daiso.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "the-gioi-di-dong",
+   "name": "Thế Giới Di Động",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "Thế Giới Di Động"
+   ],
+   "priority": "P6",
+   "status": "candidate",
+   "domainCandidates": [
+    "thegioididong.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   },
+   "locatorUrls": [
+    "https://www.thegioididong.com/he-thong-cua-hang"
+   ]
+  },
+  {
+   "slug": "dien-may-xanh",
+   "name": "Điện Máy Xanh",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "Điện Máy Xanh"
+   ],
+   "priority": "P6",
+   "status": "candidate",
+   "domainCandidates": [
+    "dienmayxanh.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   },
+   "locatorUrls": [
+    "https://www.dienmayxanh.com/he-thong-sieu-thi"
+   ]
+  },
+  {
+   "slug": "fpt-shop",
+   "name": "FPT Shop",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "FPT Shop"
+   ],
+   "priority": "P6",
+   "status": "candidate",
+   "domainCandidates": [
+    "fptshop.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "fptshop.com.vn",
+    "addressesFound": 32,
+    "locator": "https://fptshop.com.vn/cua-hang",
+    "note": "자체 실행기(VPS) 렌더 확인에서만 열림(GitHub 실행기는 접속 불가). 지점 주소 32곳 확인. 로고 맞춤 환경이 자체 실행기에 없어 등록은 로고 확인 뒤"
+   },
+   "locatorUrls": [
+    "https://fptshop.com.vn/cua-hang"
+   ]
+  },
+  {
+   "slug": "nguyen-kim",
+   "name": "Nguyễn Kim",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "Nguyễn Kim"
+   ],
+   "priority": "P6",
+   "status": "candidate",
+   "domainCandidates": [
+    "nguyenkim.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   },
+   "locatorUrls": [
+    "https://www.nguyenkim.com/he-thong-sieu-thi"
+   ]
+  },
+  {
+   "slug": "mediamart",
+   "name": "MediaMart",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "MediaMart",
+    "Media Mart"
+   ],
+   "priority": "P6",
+   "status": "candidate",
+   "domainCandidates": [
+    "mediamart.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "mediamart.vn",
+    "addressesFound": 0
+   },
+   "locatorUrls": [
+    "https://mediamart.vn/he-thong-sieu-thi"
+   ]
+  },
+  {
+   "slug": "vua-nem",
+   "name": "Vua Nệm",
+   "industry": "furniture",
+   "category": "retail",
+   "aliases": [
+    "Vua Nệm"
+   ],
+   "priority": "P6",
+   "status": "registered",
+   "domainCandidates": [
+    "vuanem.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "vuanem.com",
+    "addressesFound": 201,
+    "locator": "https://vuanem.com/stores"
+   },
+   "domain": "vuanem.com",
+   "color": "#602f60",
+   "initial": "V",
+   "evidence": {
+    "url": "https://vuanem.com/stores",
+    "branches": 201,
+    "verifiedOn": "2026-12-04",
+    "note": "공식 매장 목록 페이지(위 주소)에서 주소 201줄 확인 — brand-logo.yml verify 2026-12-04, 로고는 공식 사이트 그림"
+   },
+   "collisionCheckedOn": "2026-12-04",
+   "logo": {
+    "sourceUrl": "https://vuanem.com/image/header/logo-xanh-vector.svg",
+    "sha256": "0eb5c7f733c5b9af2062a98dc1fb82db66ab85ffb89328c5e1f33ceb14731222"
+   }
+  },
+  {
+   "slug": "con-cung",
+   "name": "Con Cưng",
+   "industry": "baby_products",
+   "category": "retail",
+   "aliases": [
+    "Con Cưng"
+   ],
+   "priority": "P6",
+   "status": "registered",
+   "domainCandidates": [
+    "concung.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "concung.com",
+    "addressesFound": 3,
+    "locator": "https://play.google.com/store/apps/details?id=com.concung.ecapp"
+   }
+  },
+  {
+   "slug": "bibo-mart",
+   "name": "Bibo Mart",
+   "industry": "baby_products",
+   "category": "retail",
+   "aliases": [
+    "Bibo Mart"
+   ],
+   "priority": "P6",
+   "status": "candidate",
+   "domainCandidates": [
+    "bibomart.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "bibomart.com.vn",
+    "addressesFound": 0
+   }
+  },
+  {
+   "slug": "uniqlo",
+   "name": "Uniqlo",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Uniqlo"
+   ],
+   "priority": "P6",
+   "status": "candidate",
+   "domainCandidates": [
+    "uniqlo.com/vn/vi/"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "tokyolife",
+   "name": "TokyoLife",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "TokyoLife",
+    "Tokyo Life"
+   ],
+   "priority": "P6",
+   "status": "candidate",
+   "domainCandidates": [
+    "tokyolife.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "tokyolife.vn",
+    "addressesFound": 0
+   },
+   "locatorUrls": [
+    "https://tokyolife.vn/pages/he-thong-cua-hang"
+   ]
+  },
+  {
+   "slug": "canifa",
+   "name": "Canifa",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Canifa"
+   ],
+   "priority": "P6",
+   "status": "candidate",
+   "domainCandidates": [
+    "canifa.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   },
+   "locatorUrls": [
+    "https://canifa.com/he-thong-cua-hang"
+   ]
+  },
+  {
+   "slug": "long-chau",
+   "name": "Long Châu",
+   "industry": "pharmacy",
+   "category": "retail",
+   "aliases": [
+    "Long Châu",
+    "Nhà thuốc Long Châu"
+   ],
+   "priority": "P6",
+   "status": "candidate",
+   "domainCandidates": [
+    "nhathuoclongchau.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   },
+   "locatorUrls": [
+    "https://nhathuoclongchau.com.vn/he-thong-cua-hang"
+   ]
+  },
+  {
+   "slug": "pharmacity",
+   "name": "Pharmacity",
+   "industry": "pharmacy",
+   "category": "retail",
+   "aliases": [
+    "Pharmacity"
+   ],
+   "priority": "P6",
+   "status": "registered",
+   "domainCandidates": [
+    "pharmacity.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "www.pharmacity.vn",
+    "addressesFound": 10,
+    "locator": "https://www.pharmacity.vn/he-thong-cua-hang"
+   },
+   "domain": "pharmacity.vn",
+   "color": "#1b51a3",
+   "initial": "P",
+   "evidence": {
+    "url": "https://www.pharmacity.vn/he-thong-cua-hang",
+    "branches": 10,
+    "verifiedOn": "2026-12-04",
+    "note": "공식 매장 목록 페이지(위 주소)에서 주소 10줄 확인 — brand-logo.yml verify 2026-12-04, 로고는 공식 사이트 그림"
+   },
+   "collisionCheckedOn": "2026-12-04",
+   "logo": {
+    "sourceUrl": "https://prod-cdn.pharmacity.io/e-com/images/static-website/20240706162028-0-pharmacity-logo.png",
+    "sha256": "637e00a6a4abb65d59db2ca10ad7f985508a0ffddc55e787919c29447f57b987"
+   }
+  },
+  {
+   "slug": "an-khang",
+   "name": "An Khang",
+   "industry": "pharmacy",
+   "category": "retail",
+   "aliases": [
+    "Nhà thuốc An Khang"
+   ],
+   "priority": "P6",
+   "status": "candidate",
+   "domainCandidates": [
+    "nhathuocankhang.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   },
+   "locatorUrls": [
+    "https://www.nhathuocankhang.com/he-thong-nha-thuoc"
+   ]
+  },
+  {
+   "slug": "giao-hang-nhanh",
+   "name": "Giao Hàng Nhanh",
+   "industry": "logistics",
+   "category": "delivery",
+   "aliases": [
+    "Giao Hàng Nhanh",
+    "GHN Express"
+   ],
+   "priority": "P7",
+   "status": "candidate",
+   "domainCandidates": [
+    "ghn.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "ghn.vn",
+    "addressesFound": 3,
+    "locator": "https://play.google.com/store/apps/details?id=vn.ghn.app.giaohangnhanh"
+   }
+  },
+  {
+   "slug": "giao-hang-tiet-kiem",
+   "name": "Giao Hàng Tiết Kiệm",
+   "industry": "logistics",
+   "category": "delivery",
+   "aliases": [
+    "Giao Hàng Tiết Kiệm",
+    "GHTK"
+   ],
+   "priority": "P7",
+   "status": "candidate",
+   "domainCandidates": [
+    "giaohangtietkiem.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "ghtk.vn",
+    "addressesFound": 7,
+    "locator": "https://ghtk.vn/tin-cho-nha-ban/33811-2/"
+   }
+  },
+  {
+   "slug": "j-t-express",
+   "name": "J&T Express",
+   "industry": "logistics",
+   "category": "delivery",
+   "aliases": [
+    "J&T Express"
+   ],
+   "priority": "P7",
+   "status": "candidate",
+   "domainCandidates": [
+    "jtexpress.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "viettel-post",
+   "name": "Viettel Post",
+   "industry": "logistics",
+   "category": "delivery",
+   "aliases": [
+    "Viettel Post"
+   ],
+   "priority": "P7",
+   "status": "candidate",
+   "domainCandidates": [
+    "viettelpost.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "열림·이름 불일치",
+    "domain": "viettelpost.com.vn",
+    "addressesFound": 0
+   }
+  },
+  {
+   "slug": "ninja-van",
+   "name": "Ninja Van",
+   "industry": "logistics",
+   "category": "delivery",
+   "aliases": [
+    "Ninja Van"
+   ],
+   "priority": "P7",
+   "status": "candidate",
+   "domainCandidates": [
+    "ninjavan.co/vi-vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "www.ninjavan.co",
+    "addressesFound": 0
+   }
+  },
+  {
+   "slug": "best-express",
+   "name": "Best Express",
+   "industry": "logistics",
+   "category": "delivery",
+   "aliases": [
+    "Best Express"
+   ],
+   "priority": "P7",
+   "status": "candidate",
+   "domainCandidates": [
+    "best-inc.vn",
+    "bestexpress.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "www.best-inc.vn",
+    "addressesFound": 0
+   }
+  },
+  {
+   "slug": "vnpost",
+   "name": "VNPost",
+   "industry": "logistics",
+   "category": "delivery",
+   "aliases": [
+    "VNPost"
+   ],
+   "priority": "P7",
+   "status": "candidate",
+   "domainCandidates": [
+    "vnpost.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "vnpost.vn",
+    "addressesFound": 0,
+    "locator": "https://play.google.com/store/apps/details?id=vn.vnpost.myvnp"
+   }
+  },
+  {
+   "slug": "grab",
+   "name": "Grab",
+   "industry": "delivery",
+   "category": "delivery",
+   "aliases": [
+    "Grab"
+   ],
+   "priority": "P7",
+   "status": "candidate",
+   "domainCandidates": [
+    "grab.com/vn/"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "www.grab.com",
+    "addressesFound": 2,
+    "locator": "https://www.grab.com/vn/locations/"
+   }
+  },
+  {
+   "slug": "be-group",
+   "name": "Be Group",
+   "industry": "delivery",
+   "category": "delivery",
+   "aliases": [
+    "Be Group"
+   ],
+   "priority": "P7",
+   "status": "candidate",
+   "domainCandidates": [
+    "be.com.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "열림·이름 불일치",
+    "domain": "be.com.vn",
+    "addressesFound": 4,
+    "locator": "https://play.google.com/store/apps/details?id=xyz.be.customer"
+   }
+  },
+  {
+   "slug": "gojek",
+   "name": "Gojek",
+   "industry": "delivery",
+   "category": "delivery",
+   "aliases": [
+    "Gojek"
+   ],
+   "priority": "P7",
+   "status": "candidate",
+   "domainCandidates": [
+    "gojek.com/vi-vn/"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "lalamove",
+   "name": "Lalamove",
+   "industry": "delivery",
+   "category": "delivery",
+   "aliases": [
+    "Lalamove"
+   ],
+   "priority": "P7",
+   "status": "candidate",
+   "domainCandidates": [
+    "lalamove.com/vi-vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "www.lalamove.com",
+    "addressesFound": 0
+   }
+  },
+  {
+   "slug": "ahamove",
+   "name": "Ahamove",
+   "industry": "delivery",
+   "category": "delivery",
+   "aliases": [
+    "Ahamove"
+   ],
+   "priority": "P7",
+   "status": "candidate",
+   "domainCandidates": [
+    "ahamove.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "미확인",
+    "note": "모든 도메인 후보 접속 실패"
+   }
+  },
+  {
+   "slug": "coupang",
+   "name": "Coupang",
+   "industry": "delivery",
+   "category": "delivery",
+   "aliases": [
+    "Coupang"
+   ],
+   "priority": "P7",
+   "status": "candidate",
+   "domainCandidates": [
+    "coupang.com"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "www.coupang.com",
+    "addressesFound": 0,
+    "locator": "https://shop.coupang.com/wellife/94008?source=brandstore_display_ads&amp;adType=DA&amp;eventId=gnT9xER"
+   }
+  },
+  {
+   "slug": "lazada",
+   "name": "Lazada",
+   "industry": "delivery",
+   "category": "delivery",
+   "aliases": [
+    "Lazada"
+   ],
+   "priority": "P7",
+   "status": "candidate",
+   "domainCandidates": [
+    "lazada.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 목록 미확인",
+    "domain": "www.lazada.vn",
+    "addressesFound": 2,
+    "locator": "https://my.lazada.vn/wishlist/index"
+   }
+  },
+  {
+   "slug": "tiki",
+   "name": "Tiki",
+   "industry": "delivery",
+   "category": "delivery",
+   "aliases": [
+    "Tiki"
+   ],
+   "priority": "P7",
+   "status": "candidate",
+   "domainCandidates": [
+    "tiki.vn"
+   ],
+   "siteCheck": {
+    "checkedOn": "2026-12-04",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "tiki.vn",
+    "addressesFound": 3,
+    "locator": "https://play.google.com/store/apps/details?id=vn.tiki.app.tikiandroid"
+   }
+  },
+  {
+   "slug": "4men",
+   "name": "4MEN",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "4MEN",
+    "4men",
+    "4 men"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "4men.com.vn"
+   ],
+   "domain": "4men.com.vn",
+   "evidence": {
+    "url": "https://4men.com.vn/cua-hang.html",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://4men.com.vn/cua-hang.html)에서 지점 주소 12건 자동 집계(brand-logo.yml verify 실행 47651565255), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#172c1f",
+   "logo": {
+    "sourceUrl": "https://4men.com.vn/logo.png?v=3",
+    "sha256": "25c7cf6a18cbca6060fe61ec46be29326bb0917f80b3af5dbfa775226b720787"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "4men.com.vn",
+    "addressesFound": 12,
+    "locator": "https://4men.com.vn/cua-hang.html"
+   }
+  },
+  {
+   "slug": "al-frescos",
+   "name": "Al Fresco's",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Al Fresco's",
+    "al fresco",
+    "alfrescos"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "alfrescos.com.vn",
+    "alfrescosvietnam.com"
+   ],
+   "domain": "alfrescos.com.vn",
+   "evidence": {
+    "url": "https://alfrescos.com.vn/stores",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://alfrescos.com.vn/stores)에서 지점 주소 31건 자동 집계(brand-logo.yml verify 실행 47664055263), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#333333",
+   "logo": {
+    "sourceUrl": "https://alfrescos.com.vn/assets/img/logo/alf-logo.png",
+    "sha256": "0d0758fdfacc3ef2fc3b2d91ee9576ee0e194aa700b6d340d84342f9a5ee2993"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "alfrescos.com.vn",
+    "addressesFound": 31,
+    "locator": "https://alfrescos.com.vn/stores"
+   }
+  },
+  {
+   "slug": "an-cuong",
+   "name": "An Cường",
+   "industry": "furniture",
+   "category": "retail",
+   "aliases": [
+    "An Cường",
+    "Gỗ An Cường",
+    "An Cuong Wood",
+    "an cuong",
+    "gỗ an cường"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "ancuong.com"
+   ],
+   "logoUrls": [
+    "https://ancuong.com/pictures/files/ancuong-logo.jpg"
+   ]
+  },
+  {
+   "slug": "an-phong",
+   "name": "An Phong",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "An Phong",
+    "anphong"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "ananas",
+   "name": "Ananas",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Ananas",
+    "ananas vn"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "ananas.vn"
+   ]
+  },
+  {
+   "slug": "arabica",
+   "name": "% Arabica",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "% Arabica",
+    "% Arabica Việt Nam",
+    "arabica",
+    "%arabica"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "arabica.com"
+   ]
+  },
+  {
+   "slug": "aristino",
+   "name": "Aristino",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Aristino",
+    "aristino"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "aristino.com"
+   ],
+   "domain": "aristino.com",
+   "evidence": {
+    "url": "https://aristino-2.myharavan.com/pages/he-thong-cua-hang",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://aristino-2.myharavan.com/pages/he-thong-cua-hang)에서 지점 주소 176건 자동 집계(brand-logo.yml verify 실행 47668660811), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#9d9d9d",
+   "logo": {
+    "sourceUrl": "https://file.hstatic.net/200000887901/file/uni-logo.png",
+    "sha256": "68b4211e7bed50b22cdaccff97049c07b5c1812e33b8cdd735ede585ef1b9d4c"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "aristino.com",
+    "addressesFound": 176,
+    "locator": "https://aristino-2.myharavan.com/pages/he-thong-cua-hang"
+   }
+  },
+  {
+   "slug": "ashima",
+   "name": "Ashima",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Ashima",
+    "Ashima (lẩu nấm)",
+    "ashima forest"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "ashima.vn"
+   ]
+  },
+  {
+   "slug": "bad-rabbit",
+   "name": "Bad Rabbit",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Bad Rabbit",
+    "badrabbit"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "badrabbit.vn"
+   ],
+   "domain": "badrabbit.vn",
+   "evidence": {
+    "url": "https://badrabbit.vn/pages/stores",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://badrabbit.vn/pages/stores)에서 지점 주소 8건 자동 집계(brand-logo.yml verify 실행 47664055263), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#ed297d",
+   "logo": {
+    "sourceUrl": "https://theme.hstatic.net/200000947185/1001339249/14/favicon.png?v=661",
+    "sha256": "08c0f52f91475ba2018bfca505e806c3bfc3f70fa15e48adc79133af52d2dd01"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "badrabbit.vn",
+    "addressesFound": 8,
+    "locator": "https://badrabbit.vn/pages/stores"
+   }
+  },
+  {
+   "slug": "banh-mi-huynh-hoa",
+   "name": "Bánh mì Huynh Hoa",
+   "industry": "bakery",
+   "category": "bakery",
+   "aliases": [
+    "Bánh mì Huynh Hoa",
+    "Huynh Hoa",
+    "huynh hoa"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "banhmihuynhhoa.vn",
+    "banhmihuynhhoa.com"
+   ]
+  },
+  {
+   "slug": "banh-mi-nhu-lan",
+   "name": "Bánh mì Như Lan",
+   "industry": "bakery",
+   "category": "bakery",
+   "aliases": [
+    "Bánh mì Như Lan",
+    "Nhu Lan Bakery",
+    "nhu lan"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "banhminhulan.vn"
+   ]
+  },
+  {
+   "slug": "bhd-star",
+   "name": "BHD Star",
+   "industry": "cinema",
+   "category": "delivery",
+   "aliases": [
+    "BHD Star",
+    "bhd"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "bhdstar.vn"
+   ]
+  },
+  {
+   "slug": "bitis",
+   "name": "Biti's",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Biti's",
+    "bitis"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "bitis.com.vn"
+   ]
+  },
+  {
+   "slug": "cellphones",
+   "name": "CellphoneS",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "CellphoneS",
+    "cellphones"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "cellphones.com.vn"
+   ],
+   "logoUrls": [
+    "https://cdn2.cellphones.com.vn/x/media/wysiwyg/Web/Logo/Logo_CPS.png"
+   ]
+  },
+  {
+   "slug": "cgv",
+   "name": "CGV Vietnam",
+   "industry": "cinema",
+   "category": "delivery",
+   "aliases": [
+    "CGV Vietnam",
+    "CGV Việt Nam",
+    "CGV",
+    "cgv cinemas"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "cgv.vn"
+   ],
+   "locatorUrls": [
+    "https://www.cgv.vn/default/cinemas/"
+   ]
+  },
+  {
+   "slug": "coolmate",
+   "name": "Coolmate",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Coolmate",
+    "coolmate"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "coolmate.me"
+   ]
+  },
+  {
+   "slug": "couple-tx",
+   "name": "Couple TX",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Couple TX",
+    "couple tx"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "coupletx.com",
+    "coupletx.vn"
+   ],
+   "domain": "coupletx.com",
+   "evidence": {
+    "url": "https://coupletx.com/pages/danh-sach-cua-hang",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://coupletx.com/pages/danh-sach-cua-hang)에서 지점 주소 34건 자동 집계(brand-logo.yml verify 실행 47664055263), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#00d400",
+   "logo": {
+    "sourceUrl": "https://file.hstatic.net/1000364782/file/cptx_logo_322969f688f54576a5c7f777389ca844.svg",
+    "sha256": "09c1e1e52403faf8cec9769ea6dd4bdd17b40312994ea612db576aae13f5aee1"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "coupletx.com",
+    "addressesFound": 34,
+    "locator": "https://coupletx.com/pages/danh-sach-cua-hang"
+   }
+  },
+  {
+   "slug": "crystal-jade",
+   "name": "Crystal Jade",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Crystal Jade",
+    "Crystal Jade Việt Nam",
+    "crystal jade"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "crystaljade.com.vn",
+    "crystaljade.com"
+   ]
+  },
+  {
+   "slug": "degrey",
+   "name": "DEGREY",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "DEGREY",
+    "de grey"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "degrey.vn"
+   ],
+   "domain": "degrey.vn",
+   "evidence": {
+    "url": "https://degrey.vn/pages/he-thong-cua-hang",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://degrey.vn/pages/he-thong-cua-hang)에서 지점 주소 8건 자동 집계(brand-logo.yml verify 실행 47664055263), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#333333",
+   "logo": {
+    "sourceUrl": "https://file.hstatic.net/1000281824/file/artboard_1_d0b1ee0551c34aa0b846e62d14a33666.png",
+    "sha256": "d68fce794f883d0647f42c3fe05bd42176ab3c9ee0dc92bdd0b99abf64891934"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "degrey.vn",
+    "addressesFound": 8,
+    "locator": "https://degrey.vn/pages/he-thong-cua-hang"
+   }
+  },
+  {
+   "slug": "di-dong-viet",
+   "name": "Di Động Việt",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "Di Động Việt",
+    "Di Dong Viet",
+    "didongviet"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "didongviet.vn"
+   ],
+   "domain": "didongviet.vn",
+   "evidence": {
+    "url": "https://didongviet.vn/cua-hang-gan-ban",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://didongviet.vn/cua-hang-gan-ban)에서 지점 주소 113건 자동 집계(brand-logo.yml verify 실행 47651565255), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#0ac10a",
+   "logo": {
+    "sourceUrl": "https://didongviet.vn/logo.svg",
+    "sha256": "a589aae368e41bd150b675a9da6bd26fda7bf39111d1c26740aa1dbe50832efe"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "didongviet.vn",
+    "addressesFound": 113,
+    "locator": "https://didongviet.vn/cua-hang-gan-ban"
+   }
+  },
+  {
+   "slug": "dien-may-hc",
+   "name": "Điện máy HC",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "Điện máy HC",
+    "Dien May HC"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "dienmayhc.vn"
+   ]
+  },
+  {
+   "slug": "dirtycoins",
+   "name": "Dirty Coins",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Dirty Coins",
+    "dirtycoins"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "dirtycoins.vn"
+   ],
+   "domain": "dico.vn",
+   "evidence": {
+    "url": "https://dico.vn/pages/he-thong-cua-hang",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://dico.vn/pages/he-thong-cua-hang)에서 지점 주소 21건 자동 집계(brand-logo.yml verify 실행 47651565255), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#111111",
+   "logo": {
+    "sourceUrl": "https://cdn.hstatic.net/themes/200001142340/1001493770/14/logo.png?v=484",
+    "sha256": "029505e3603eaa4371742c27221959d64ceb0f971334bcd2e26165714c891615"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "dico.vn",
+    "addressesFound": 21,
+    "locator": "https://dico.vn/pages/he-thong-cua-hang"
+   }
+  },
+  {
+   "slug": "doji",
+   "name": "DOJI",
+   "industry": "retail",
+   "category": "retail",
+   "aliases": [
+    "DOJI",
+    "DOJI (vàng bạc đá quý)",
+    "doji"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "doji.vn"
+   ],
+   "domain": "doji.vn",
+   "evidence": {
+    "url": "https://doji.vn/he-thong-phan-phoi/",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://doji.vn/he-thong-phan-phoi/)에서 지점 주소 122건 자동 집계(brand-logo.yml verify 실행 47651565255), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#b08d3c",
+   "logo": {
+    "sourceUrl": "https://doji.vn/wp-content/themes/main/assets/images/home/logo.png",
+    "sha256": "579c82e25ffcbaa370048155afab29a75b905accccb5de43cc89a7b1f398ad4f"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "doji.vn",
+    "addressesFound": 122,
+    "locator": "https://doji.vn/he-thong-phan-phoi/"
+   }
+  },
+  {
+   "slug": "dookki",
+   "name": "Dookki",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Dookki",
+    "Dookki Việt Nam",
+    "dookki"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "dookki.vn",
+    "dookki.com.vn"
+   ]
+  },
+  {
+   "slug": "dottie",
+   "name": "Dottie",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Dottie",
+    "dottie"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "dottie.vn"
+   ],
+   "domain": "dottie.vn",
+   "evidence": {
+    "url": "https://dottie.vn/pages/cua-hang",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://dottie.vn/pages/cua-hang)에서 지점 주소 18건 자동 집계(brand-logo.yml verify 실행 47664055263), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#333333",
+   "logo": {
+    "sourceUrl": "https://theme.hstatic.net/1000324561/1001250011/14/logo.png?v=1966",
+    "sha256": "d4bc4dcd7d36c64f9117cbcd8adec200f73dd048e0e2e52d13e7347f5955b923"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "dottie.vn",
+    "addressesFound": 18,
+    "locator": "https://dottie.vn/pages/cua-hang"
+   }
+  },
+  {
+   "slug": "elise",
+   "name": "Elise",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Elise",
+    "elise"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "elise.vn"
+   ]
+  },
+  {
+   "slug": "eva-de-eva",
+   "name": "EVA de EVA",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "EVA de EVA",
+    "evadeeva"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "evadeeva.com.vn",
+    "evadeeva.com"
+   ],
+   "logoUrls": [
+    "https://theme.hstatic.net/200000000133/1001205759/14/logo.png?v=3148"
+   ]
+  },
+  {
+   "slug": "fahasa",
+   "name": "Fahasa",
+   "industry": "books_stationery",
+   "category": "retail",
+   "aliases": [
+    "Fahasa",
+    "Nhà sách Fahasa",
+    "fahasa"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "fahasa.com"
+   ]
+  },
+  {
+   "slug": "floralpunk",
+   "name": "Floralpunk",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Floralpunk",
+    "floralpunk"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "floralpunk.com"
+   ],
+   "logoUrls": [
+    "https://theme.hstatic.net/1000160277/1000977163/14/logo.png?v=2596"
+   ]
+  },
+  {
+   "slug": "galaxy-cinema",
+   "name": "Galaxy Cinema (Galaxy Studio)",
+   "industry": "cinema",
+   "category": "delivery",
+   "aliases": [
+    "Galaxy Cinema (Galaxy Studio)",
+    "Galaxy Cinema",
+    "Galaxy",
+    "Galaxy Cinex"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "galaxycine.vn"
+   ],
+   "locatorUrls": [
+    "https://www.galaxycine.vn/rap-phim"
+   ]
+  },
+  {
+   "slug": "gearvn",
+   "name": "GEARVN",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "GEARVN",
+    "Gear VN",
+    "gearvn"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "gearvn.com"
+   ],
+   "logoUrls": [
+    "https://gearvn.com/assets/images/logo-gearvn.svg"
+   ]
+  },
+  {
+   "slug": "givral",
+   "name": "Givral",
+   "industry": "bakery",
+   "category": "bakery",
+   "aliases": [
+    "Givral",
+    "Givral Bakery",
+    "Sài Gòn Givral",
+    "Saigon Givral"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "guardian",
+   "name": "Guardian",
+   "industry": "pharmacy",
+   "category": "retail",
+   "aliases": [
+    "Guardian",
+    "Guardian Việt Nam"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "guardian.com.vn"
+   ]
+  },
+  {
+   "slug": "hacom",
+   "name": "HACOM",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "HACOM",
+    "Hacom",
+    "Hà Nội Computer"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "hacom.vn"
+   ],
+   "domain": "hacom.vn",
+   "evidence": {
+    "url": "https://hacom.vn/showroom",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://hacom.vn/showroom)에서 지점 주소 22건 자동 집계(brand-logo.yml verify 실행 47664055263), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#2c2972",
+   "logo": {
+    "sourceUrl": "https://cdn-transformations.hacom.vn/insecure/f:webp/q:75/rt:fit/w:384/aHR0cHM6Ly9oYW5vaWNvbXB1dGVyY2RuLmNvbS9tZWRpYS9saWIvMTUtMDctMjAyNC9sb2dvLWhhY29tLXNpbmNlLTIwMDEucG5n.webp",
+    "sha256": "6211c87ae1dd0c91ed4d7ea74d2db1c643b79d231273be58d1c7605c6fc9a749"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "hacom.vn",
+    "addressesFound": 22,
+    "locator": "https://hacom.vn/showroom"
+   }
+  },
+  {
+   "slug": "hades",
+   "name": "HADES",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "HADES",
+    "Hades Studio"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "hades.vn"
+   ],
+   "locatorUrls": [
+    "https://hades.vn/pages/he-thong-cua-hang"
+   ]
+  },
+  {
+   "slug": "haidilao",
+   "name": "Haidilao Vietnam",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Haidilao Vietnam",
+    "Haidilao",
+    "Hai Di Lao",
+    "Hải Để Lao"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "haidilao.com",
+    "haidilao.vn",
+    "haidilao.com.vn",
+    "haidilao.net",
+    "haidilaovietnam.com"
+   ]
+  },
+  {
+   "slug": "hapro",
+   "name": "Hapro (Tổng công ty Thương mại Hà Nội)",
+   "industry": "mart",
+   "category": "retail",
+   "aliases": [
+    "Hapro (Tổng công ty Thương mại Hà Nội)",
+    "Hapro",
+    "Haprofood",
+    "Hapromart"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "haprogroup.vn"
+   ]
+  },
+  {
+   "slug": "hasaki",
+   "name": "Hasaki",
+   "industry": "cosmetics",
+   "category": "retail",
+   "aliases": [
+    "Hasaki",
+    "Hasaki Beauty"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "hasaki.vn"
+   ],
+   "logoUrls": [
+    "https://media.hcdn.vn/hsk/icon/logo-hsk-v3.png?v=3"
+   ]
+  },
+  {
+   "slug": "highway-menswear",
+   "name": "Highway Menswear",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Highway Menswear",
+    "Highway"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "hoang-ha-mobile",
+   "name": "Hoàng Hà Mobile",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "Hoàng Hà Mobile",
+    "Hoang Ha Mobile",
+    "HHM"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "hoanghamobile.com"
+   ],
+   "logoUrls": [
+    "https://hoanghamobile.com/Assets/img/logo.svg"
+   ]
+  },
+  {
+   "slug": "hutong",
+   "name": "Hutong",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Hutong",
+    "Hutong Lẩu Hot Pot"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "icool",
+   "name": "iCool",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "iCool"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "icool.vn"
+   ]
+  },
+  {
+   "slug": "index-living-mall",
+   "name": "Index Living Mall Vietnam",
+   "industry": "furniture",
+   "category": "retail",
+   "aliases": [
+    "Index Living Mall Vietnam",
+    "Index Living Mall",
+    "Index Living"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "indexlivingmall.com"
+   ]
+  },
+  {
+   "slug": "innisfree",
+   "name": "Innisfree Vietnam",
+   "industry": "cosmetics",
+   "category": "retail",
+   "aliases": [
+    "Innisfree Vietnam",
+    "Innisfree"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "innisfree.com",
+    "innisfree.com.vn"
+   ]
+  },
+  {
+   "slug": "isushi",
+   "name": "iSushi",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "iSushi",
+    "i Sushi"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "isushi.vn"
+   ]
+  },
+  {
+   "slug": "juno",
+   "name": "Juno",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Juno",
+    "Giày Juno"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "juno.vn"
+   ],
+   "logoUrls": [
+    "https://juno.vn/images/logo/juno-new-logo.svg"
+   ],
+   "domain": "juno.vn",
+   "evidence": {
+    "url": "https://juno.vn/store",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://juno.vn/store)에서 지점 주소 102건 자동 집계(brand-logo.yml verify 실행 47665780532), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#eba324",
+   "logo": {
+    "sourceUrl": "https://juno.vn/images/logo/juno-new-logo.svg",
+    "sha256": "480a3a3bf851fe6c36e6e1cc96930a5643a3beaa778c1f087886d146165a1986"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "juno.vn",
+    "addressesFound": 102,
+    "locator": "https://juno.vn/store"
+   }
+  },
+  {
+   "slug": "jysk",
+   "name": "JYSK Vietnam",
+   "industry": "furniture",
+   "category": "retail",
+   "aliases": [
+    "JYSK Vietnam",
+    "JYSK"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "jysk.vn"
+   ],
+   "domain": "jysk.vn",
+   "evidence": {
+    "url": "https://jysk.vn/stores-and-opening-hours",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://jysk.vn/stores-and-opening-hours)에서 지점 주소 8건 자동 집계(brand-logo.yml verify 실행 47664055263), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#109339",
+   "logo": {
+    "sourceUrl": "https://jysk.vn/static/version1788941208/frontend/JYSK/default/vi_VN/images/logo.svg",
+    "sha256": "bc1b73a22fab8a9c1eaabbbf3f5458b04279e733bac4489f28630d0a8f72154c"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "jysk.vn",
+    "addressesFound": 8,
+    "locator": "https://jysk.vn/stores-and-opening-hours"
+   }
+  },
+  {
+   "slug": "kids-plaza",
+   "name": "KidsPlaza",
+   "industry": "baby_products",
+   "category": "retail",
+   "aliases": [
+    "KidsPlaza",
+    "Kids Plaza"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "kidsplaza.vn"
+   ],
+   "logoUrls": [
+    "https://static.kidsplaza.vn/assets/logos/logo.png"
+   ],
+   "domain": "kidsplaza.vn",
+   "evidence": {
+    "url": "https://www.kidsplaza.vn/he-thong-cua-hang.html",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://www.kidsplaza.vn/he-thong-cua-hang.html)에서 지점 주소 494건 자동 집계(brand-logo.yml verify 실행 47665780532), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#00bdf8",
+   "logo": {
+    "sourceUrl": "https://static.kidsplaza.vn/assets/logos/logo.png",
+    "sha256": "e40f52c8942015b0079eb1bd21dffa787e154daf0d0bafec80ab9ef1cd43b433"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "www.kidsplaza.vn",
+    "addressesFound": 494,
+    "locator": "https://www.kidsplaza.vn/he-thong-cua-hang.html"
+   }
+  },
+  {
+   "slug": "king-bbq",
+   "name": "King BBQ",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "King BBQ",
+    "King BBQ Buffet"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "kingbbq.vn",
+    "kingbbq.com.vn"
+   ]
+  },
+  {
+   "slug": "kingfoodmart",
+   "name": "KingFoodMart",
+   "industry": "convenience",
+   "category": "convenience",
+   "aliases": [
+    "KingFoodMart",
+    "King Food Mart"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "kingfoodmart.vn"
+   ]
+  },
+  {
+   "slug": "lamer",
+   "name": "Lamer Fashion",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Lamer Fashion",
+    "Lamer"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "lau-phan",
+   "name": "Lẩu Phan",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Lẩu Phan",
+    "Lau Phan",
+    "Phan Lẩu Các Món"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "levents",
+   "name": "LEVENTS",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "LEVENTS",
+    "Levents"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "levents.asia"
+   ],
+   "logoUrls": [
+    "https://cdn.hstatic.net/themes/200001202565/1001507718/14/lv_logo.png?v=6177"
+   ]
+  },
+  {
+   "slug": "lotte-cinema",
+   "name": "Lotte Cinema Vietnam",
+   "industry": "cinema",
+   "category": "delivery",
+   "aliases": [
+    "Lotte Cinema Vietnam",
+    "Lotte Cinema",
+    "Công ty TNHH Lotte Cinema Việt Nam"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "lottecinemavn.com"
+   ]
+  },
+  {
+   "slug": "marc-fashion",
+   "name": "MARC Fashion",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "MARC Fashion",
+    "Marc Fashion",
+    "MARC",
+    "Marc"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "marc.com.vn"
+   ],
+   "domain": "marcfashion.vn",
+   "evidence": {
+    "url": "https://marcfashion.vn/pages/danh-sach-cua-hang",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://marcfashion.vn/pages/danh-sach-cua-hang)에서 지점 주소 15건 자동 집계(brand-logo.yml verify 실행 47651565255), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#333333",
+   "logo": {
+    "sourceUrl": "https://cdn.hstatic.net/themes/1000197303/1001389401/14/logo.png?v=2104",
+    "sha256": "27ea4fcfe89116f102ce7159cc73c253f1645e26dbe0160016eddf5ab9b4643b"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "marcfashion.vn",
+    "addressesFound": 15,
+    "locator": "https://marcfashion.vn/pages/danh-sach-cua-hang"
+   }
+  },
+  {
+   "slug": "marukame-udon",
+   "name": "Marukame Udon (Marugame Seimen) Vietnam",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Marukame Udon (Marugame Seimen) Vietnam",
+    "Marukame Udon",
+    "Marugame Udon"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "marukameudon.vn"
+   ]
+  },
+  {
+   "slug": "medicare",
+   "name": "Medicare",
+   "industry": "pharmacy",
+   "category": "retail",
+   "aliases": [
+    "Medicare",
+    "Nhà thuốc Medicare",
+    "Medicare Pharmacy",
+    "medicare"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "muji",
+   "name": "MUJI",
+   "industry": "retail",
+   "category": "retail",
+   "aliases": [
+    "MUJI",
+    "MUJI Việt Nam",
+    "MUJI Vietnam",
+    "MUJI Retail (Vietnam)"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "muji.com.vn"
+   ],
+   "domain": "muji.com.vn",
+   "evidence": {
+    "url": "https://www.muji.com.vn/vn/page/store-location",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://www.muji.com.vn/vn/page/store-location)에서 지점 주소 42건 자동 집계(brand-logo.yml verify 실행 47651565255), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#7a0010",
+   "logo": {
+    "sourceUrl": "https://www.muji.com.vn/_next/static/media/MUJI-logo-red.67652585.png",
+    "sha256": "b5f943df691b7b7884e793300e054f8248c951d1a33af58a156dda4035317f97"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "www.muji.com.vn",
+    "addressesFound": 42,
+    "locator": "https://www.muji.com.vn/vn/page/store-location"
+   }
+  },
+  {
+   "slug": "nha-xinh",
+   "name": "Nhà Xinh",
+   "industry": "furniture",
+   "category": "retail",
+   "aliases": [
+    "Nhà Xinh",
+    "Nha Xinh Furniture",
+    "Nha Xinh",
+    "AA Corporation Nhà Xinh"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "nhaxinh.com"
+   ],
+   "domain": "nhaxinh.com",
+   "evidence": {
+    "url": "https://nhaxinh.com/he-thong-cua-hang/",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://nhaxinh.com/he-thong-cua-hang/)에서 지점 주소 693건 자동 집계(brand-logo.yml verify 실행 47651565255), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#798672",
+   "logo": {
+    "sourceUrl": "https://nhaxinh.com/wp-content/uploads/2025/07/logo-NX-web.png",
+    "sha256": "3ec71bf3cf070de1b79ab14a288db97a4c13739c207593cc1ccf1e365620b523"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "nhaxinh.com",
+    "addressesFound": 693,
+    "locator": "https://nhaxinh.com/he-thong-cua-hang/"
+   }
+  },
+  {
+   "slug": "ninomaxx",
+   "name": "Ninomaxx",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Ninomaxx",
+    "NINOMAXX",
+    "Nino Maxx"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "ninomaxx.com.vn"
+   ]
+  },
+  {
+   "slug": "ong-bau",
+   "name": "Cà phê Ông Bầu (Nutifood)",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Cà phê Ông Bầu (Nutifood)",
+    "Cà phê Ông Bầu",
+    "Ong Bau Coffee",
+    "Ông Bầu",
+    "Cafe Ông Bầu"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "cafeongbau.com"
+   ]
+  },
+  {
+   "slug": "owen",
+   "name": "OWEN (Công ty CP Thời trang Kowil Việt Nam)",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "OWEN",
+    "Owen Fashion",
+    "Kowil"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "owen.vn"
+   ],
+   "logoUrls": [
+    "https://owen.cdn.vccloud.vn/media/wysiwyg/home/default/logo.png"
+   ],
+   "domain": "owen.vn",
+   "evidence": {
+    "url": "https://owen.vn/he-thong-cua-hang/",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://owen.vn/he-thong-cua-hang/)에서 지점 주소 196건 자동 집계(brand-logo.yml verify 실행 47668660811), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#333333",
+   "logo": {
+    "sourceUrl": "https://owen.cdn.vccloud.vn/media/favicon/stores/1/logo_owen_file_icon.png",
+    "sha256": "d32c3afdc287524024815d86c988e43c65f2bbc844d497b35a1f410b6f4a6817"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "owen.vn",
+    "addressesFound": 196,
+    "locator": "https://owen.vn/he-thong-cua-hang/"
+   }
+  },
+  {
+   "slug": "owndays",
+   "name": "OWNDAYS Vietnam",
+   "industry": "retail",
+   "category": "retail",
+   "aliases": [
+    "OWNDAYS Vietnam",
+    "OWNDAYS",
+    "Owndays",
+    "OWNDAYS Mắt kính"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "owndays.com"
+   ]
+  },
+  {
+   "slug": "pasteur-street",
+   "name": "Pasteur Street Brewing Company",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Pasteur Street Brewing Company",
+    "Pasteur Street Craft Beer"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "pasteurstreet.com"
+   ]
+  },
+  {
+   "slug": "pet-mart",
+   "name": "Pet Mart Vietnam",
+   "industry": "retail",
+   "category": "retail",
+   "aliases": [
+    "Pet Mart Vietnam",
+    "Pet Mart",
+    "PetMart"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "petmart.vn"
+   ],
+   "logoUrls": [
+    "https://www.petmart.vn/apple-touch-icon.png?v=20260619"
+   ],
+   "domain": "petmart.vn",
+   "evidence": {
+    "url": "https://www.petmart.vn/chi-nhanh",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://www.petmart.vn/chi-nhanh)에서 지점 주소 61건 자동 집계(brand-logo.yml verify 실행 47665780532), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#d91f24",
+   "logo": {
+    "sourceUrl": "https://www.petmart.vn/apple-touch-icon.png?v=20260619",
+    "sha256": "afbbe242f2455c3629e75012f6ebb5feab5cbbd031dc6026cfd5dd32b433b23e"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "www.petmart.vn",
+    "addressesFound": 61,
+    "locator": "https://www.petmart.vn/chi-nhanh"
+   }
+  },
+  {
+   "slug": "petrolimex",
+   "name": "Tập đoàn Xăng dầu Việt Nam (Petrolimex)",
+   "industry": "auto_service",
+   "category": "delivery",
+   "aliases": [
+    "Tập đoàn Xăng dầu Việt Nam (Petrolimex)",
+    "Petrolimex",
+    "PLX"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "petrolimex.com.vn"
+   ]
+  },
+  {
+   "slug": "pho-thin",
+   "name": "Phở Thìn 13 Lò Đúc",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Phở Thìn 13 Lò Đúc",
+    "Pho Thin 13 Lo Duc",
+    "Phở Thìn Lò Đúc"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "phong-vu",
+   "name": "Phong Vũ",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "Phong Vũ",
+    "Phong Vu",
+    "Phong Vũ Computer"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "phongvu.vn"
+   ]
+  },
+  {
+   "slug": "phu-quy",
+   "name": "Phú Quý",
+   "industry": "retail",
+   "category": "retail",
+   "aliases": [
+    "Phú Quý",
+    "Vàng Phú Quý",
+    "Phu Quy Gold",
+    "phu quy"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "phuquy.com.vn"
+   ]
+  },
+  {
+   "slug": "pnj",
+   "name": "Công ty CP Vàng bạc Đá quý Phú Nhuận (PNJ)",
+   "industry": "retail",
+   "category": "retail",
+   "aliases": [
+    "PNJ",
+    "Phu Nhuan Jewelry (PNJ)",
+    "Phú Nhuận Jewelry"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "pnj.com.vn"
+   ]
+  },
+  {
+   "slug": "pvoil",
+   "name": "PVOIL (Tổng Công ty Dầu Việt Nam)",
+   "industry": "auto_service",
+   "category": "delivery",
+   "aliases": [
+    "PVOIL (Tổng Công ty Dầu Việt Nam)",
+    "PVOIL",
+    "PVOIL Vietnam Oil Corporation",
+    "PV Oil"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "pvoil.com.vn"
+   ]
+  },
+  {
+   "slug": "vina-giay",
+   "name": "Vina Giầy",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Vina Giầy",
+    "Vina Giay",
+    "Vina Giày",
+    "Vina-Giày",
+    "Công ty Cổ phần Giầy Việt"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "sushi-hokkaido-sachi",
+   "name": "Sushi Hokkaido Sachi",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Sushi Hokkaido Sachi",
+    "Hokkaido Sachi",
+    "Takahiro"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "sushihokkaidosachi.com.vn"
+   ],
+   "domain": "sushihokkaidosachi.com.vn",
+   "evidence": {
+    "url": "https://sushihokkaidosachi.com.vn/location/",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://sushihokkaidosachi.com.vn/location/)에서 지점 주소 25건 자동 집계(brand-logo.yml verify 실행 47651565255), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#c0392b",
+   "logo": {
+    "sourceUrl": "https://sushihokkaidosachi.com.vn/assets/logo.svg",
+    "sha256": "29ee434969072499f7c661954d2cb9af2071ac4ec4e5e733eeb8fb18c451476a"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "sushihokkaidosachi.com.vn",
+    "addressesFound": 25,
+    "locator": "https://sushihokkaidosachi.com.vn/location/"
+   }
+  },
+  {
+   "slug": "sushi-tei",
+   "name": "Sushi Tei Vietnam",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Sushi Tei Vietnam",
+    "Sushi Tei"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "sushitei.com.vn"
+   ]
+  },
+  {
+   "slug": "teelab",
+   "name": "Teelab",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Teelab",
+    "Teelab Alter"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "teelab.vn"
+   ],
+   "locatorUrls": [
+    "https://teelab.vn/pages/he-thong-cua-hang"
+   ]
+  },
+  {
+   "slug": "the-gioi-skinfood",
+   "name": "Thế Giới Skinfood",
+   "industry": "cosmetics",
+   "category": "retail",
+   "aliases": [
+    "Thế Giới Skinfood",
+    "The Gioi Skinfood",
+    "Thegioiskinfood"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "thegioiskinfood.com",
+    "skinfood.com.vn"
+   ],
+   "domain": "thegioiskinfood.com",
+   "evidence": {
+    "url": "https://thegioiskinfood.com/pages/he-thong-cua-hang",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://thegioiskinfood.com/pages/he-thong-cua-hang)에서 지점 주소 29건 자동 집계(brand-logo.yml verify 실행 47664055263), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#213c7e",
+   "logo": {
+    "sourceUrl": "https://cdn.hstatic.net/themes/1000006063/1001513950/14/logo.png?v=404",
+    "sha256": "aa8f699fa6cca26f8d3a9747d734c7aa44a715e4e3e36e852ad5750b721543c3"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "thegioiskinfood.com",
+    "addressesFound": 29,
+    "locator": "https://thegioiskinfood.com/pages/he-thong-cua-hang"
+   }
+  },
+  {
+   "slug": "tokyo-deli",
+   "name": "Tokyo Deli",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Tokyo Deli",
+    "TokyoDeli"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "tokyodeli.com.vn"
+   ],
+   "domain": "tokyodeli.com.vn",
+   "evidence": {
+    "url": "https://tokyodeli.com.vn/he-thong-cua-hang",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://tokyodeli.com.vn/he-thong-cua-hang)에서 지점 주소 4건 자동 집계(brand-logo.yml verify 실행 47664055263), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#e52933",
+   "logo": {
+    "sourceUrl": "https://tokyodeli.com.vn/Data/Sites/3/media/img/logo.png",
+    "sha256": "e5ee3bba74f8952c1c348799e2298402f9c6d09f71ac898c25892d62e07d0ebb"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "tokyodeli.com.vn",
+    "addressesFound": 4,
+    "locator": "https://tokyodeli.com.vn/he-thong-cua-hang"
+   }
+  },
+  {
+   "slug": "torano",
+   "name": "Torano",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Torano"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "torano.vn"
+   ]
+  },
+  {
+   "slug": "vascara",
+   "name": "Vascara",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Vascara"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "vascara.com"
+   ],
+   "domain": "vascara.com",
+   "evidence": {
+    "url": "https://www.vascara.com/shop",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://www.vascara.com/shop)에서 지점 주소 174건 자동 집계(brand-logo.yml verify 실행 47664055263), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#5c5f61",
+   "logo": {
+    "sourceUrl": "https://www.vascara.com/uploads/web/900/Logo/vascara.png",
+    "sha256": "0990a2fc448aead9a174c1885ae0bb72ff3fdaeedaf3c2875b84c52fe3d40c53"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "www.vascara.com",
+    "addressesFound": 174,
+    "locator": "https://www.vascara.com/shop"
+   }
+  },
+  {
+   "slug": "viet-tien",
+   "name": "Viet Tien",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Viet Tien",
+    "Việt Tiến",
+    "Vietmax",
+    "Viet Tien Garment"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "viettien.com.vn"
+   ]
+  },
+  {
+   "slug": "vincom-retail",
+   "name": "Vincom Retail",
+   "industry": "department_mall",
+   "category": "retail",
+   "aliases": [
+    "Vincom Retail",
+    "Vincom Center",
+    "Vincom Plaza"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "vincom.com.vn"
+   ]
+  },
+  {
+   "slug": "vuvuzela",
+   "name": "Vuvuzela (Golden Gate)",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Vuvuzela (Golden Gate)",
+    "Vuvuzela"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "watsons",
+   "name": "Watsons Vietnam",
+   "industry": "cosmetics",
+   "category": "retail",
+   "aliases": [
+    "Watsons Vietnam",
+    "Watsons Việt Nam",
+    "Watson"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "watsons.vn"
+   ]
+  },
+  {
+   "slug": "wrap-roll",
+   "name": "Wrap & Roll",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Wrap & Roll",
+    "Wrap and Roll"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "wrapandroll.com.vn"
+   ]
+  },
+  {
+   "slug": "yody",
+   "name": "YODY",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "YODY",
+    "Yody Vietnam"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "yody.vn"
+   ]
+  },
+  {
+   "slug": "milano-coffee",
+   "name": "Milano Coffee",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Milano Coffee"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "milanocoffee.vn"
+   ]
+  },
+  {
+   "slug": "cheese-coffee",
+   "name": "Cheese Coffee",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Cheese Coffee"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "cheesecoffee.vn"
+   ]
+  },
+  {
+   "slug": "ding-tea",
+   "name": "Ding Tea",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Ding Tea"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "dingtea.com.vn"
+   ]
+  },
+  {
+   "slug": "30shine",
+   "name": "30Shine",
+   "industry": "beauty_salon",
+   "category": "delivery",
+   "aliases": [
+    "30Shine"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "30shine.com"
+   ],
+   "domain": "30shine.com",
+   "evidence": {
+    "url": "https://30shine.com/system-salon",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://30shine.com/system-salon)에서 지점 주소 104건 자동 집계(brand-logo.yml verify 실행 47664055263), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#072c78",
+   "logo": {
+    "sourceUrl": "https://30shine.com/static/media/logo_30shine_new.a5be4b47.png",
+    "sha256": "d992ce87d50351746e8808d68a45d84e069c5f04b316f396afedf2536822c799"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "30shine.com",
+    "addressesFound": 104,
+    "locator": "https://30shine.com/system-salon"
+   }
+  },
+  {
+   "slug": "moyo-hair",
+   "name": "MOYO Hair",
+   "industry": "beauty_salon",
+   "category": "delivery",
+   "aliases": [
+    "MOYO Hair"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "cocolux",
+   "name": "Cocolux",
+   "industry": "cosmetics",
+   "category": "retail",
+   "aliases": [
+    "Cocolux"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "cocolux.com"
+   ]
+  },
+  {
+   "slug": "beauty-box",
+   "name": "Beauty Box",
+   "industry": "cosmetics",
+   "category": "retail",
+   "aliases": [
+    "Beauty Box"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "beautybox.com.vn"
+   ],
+   "logoUrls": [
+    "https://beautybox.com.vn/assets/icons/icon-144x144.png"
+   ]
+  },
+  {
+   "slug": "the-face-shop",
+   "name": "The Face Shop",
+   "industry": "cosmetics",
+   "category": "retail",
+   "aliases": [
+    "The Face Shop"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "thefaceshop.com.vn"
+   ]
+  },
+  {
+   "slug": "beta-cinemas",
+   "name": "Beta Cinemas",
+   "industry": "cinema",
+   "category": "delivery",
+   "aliases": [
+    "Beta Cinemas",
+    "Beta Cineplex"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "betacinemas.vn"
+   ]
+  },
+  {
+   "slug": "cinestar",
+   "name": "Cinestar",
+   "industry": "cinema",
+   "category": "delivery",
+   "aliases": [
+    "Cinestar"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "cinestar.com.vn"
+   ]
+  },
+  {
+   "slug": "viettel-store",
+   "name": "Viettel Store",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "Viettel Store"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "viettelstore.vn"
+   ]
+  },
+  {
+   "slug": "topzone",
+   "name": "TopZone",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "TopZone"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "topzone.vn"
+   ]
+  },
+  {
+   "slug": "dien-may-cho-lon",
+   "name": "Điện máy Chợ Lớn",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "Điện máy Chợ Lớn",
+    "Dien May Cho Lon",
+    "Điện Máy Chợ Lớn"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "dienmaycholon.com"
+   ],
+   "domain": "dienmaycholon.com",
+   "evidence": {
+    "url": "https://dienmaycholon.com/he-thong-sieu-thi",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://dienmaycholon.com/he-thong-sieu-thi)에서 지점 주소 176건 자동 집계(brand-logo.yml verify 실행 47651565255), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#d4a900",
+   "logo": {
+    "sourceUrl": "https://tb.dienmaycholon.vn/tmbTxs7EPj5yVWN5LETbn_RjI6E=/0x0/smart/filters:format(webp)/https://cdn11.dienmaycholon.vn/filewebdmclnew/DMCL21/FE/images/logonew.png",
+    "sha256": "cb1c027688fd585fce03534145ccfae5fc3d34c3be9d48872ea8592ab07e6722"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "dienmaycholon.com",
+    "addressesFound": 176,
+    "locator": "https://dienmaycholon.com/he-thong-sieu-thi"
+   }
+  },
+  {
+   "slug": "california-fitness",
+   "name": "California Fitness & Yoga",
+   "industry": "fitness_sports",
+   "category": "delivery",
+   "aliases": [
+    "California Fitness & Yoga",
+    "CFY"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "waystation",
+   "name": "Waystation",
+   "industry": "fitness_sports",
+   "category": "delivery",
+   "aliases": [
+    "Waystation"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "nha-khoa-kim",
+   "name": "Kim Dental",
+   "industry": "medical",
+   "category": "delivery",
+   "aliases": [
+    "Kim Dental",
+    "Nha khoa Kim"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "nhakhoakim.com"
+   ]
+  },
+  {
+   "slug": "nha-khoa-paris",
+   "name": "Paris Dental",
+   "industry": "medical",
+   "category": "delivery",
+   "aliases": [
+    "Paris Dental",
+    "Nha khoa Paris"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "nhakhoaparis.vn"
+   ],
+   "domain": "nhakhoaparis.vn",
+   "evidence": {
+    "url": "https://nhakhoaparis.vn/chi-nhanh",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://nhakhoaparis.vn/chi-nhanh)에서 지점 주소 20건 자동 집계(brand-logo.yml verify 실행 47664055263), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#1b65a9",
+   "logo": {
+    "sourceUrl": "https://nhakhoaparis.vn/wp-content/themes/ParisBrand2024/Module/Header/header_pr_2_0_0/images/logo.png?v=1",
+    "sha256": "53b0a670c0837e446264cffd006bdb0db5d390278b52938a8263e374063ce820"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "nhakhoaparis.vn",
+    "addressesFound": 20,
+    "locator": "https://nhakhoaparis.vn/chi-nhanh"
+   }
+  },
+  {
+   "slug": "mykingdom",
+   "name": "Mykingdom",
+   "industry": "baby_products",
+   "category": "retail",
+   "aliases": [
+    "Mykingdom"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "mykingdom.com.vn"
+   ],
+   "domain": "mykingdom.com.vn",
+   "evidence": {
+    "url": "https://www.mykingdom.com.vn/pages/store-locator",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://www.mykingdom.com.vn/pages/store-locator)에서 지점 주소 354건 자동 집계(brand-logo.yml verify 실행 47664055263), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#f0a19a",
+   "logo": {
+    "sourceUrl": "https://www.mykingdom.com.vn/cdn/shop/files/logo-254x76_1.png?v=1697473116&width=600",
+    "sha256": "d9150734c93776b6bf19a015bf707ba8b3f23776429afff1716c4c8cfca4e1dd"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "www.mykingdom.com.vn",
+    "addressesFound": 354,
+    "locator": "https://www.mykingdom.com.vn/pages/store-locator"
+   }
+  },
+  {
+   "slug": "mumuso",
+   "name": "Mumuso",
+   "industry": "retail",
+   "category": "retail",
+   "aliases": [
+    "Mumuso"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "lan-chi-mart",
+   "name": "Lan Chi Mart",
+   "industry": "mart",
+   "category": "retail",
+   "aliases": [
+    "Lan Chi Mart"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "lanchimart.vn"
+   ]
+  },
+  {
+   "slug": "decathlon",
+   "name": "Decathlon",
+   "industry": "fitness_sports",
+   "category": "delivery",
+   "aliases": [
+    "Decathlon"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "decathlon.vn"
+   ]
+  },
+  {
+   "slug": "zara",
+   "name": "Zara",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Zara"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "zara.com"
+   ]
+  },
+  {
+   "slug": "apollo-english",
+   "name": "Apollo English",
+   "industry": "education",
+   "category": "delivery",
+   "aliases": [
+    "Apollo English"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "apollo.edu.vn"
+   ],
+   "domain": "apollo.edu.vn",
+   "evidence": {
+    "url": "https://apollo.edu.vn/he-thong-trung-tam",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://apollo.edu.vn/he-thong-trung-tam)에서 지점 주소 128건 자동 집계(brand-logo.yml verify 실행 47664055263), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#639ecf",
+   "logo": {
+    "sourceUrl": "https://apollo.edu.vn/landings/home/assets/apollo/images/rewrap-2024/logo-footer.png",
+    "sha256": "33b872964b0379aeda89e1f98b3c4209abcb3bfcda7ffed531044ce21b08fe52"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "apollo.edu.vn",
+    "addressesFound": 128,
+    "locator": "https://apollo.edu.vn/he-thong-trung-tam"
+   }
+  },
+  {
+   "slug": "wall-street-english",
+   "name": "Wall Street English",
+   "industry": "education",
+   "category": "delivery",
+   "aliases": [
+    "Wall Street English"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "wallstreetenglish.edu.vn"
+   ]
+  },
+  {
+   "slug": "ila",
+   "name": "ILA Vietnam",
+   "industry": "education",
+   "category": "delivery",
+   "aliases": [
+    "ILA Vietnam"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "ila.edu.vn"
+   ]
+  },
+  {
+   "slug": "vus",
+   "name": "VUS English Center",
+   "industry": "education",
+   "category": "delivery",
+   "aliases": [
+    "VUS English Center",
+    "VUS",
+    "Anh văn Hội Việt Mỹ"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "vus.edu.vn"
+   ]
+  },
+  {
+   "slug": "language-link",
+   "name": "Language Link Academic",
+   "industry": "education",
+   "category": "delivery",
+   "aliases": [
+    "Language Link Academic"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "languagelink.edu.vn"
+   ]
+  },
+  {
+   "slug": "englishnow",
+   "name": "Englishnow",
+   "industry": "education",
+   "category": "delivery",
+   "aliases": [
+    "Englishnow"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "bao-tin-minh-chau",
+   "name": "Bao Tin Minh Chau",
+   "industry": "retail",
+   "category": "retail",
+   "aliases": [
+    "Bao Tin Minh Chau",
+    "Bảo Tín Minh Châu"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "baotinminhchau.com"
+   ]
+  },
+  {
+   "slug": "bao-tin-manh-hai",
+   "name": "Bao Tin Manh Hai",
+   "industry": "retail",
+   "category": "retail",
+   "aliases": [
+    "Bao Tin Manh Hai",
+    "Bảo Tín Mạnh Hải"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "baotinmanhhai.vn"
+   ],
+   "domain": "baotinmanhhai.vn",
+   "evidence": {
+    "url": "https://baotinmanhhai.vn/cua-hang",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://baotinmanhhai.vn/cua-hang)에서 지점 주소 15건 자동 집계(brand-logo.yml verify 실행 47664055263), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#9a4c4e",
+   "logo": {
+    "sourceUrl": "https://baotinmanhhai.vn/assets/footer/logo-vertical.png",
+    "sha256": "56ddf25740c732b8bca9f1973b25ef26b5a926fc91eabe632f011a37447f47af"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "baotinmanhhai.vn",
+    "addressesFound": 15,
+    "locator": "https://baotinmanhhai.vn/cua-hang"
+   }
+  },
+  {
+   "slug": "mipec",
+   "name": "MIPEC",
+   "industry": "auto_service",
+   "category": "delivery",
+   "aliases": [
+    "MIPEC"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "muong-thanh",
+   "name": "Muong Thanh Hotel Group",
+   "industry": "hotel_resort",
+   "category": "delivery",
+   "aliases": [
+    "Muong Thanh Hotel Group",
+    "Mường Thanh Hotel Group"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "muongthanh.com"
+   ]
+  },
+  {
+   "slug": "vinpearl",
+   "name": "Vinpearl",
+   "industry": "hotel_resort",
+   "category": "delivery",
+   "aliases": [
+    "Vinpearl"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "vinpearl.com"
+   ]
+  },
+  {
+   "slug": "mat-viet",
+   "name": "Mat Viet",
+   "industry": "retail",
+   "category": "retail",
+   "aliases": [
+    "Mat Viet",
+    "Mắt Việt"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "matviet.vn"
+   ]
+  },
+  {
+   "slug": "kinh-hai-trieu",
+   "name": "Kinh Hai Trieu",
+   "industry": "retail",
+   "category": "retail",
+   "aliases": [
+    "Kinh Hai Trieu",
+    "Kính Hải Triều"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "kinh-mat-sai-gon",
+   "name": "Kinh Mat Sai Gon",
+   "industry": "retail",
+   "category": "retail",
+   "aliases": [
+    "Kinh Mat Sai Gon",
+    "Kính mắt Sài Gòn"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "nha-sach-phuong-nam",
+   "name": "Phuong Nam Bookstore",
+   "industry": "books_stationery",
+   "category": "retail",
+   "aliases": [
+    "Phuong Nam Bookstore",
+    "Nhà sách Phương Nam"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "nhasachphuongnam.com"
+   ]
+  },
+  {
+   "slug": "pepper-lunch",
+   "name": "Pepper Lunch",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Pepper Lunch"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "pepperlunch.com.vn"
+   ]
+  },
+  {
+   "slug": "yoshinoya",
+   "name": "Yoshinoya Vietnam",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Yoshinoya Vietnam",
+    "Yoshinoya"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "yoshinoya.com.vn"
+   ]
+  },
+  {
+   "slug": "coco-ichibanya",
+   "name": "CoCo Ichibanya Vietnam",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "CoCo Ichibanya Vietnam",
+    "CoCo Ichibanya"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "cocoichibanya.com.vn"
+   ]
+  },
+  {
+   "slug": "chiyoda-sushi",
+   "name": "Chiyoda Sushi Vietnam",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Chiyoda Sushi Vietnam",
+    "Chiyoda Sushi"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "dunkin-donuts",
+   "name": "Dunkin' Donuts Vietnam",
+   "industry": "dessert",
+   "category": "cafe",
+   "aliases": [
+    "Dunkin' Donuts Vietnam",
+    "Dunkin' Donuts"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "dunkindonuts.com.vn"
+   ]
+  },
+  {
+   "slug": "coffee-bean-tea-leaf",
+   "name": "The Coffee Bean & Tea Leaf",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "The Coffee Bean & Tea Leaf"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "coffeebean.com.vn"
+   ]
+  },
+  {
+   "slug": "tokyo-baby",
+   "name": "Tokyo Baby",
+   "industry": "baby_products",
+   "category": "retail",
+   "aliases": [
+    "Tokyo Baby"
+   ],
+   "priority": "P2",
+   "status": "candidate"
+  },
+  {
+   "slug": "kerry-express",
+   "name": "Kerry Express Vietnam",
+   "industry": "logistics",
+   "category": "delivery",
+   "aliases": [
+    "Kerry Express Vietnam"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "kerryexpress.vn"
+   ]
+  },
+  {
+   "slug": "nhat-tin-logistics",
+   "name": "Nhat Tin Logistics",
+   "industry": "logistics",
+   "category": "delivery",
+   "aliases": [
+    "Nhat Tin Logistics",
+    "Nhất Tín Logistics"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "ntlogistics.vn"
+   ],
+   "domain": "ntlogistics.vn",
+   "evidence": {
+    "url": "https://ntlogistics.vn/cua-hang",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://ntlogistics.vn/cua-hang)에서 지점 주소 4건 자동 집계(brand-logo.yml verify 실행 47664055263), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#4fc64f",
+   "logo": {
+    "sourceUrl": "https://ntlogistics.vn/svg/statics/logom.svg",
+    "sha256": "c8a9a4dd402027c965aa7fefe3e1ded2ed660028a735f3a411f2b1c505d237d8"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "ntlogistics.vn",
+    "addressesFound": 4,
+    "locator": "https://ntlogistics.vn/cua-hang"
+   }
+  },
+  {
+   "slug": "a21studio",
+   "name": "a21 Studio",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "a21 Studio",
+    "A21 Studio"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "a21.vn",
+    "a21studio.vn"
+   ]
+  },
+  {
+   "slug": "baya",
+   "name": "BAYA",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "BAYA",
+    "Baya Fashion"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "baya.vn",
+    "bayafashion.vn"
+   ]
+  },
+  {
+   "slug": "clownz",
+   "name": "CLOWNZ",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "CLOWNZ",
+    "Clownz Streetwear"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "clownz.vn",
+    "clownz.com.vn"
+   ]
+  },
+  {
+   "slug": "cocosin",
+   "name": "COCOSIN",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "COCOSIN",
+    "Cocosin Fashion"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "cocosin.vn",
+    "cocosin.com.vn"
+   ]
+  },
+  {
+   "slug": "horsemoon",
+   "name": "Horsemoon",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Horsemoon",
+    "Horse Moon"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "horsemoon.vn",
+    "horsemoon.com"
+   ]
+  },
+  {
+   "slug": "nem-fashion",
+   "name": "NEM Fashion",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "NEM Fashion",
+    "Thời trang NEM"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "nem.vn",
+    "nemfashion.com"
+   ]
+  },
+  {
+   "slug": "paradox",
+   "name": "PARADOX",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "PARADOX",
+    "Paradox Streetwear"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "paradox.vn",
+    "paradoxstreetwear.com"
+   ]
+  },
+  {
+   "slug": "pico",
+   "name": "Pico",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "Pico Plaza",
+    "Điện máy Pico",
+    "Siêu thị điện máy Pico"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "pico.vn"
+   ]
+  },
+  {
+   "slug": "satramart",
+   "name": "Satramart",
+   "industry": "mart",
+   "category": "retail",
+   "aliases": [
+    "Satramart",
+    "Satra Mart"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "satramart.vn",
+    "satra.com.vn"
+   ]
+  },
+  {
+   "slug": "sixdo",
+   "name": "SIXDO",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "SIXDO",
+    "Sixdo Fashion"
+   ],
+   "priority": "P2",
+   "status": "registered",
+   "domainCandidates": [
+    "sixdo.vn"
+   ],
+   "domain": "sixdo.vn",
+   "evidence": {
+    "url": "https://sixdo.vn/he-thong-cua-hang",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://sixdo.vn/he-thong-cua-hang)에서 지점 주소 140건 자동 집계(brand-logo.yml verify 실행 47668660811), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#333333",
+   "logo": {
+    "sourceUrl": "https://sixdo.vn/favicon.ico",
+    "sha256": "c03861ed26f1802e71a95df4ed83c1c647c403e475ebd854f60544849b0315ae"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "sixdo.vn",
+    "addressesFound": 140,
+    "locator": "https://sixdo.vn/he-thong-cua-hang"
+   }
+  },
+  {
+   "slug": "libe-workshop",
+   "name": "LIBÉ Workshop",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "LIBÉ Workshop",
+    "Libe Workshop"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "libe.vn",
+    "libeworkshop.com"
+   ]
+  },
+  {
+   "slug": "novelty",
+   "name": "Novelty",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Novelty Fashion",
+    "Thời trang Novelty"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "novelty.vn"
+   ]
+  },
+  {
+   "slug": "quan-bui",
+   "name": "Quán Bụi",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Quán Bụi",
+    "Quan Bui Restaurant"
+   ],
+   "priority": "P2",
+   "status": "candidate",
+   "domainCandidates": [
+    "quanbui.com.vn",
+    "quanbui.vn"
+   ]
+  },
+  {
+   "slug": "chatime",
+   "name": "Chatime",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Chatime",
+    "Chatime Việt Nam"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "chatime.com.vn"
+   ]
+  },
+  {
+   "slug": "royaltea",
+   "name": "Royaltea",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Royaltea",
+    "Royal Tea"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "royaltea.com.vn"
+   ]
+  },
+  {
+   "slug": "bobapop",
+   "name": "Bobapop",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Bobapop",
+    "Boba Pop"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "bobapop.com.vn"
+   ]
+  },
+  {
+   "slug": "the-alley",
+   "name": "The Alley",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "The Alley",
+    "The Alley Tea"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "thealley.com.vn",
+    "thealley.vn"
+   ]
+  },
+  {
+   "slug": "hong-tra-ngo-gia",
+   "name": "Hồng Trà Ngô Gia",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Hồng Trà Ngô Gia",
+    "Ngô Gia Tea"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "hongtrangogia.vn"
+   ]
+  },
+  {
+   "slug": "caffebene",
+   "name": "Caffe Bene",
+   "industry": "cafe",
+   "category": "cafe",
+   "aliases": [
+    "Caffe Bene",
+    "Caffebene"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "caffebene.com.vn"
+   ]
+  },
+  {
+   "slug": "bonchon",
+   "name": "Bonchon",
+   "industry": "fastfood",
+   "category": "fastfood",
+   "aliases": [
+    "Bonchon",
+    "Bonchon Chicken"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "bonchon.com.vn"
+   ]
+  },
+  {
+   "slug": "bbq-chicken",
+   "name": "BBQ Chicken",
+   "industry": "fastfood",
+   "category": "fastfood",
+   "aliases": [
+    "BBQ Chicken",
+    "Gà rán BBQ"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "bbqchicken.com.vn"
+   ]
+  },
+  {
+   "slug": "krispy-kreme",
+   "name": "Krispy Kreme",
+   "industry": "dessert",
+   "category": "cafe",
+   "aliases": [
+    "Krispy Kreme"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "krispykreme.vn"
+   ]
+  },
+  {
+   "slug": "carls-jr",
+   "name": "Carl's Jr.",
+   "industry": "fastfood",
+   "category": "fastfood",
+   "aliases": [
+    "Carl's Jr",
+    "Carls Jr"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "carlsjr.com.vn"
+   ]
+  },
+  {
+   "slug": "seoul-garden",
+   "name": "Seoul Garden",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Seoul Garden"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "seoulgarden.vn"
+   ]
+  },
+  {
+   "slug": "tasaki-bbq",
+   "name": "Tasaki BBQ",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Tasaki BBQ",
+    "Tasaki"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "tasaki.vn"
+   ]
+  },
+  {
+   "slug": "quan-an-ngon",
+   "name": "Quán Ăn Ngon",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Quán Ăn Ngon",
+    "Quan An Ngon"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "quananngon.com.vn"
+   ]
+  },
+  {
+   "slug": "daruma-sushi",
+   "name": "Daruma Sushi",
+   "industry": "restaurant",
+   "category": "restaurant",
+   "aliases": [
+    "Daruma Sushi",
+    "Daruma"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "daruma.com.vn"
+   ]
+  },
+  {
+   "slug": "citimart",
+   "name": "Citimart",
+   "industry": "mart",
+   "category": "retail",
+   "aliases": [
+    "Citimart",
+    "Siêu thị Citimart"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "citimart.com.vn"
+   ]
+  },
+  {
+   "slug": "an-phat-pc",
+   "name": "An Phát Computer",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "An Phát Computer",
+    "Anphat PC"
+   ],
+   "priority": "P3",
+   "status": "registered",
+   "domainCandidates": [
+    "anphatpc.com.vn"
+   ],
+   "domain": "anphatpc.com.vn",
+   "evidence": {
+    "url": "https://www.anphatpc.com.vn/he-thong-showroom.html",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://www.anphatpc.com.vn/he-thong-showroom.html)에서 지점 주소 6건 자동 집계(brand-logo.yml verify 실행 47668660811), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#546cea",
+   "logo": {
+    "sourceUrl": "https://anphat.com.vn/media/lib/01-07-2024/logo-web.png",
+    "sha256": "7f2d7010bdded95107e0edc30b7718a6896f74030cac8189e6bca61d26ae97f3"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "www.anphatpc.com.vn",
+    "addressesFound": 6,
+    "locator": "https://www.anphatpc.com.vn/he-thong-showroom.html"
+   }
+  },
+  {
+   "slug": "shopdunk",
+   "name": "ShopDunk",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "ShopDunk",
+    "Shop Dunk"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "shopdunk.com"
+   ]
+  },
+  {
+   "slug": "24hstore",
+   "name": "24hStore",
+   "industry": "electronics",
+   "category": "retail",
+   "aliases": [
+    "24hStore",
+    "24h Store"
+   ],
+   "priority": "P3",
+   "status": "registered",
+   "domainCandidates": [
+    "24hstore.vn"
+   ],
+   "domain": "24hstore.vn",
+   "evidence": {
+    "url": "https://24hstore.vn/khuyen-mai/voucher-hoc-sinh-sinh-vien-n8914",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://24hstore.vn/khuyen-mai/voucher-hoc-sinh-sinh-vien-n8914)에서 지점 주소 24건 자동 집계(brand-logo.yml verify 실행 47668660811), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#8ac439",
+   "logo": {
+    "sourceUrl": "https://cdn.24hstore.vn/images/banners/banner_large/24h-logo_1671700347.png",
+    "sha256": "9799a6d48e8e92fc849ea841f8918c61132a7ec0150d236f1be2042815316928"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "24hstore.vn",
+    "addressesFound": 24,
+    "locator": "https://24hstore.vn/khuyen-mai/voucher-hoc-sinh-sinh-vien-n8914"
+   }
+  },
+  {
+   "slug": "routine",
+   "name": "Routine",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Routine Fashion",
+    "Thời trang Routine"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "routine.vn"
+   ]
+  },
+  {
+   "slug": "ivy-moda",
+   "name": "IVY moda",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "IVY moda",
+    "IVY Fashion"
+   ],
+   "priority": "P3",
+   "status": "registered",
+   "domainCandidates": [
+    "ivymoda.com"
+   ],
+   "domain": "ivymoda.com",
+   "evidence": {
+    "url": "https://ivymoda.com/page/cuahang",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://ivymoda.com/page/cuahang)에서 지점 주소 52건 자동 집계(brand-logo.yml verify 실행 47668660811), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#afafaf",
+   "logo": {
+    "sourceUrl": "https://pubcdn.ivymoda.com/ivy2/images/logo.png",
+    "sha256": "865ea5326422a8131f1adc520081a9e5ab3ea6c5836ebb76458495afdd137125"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "ivymoda.com",
+    "addressesFound": 52,
+    "locator": "https://ivymoda.com/page/cuahang"
+   }
+  },
+  {
+   "slug": "pantio",
+   "name": "Pantio",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "Pantio",
+    "Thời trang Pantio"
+   ],
+   "priority": "P3",
+   "status": "registered",
+   "domainCandidates": [
+    "pantio.vn"
+   ],
+   "domain": "pantio.vn",
+   "evidence": {
+    "url": "https://www.pantio.vn/pages/he-thong-showroom",
+    "branches": 3,
+    "verifiedOn": "2026-12-06",
+    "note": "공식 매장 목록 화면(https://www.pantio.vn/pages/he-thong-showroom)에서 지점 주소 27건 자동 집계(brand-logo.yml verify 실행 47668660811), 로고는 공식 사이트 로고 그림"
+   },
+   "collisionCheckedOn": "2026-12-06",
+   "color": "#333333",
+   "logo": {
+    "sourceUrl": "https://theme.hstatic.net/1000392326/1000686717/14/logo.png?v=8206",
+    "sha256": "6b05eeb01f607ca625754dccc0bd6862b17d10bca507584ece64b8206c40803f"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-06",
+    "result": "공식 확인·지점 3곳 이상(자동 집계)",
+    "domain": "www.pantio.vn",
+    "addressesFound": 27,
+    "locator": "https://www.pantio.vn/pages/he-thong-showroom"
+   }
+  },
+  {
+   "slug": "an-phuoc",
+   "name": "An Phước",
+   "industry": "fashion",
+   "category": "retail",
+   "aliases": [
+    "An Phước Fashion",
+    "Thời trang An Phước"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "anphuoc.com.vn"
+   ]
+  },
+  {
+   "slug": "sjc",
+   "name": "SJC",
+   "industry": "retail",
+   "category": "retail",
+   "aliases": [
+    "SJC Gold",
+    "Vàng SJC"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "sjc.com.vn"
+   ]
+  },
+  {
+   "slug": "mega-gs",
+   "name": "Mega GS Cinemas",
+   "industry": "cinema",
+   "aliases": [
+    "Mega GS",
+    "Mega GS Cinemas"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "megags.vn"
+   ],
+   "category": "delivery"
+  },
+  {
+   "slug": "citigym",
+   "name": "Citigym",
+   "industry": "fitness_sports",
+   "category": "delivery",
+   "aliases": [
+    "Citigym",
+    "City Gym"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "citigym.com.vn"
+   ]
+  },
+  {
+   "slug": "elite-fitness",
+   "name": "Elite Fitness",
+   "industry": "fitness_sports",
+   "category": "delivery",
+   "aliases": [
+    "Elite Fitness"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "elitefit.vn"
+   ]
+  },
+  {
+   "slug": "vinmec",
+   "name": "Vinmec",
+   "industry": "medical",
+   "category": "delivery",
+   "aliases": [
+    "Vinmec",
+    "Bệnh viện Vinmec"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "vinmec.com"
+   ]
+  },
+  {
+   "slug": "medlatec",
+   "name": "Medlatec",
+   "industry": "medical",
+   "category": "delivery",
+   "aliases": [
+    "Medlatec",
+    "Bệnh viện Medlatec"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "medlatec.vn"
+   ]
+  },
+  {
+   "slug": "thu-cuc",
+   "name": "Thu Cúc",
+   "industry": "medical",
+   "category": "delivery",
+   "aliases": [
+    "Thu Cúc",
+    "Bệnh viện Thu Cúc"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "thucuc.vn"
+   ]
+  },
+  {
+   "slug": "tam-anh",
+   "name": "Bệnh viện Tâm Anh",
+   "industry": "medical",
+   "category": "delivery",
+   "aliases": [
+    "Bệnh viện Tâm Anh",
+    "Tâm Anh Hospital"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "tamanhhospital.vn"
+   ]
+  },
+  {
+   "slug": "hong-ngoc",
+   "name": "Bệnh viện Hồng Ngọc",
+   "industry": "medical",
+   "category": "delivery",
+   "aliases": [
+    "Bệnh viện Hồng Ngọc",
+    "Hồng Ngọc Hospital"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "hongngochospital.vn"
+   ]
+  },
+  {
+   "slug": "kumon",
+   "name": "Kumon",
+   "industry": "education",
+   "category": "delivery",
+   "aliases": [
+    "Kumon",
+    "Kumon Việt Nam"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "kumon.com.vn"
+   ]
+  },
+  {
+   "slug": "korigami",
+   "name": "Korigami",
+   "industry": "beauty_salon",
+   "category": "delivery",
+   "aliases": [
+    "Korigami",
+    "Korigami Hair Salon"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "korigami.vn"
+   ]
+  },
+  {
+   "slug": "brodard",
+   "name": "Brodard",
+   "industry": "bakery",
+   "category": "bakery",
+   "aliases": [
+    "Brodard",
+    "Brodard Bakery"
+   ],
+   "priority": "P3",
+   "status": "candidate",
+   "domainCandidates": [
+    "brodard.com"
+   ]
+  },
+  {
+   "slug": "vinamilk",
+   "name": "Vinamilk (Giấc Mơ Sữa Việt)",
+   "industry": "retail",
+   "category": "retail",
+   "aliases": [
+    "Vinamilk",
+    "Giấc Mơ Sữa Việt",
+    "Giac Mo Sua Viet"
+   ],
+   "priority": "P1",
+   "status": "registered",
+   "domainCandidates": [
+    "vinamilk.com.vn",
+    "giacmosuaviet.com.vn",
+    "giacmosuaviet.vn"
+   ],
+   "locatorUrls": [
+    "https://www.vinamilk.com.vn/he-thong-cua-hang",
+    "https://www.vinamilk.com.vn/vi/he-thong-cua-hang",
+    "https://giacmosuaviet.com.vn/he-thong-cua-hang"
+   ],
+   "domain": "vinamilk.com.vn",
+   "color": "#0a14a8",
+   "collisionCheckedOn": "2026-12-08",
+   "evidence": {
+    "url": "https://plo.vn/giac-mo-sua-viet-cua-vinamilk-vuot-moc-500-cua-hang-post620694.html",
+    "branches": 500,
+    "verifiedOn": "2026-12-08",
+    "note": "Giấc Mơ Sữa Việt 매장 500곳 돌파(언론 보도 plo.vn·sggp.org.vn·baophapluat.vn, 2021). 공식 매장 목록 vinamilk.com.vn은 자동 접속 403이라 직접 집계 못 함. 로고는 대표 제공 공식 사이트 로고 그림"
+   },
+   "logo": {
+    "sourceUrl": "https://www.vinamilk.com.vn/",
+    "sha256": "e2c2bf20145aede7b9d0e2c1978eaed9171ffa0693e7e069fbee1c1ea6a55940"
+   },
+   "siteCheck": {
+    "checkedOn": "2026-12-08",
+    "result": "언론 보도로 지점 500곳 이상 확인(공식 목록 자동 접속 불가)",
+    "domain": "vinamilk.com.vn",
+    "addressesFound": 0
+   }
+  }
+ ]
+}

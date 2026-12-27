@@ -3,6 +3,7 @@ import {
   formatKoreaSalary, koreaJobDisplayLocation, koreaJobDisplayTitle,
   koreaSavedId, parseKoreaSavedId,
 } from './koreaJobFormat.ts'
+import { koreaMapView } from './koreaJobFormat.ts'
 function assert(ok: boolean, name: string) { if (!ok) throw new Error(name) }
 
 assert(parseKoreaSavedId('kr-123') === 123, 'kr-123 → 123')
@@ -26,4 +27,15 @@ assert(koreaJobDisplayTitle({ title: 'KR', title_vi: null }) === 'KR', 'title_vi
 assert(koreaJobDisplayLocation({ province: 'Seoul', district: 'Gangnam', region: 'R' }) === 'Seoul Gangnam', 'province+district')
 assert(koreaJobDisplayLocation({ province: 'Seoul', district: null, region: 'R' }) === 'Seoul', 'province만')
 assert(koreaJobDisplayLocation({ province: null, district: 'Gangnam', region: 'R' }) === 'R', 'province 없으면 region')
+// 한국 상세 지도 점(#1171): 한국 좌표를 한국 영역 안에서 만든다(예전 베트남 전용 함수는 한국 좌표를 항상 버렸다).
+const wl = (lat: number | null, lng: number | null, raw_address = 'A') => ({ raw_address, lat, lng })
+assert(koreaMapView([]) === null, '근무지 없음 → null')
+assert(koreaMapView([wl(null, null)]) === null, '좌표 없음 → null')
+assert(koreaMapView([wl(37.5665, 126.978)])?.points.length === 1, '서울 좌표 1곳')
+assert(koreaMapView([wl(37.5665, 126.978)])?.zoom === 14, '1곳 확대')
+assert(koreaMapView([wl(37.5665, 126.978), wl(35.1796, 129.0756)])?.zoom === 11, '2곳 넓게')
+assert(koreaMapView([wl(21.03, 105.85)]) === null, '한국 영역 밖(베트남) 좌표는 버림')
+assert(koreaMapView([wl(Number.NaN, 126.9)]) === null, 'NaN 버림')
+assert(koreaMapView([wl(37.5, 127, 'Seoul')])?.points[0].precise === false, '근사 표시')
 console.log('koreaJobFormat: saved id/salary/title/location passed')
+console.log('koreaJobFormat: map view (#1171) passed')

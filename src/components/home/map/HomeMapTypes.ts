@@ -1,12 +1,10 @@
 import type { NearbySummary } from '../../../lib/nearbyFacilities'
 import type { PickedPlace } from '../../../lib/mapPlace'
+// MapPoint·HomeMapViewport 정의는 src/types/homeMap.ts(lib가 화면 코드를 가져오지 않게, #1171). 여기서 재수출해 기존 import는 그대로.
+import type { MapPoint, HomeMapViewport } from '../../../types/homeMap'
+export type { MapPoint, HomeMapViewport }
 
 export type HomeMapMode = 'street' | 'satellite'
-
-export interface MapPoint {
-  lat: number
-  lng: number
-}
 
 /** 선택 공고 주변 생활시설 상태. 데이터는 지도 provider가 실제 로드한 POI만 쓴다. */
 export type NearbyState =
@@ -25,12 +23,6 @@ export interface HomeMapMarker extends MapPoint {
   checkedAt?: string
   label: string
   kind?: 'exact' | 'gate' | 'area'
-}
-
-export interface HomeMapViewport {
-  center: MapPoint
-  zoom: number
-  bounds?: { west: number; east: number; south: number; north: number }
 }
 
 export type HomeMapFailureReason =

@@ -1,6 +1,6 @@
 {
-  "name": "Việc gần Bạn",
-  "short_name": "Việc gần Bạn",
+  "name": "Việc gần tôi",
+  "short_name": "Việc gần tôi",
   "description": "Tìm việc làm gần bạn - nhanh chóng, dễ dàng, uy tín",
   "start_url": "/",
   "display": "standalone",

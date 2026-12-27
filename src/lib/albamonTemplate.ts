@@ -1,4 +1,4 @@
-import { photoKind, factoryPhotos } from './cardPhoto'
+import { managedPhoto } from './cardPhoto'
 // 알바몬 '간편! 템플릿' 그대로 따라 하기(Lee 2026-11-08 "새로 만들지 말고 알바몬 그대로"). 2026-11-08 알바몬 기업회원 화면 직접 확인값.
 // 78개 = 13개 업직종 × 6. 모든 템플릿 같은 틀(큰 사진 위 회사명·제목). 템플릿마다 기본 색·제목 글자색(검정/흰색)이 정해져 있다.
 // 사진: 알바몬 사진은 쓰지 않는다. 업종별 우리 그림(public/images/template, Lee 2026-11-08 AI 팀 그림 담당).
@@ -78,24 +78,19 @@ export function bodyFromForm(key: 'work' | 'support' | 'apply' | 'contact', f: O
     return li([`Thời hạn làm việc: ${f.period}`, `Ngày làm việc: ${days}`, `Thời gian làm việc: ${time}`, `Phúc lợi: ${f.benefits}`])
   }
   if (key === 'support') return li([`Học vấn: ${f.education || 'Không yêu cầu'}`, `Ưu tiên: ${f.preferred}`])
-  if (key === 'apply') return li([`Cách ứng tuyển: ${f.applyMethods}`]) + `<p><br>Khi gọi điện, hãy nói <strong>'Tôi xem tin tuyển dụng trên Viecganban'</strong> để được hỗ trợ nhanh hơn.</p>`
+  if (key === 'apply') return li([`Cách ứng tuyển: ${f.applyMethods}`]) + `<p><br>Khi gọi điện, hãy nói <strong>'Tôi xem tin tuyển dụng trên Việc gần tôi'</strong> để được hỗ trợ nhanh hơn.</p>`
   return li([`Người liên hệ: ${f.contactName}`, `Số điện thoại: ${f.contactPhone}`])
 }
 export const ROLE_DUTY_DEFAULT = '- Công việc:\n- Yêu cầu:'
 
 // #563 (Lee 2026-11-08·09 "KDA도"): 수집 공고 상세 ④도 간편 템플릿 모양 — 업종 그림 머리 + 템플릿 색 소제목 막대. 글자는 원문 그대로.
 // 공고 업종 13개는 템플릿 13개 업직종과 같은 순서(khac = Cơ bản). 그림은 업종 그림 중 공고 번호로 하나, 색은 그 업종 첫 틀의 기본 색.
-const DETAIL_GROUP: Record<string, number> = {
-  khac: 0, am_thuc_do_uong: 1, quan_ly_ban_hang: 2, dich_vu: 3, van_phong: 4, cskh_kinh_doanh: 5, san_xuat_xay_dung: 6,
-  cntt_ky_thuat: 7, thiet_ke: 8, truyen_thong: 9, lai_xe_giao_hang: 10, y_te_dieu_duong: 11, giao_duc_giang_day: 12,
-}
 export type DetailStyle = 'box' | 'table' | 'band' | 'card'
 // Lee 2026-11-10: 'box'(소제목 색 막대 + 테두리 상자)로 통일. 나머지는 ?tpl= 비교용으로만 남김.
 export const DETAIL_STYLES: DetailStyle[] = ['box', 'table', 'band', 'card']
 /** 상세 ④ 모양(Lee 2026-11-10): 사진 = 업종 그림(공장은 만드는 것으로 고름) 중 공고 번호로 하나, 색 = 업종마다 하나, 모양 = box(?tpl=로 다른 모양 비교).
  *  같은 공고는 늘 같은 모양(공고 번호로 고름). 칸 구성·순서·글자는 그대로 — 모양만 다르다. */
 // 공장 종류 사진 표·고르기는 cardPhoto.ts 한 곳(카드 사진과 상세 ④ 그림이 같은 공장 그림, 2026-11-11 Lee "3개 사진이 안 맞는데").
-export { factoryPhotos } from './cardPhoto'
 
 /** 상세 ④ 업종별 색(Lee 2026-11-10 "색깔은 업종별로 좀 구분해서" — 13개 업종이 서로 다른 색, 글 모형 확인 "가자").
  *  bg = 바탕, hi = 소제목 형광펜, point = 아이콘·화살표·전화 버튼. 흰 카드·검정 글자·금액 빨강은 모든 업종 같음(CSS). */
@@ -114,23 +109,11 @@ export const DETAIL_PALETTE: Record<string, { bg: string; hi: string; point: str
   giao_duc_giang_day: { bg: '#F6FAE8', hi: '#CDE59A', point: '#4D7C0F' },
   khac: { bg: '#F1F3F6', hi: '#C4CCD8', point: '#475569' },
 }
-/** kindText·subcategory: 카드 사진과 같은 글(회사·제목·상세)로 가게·식당 종류를 고른다(cardPhoto.photoKind 한 곳, 2026-11-11 Lee "사진 안 맞는다").
- *  우리 그림이 있는 종류는 우리 그림, 아직 없는 종류(카페·고깃집·훠궈·가구·전화기·가전·옷·편의점)는 카드와 같은 업종 사진.
- *  공장은 지금처럼 만드는 것(factoryPhotos). 종류를 모르면 지금처럼 업종 그림 중 공고 번호로. */
-// 쌀국수·국수·죽 낱말은 성조 그대로 본다(Codex #683: 주소 'Thành phố'·'Khu phố'의 phố가 성조 빼면 phở와 같아짐)
-const NOODLE_WORDS = /(?<!\p{L})(?:phở|bún|miến|cháo)(?!\p{L})/iu
-export function detailLook(category: string | null | undefined, seed: number, style?: string | null, text = '', kindText = '', subcategory?: string | null): { photo: string; bar: string; head: string; point: string; style: DetailStyle } {
-  const g = DETAIL_GROUP[String(category ?? '')] ?? 0
-  const n = Math.abs(Math.trunc(seed || 0))
+/** 사진은 카드와 같은 결정(cardPhoto.managedPhoto 한 곳): 저장된 사진 분류(photoClass)·대표 직무 코드·고정 배정 번호만 본다 — 글에서 가게·공장 종류를 다시 읽지 않는다(대표 2026-12-14). */
+export function detailLook(category: string | null | undefined, seed: number, style?: string | null, roleCode?: string | null, assignedId?: string | null, photoClass?: unknown, brandId?: number, images?: string[]): { photo: string; bar: string; head: string; point: string; style: DetailStyle } {
   const c = DETAIL_PALETTE[String(category ?? '')] ?? DETAIL_PALETTE.khac
   const pick = DETAIL_STYLES.find((x) => x === style) ?? 'box'
-  const kind = g === DETAIL_GROUP.san_xuat_xay_dung ? null : photoKind(category, subcategory, kindText || text)
-  // 일반 식당은 우리 식당 그림(홀 2장 — 쌀국수 주방 그림은 쌀국수·phở 낱말이 있을 때만)
-  const own = kind === 'nha_hang_chung' ? (NOODLE_WORDS.test(String(kindText || text).normalize('NFC')) ? ['02c-an-uong'] : ['02-an-uong', '02b-an-uong']) : null
-  if (kind && !own) return { photo: `/images/industry/${kind}.jpg`, bar: c.hi, head: c.bg, point: c.point, style: pick }
-  // 공장: 카드 사진과 같은 공장 그림 한 장(cardPhoto.factoryPhotos 첫 장) — 종류를 모르면 지금처럼 기본 그림 중 공고 번호로
-  const factory = g === DETAIL_GROUP.san_xuat_xay_dung ? factoryPhotos(text) : null
-  const list = own ?? (factory ? [factory[0]] : g === DETAIL_GROUP.san_xuat_xay_dung ? CATEGORY_IMAGES[0] : CATEGORY_IMAGES[g])
-  const photo = list[n % list.length]
-  return { photo: `/images/template/${photo}.jpg`, bar: c.hi, head: c.bg, point: c.point, style: pick }
+  // 카드와 같은 사진 결정(cardPhoto.managedPhoto 한 곳) — 맞는 사진이 없으면 중립 이미지.
+  const managed = managedPhoto(category, roleCode, seed, photoClass, assignedId, brandId, images)
+  return { photo: managed, bar: c.hi, head: c.bg, point: c.point, style: pick }
 }

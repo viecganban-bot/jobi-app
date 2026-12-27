@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { bearerToken, isAdmin, tokenUser } from './keyring.js'
 
 // 관리자 전용 "주소 → 좌표" 시험 프록시 (2026-10-13 사용자 지시: 가게 기준 말고 주소 기준).
 // VietMap 검색은 이 지역에서 가게(POI)만 돌려줘 번지 주소 자체를 찾지 못하는 것이 확인됐다.
@@ -10,10 +11,6 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://edhuesdnuxlbcfephutq.s
 const UPSTREAM_TIMEOUT_MS = 15_000
 const PROVIDERS = ['tomtom', 'goong']
 
-function bearerToken(req) {
-  const value = req.headers?.authorization || req.headers?.Authorization || ''
-  return value.startsWith('Bearer ') ? value.slice(7).trim() : ''
-}
 
 export function validate(body) {
   const provider = body?.provider
@@ -59,16 +56,8 @@ function runtimeDependencies() {
   const admin = createClient(SUPABASE_URL, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } })
   return {
     key: (provider) => (provider === 'tomtom' ? process.env.TOMTOM_API_KEY : process.env.GOONG_API_KEY) || '',
-    // 서버 간 호출(시험 작업 등): DB Vault 출입증(api/location-hook와 같은 것)이면 관리자로 본다. 값은 DB가 확인한다.
-    async verifyCaller(token) {
-      if (token.length >= 32 && !token.includes('.')) {
-        const { data: ok, error: e } = await admin.rpc('map_r1_hook_token_ok', { p_token: token })
-        if (!e && ok === true) return { app_metadata: { role: 'admin' } }
-      }
-      const { data, error } = await admin.auth.getUser(token)
-      if (error || !data.user) throw new Error('Invalid access token')
-      return data.user
-    },
+    // 관리자 로그인 열쇠만 받는다. 서버 간 출입증 분기는 지웠다 — 라우터(api/admin.js)가 먼저 관리자 로그인을 요구해 닿을 수 없던 경로.
+    verifyCaller: (token) => tokenUser(admin, token),
     async fetchJson(url) {
       const ctrl = new AbortController()
       const timer = setTimeout(() => ctrl.abort(), UPSTREAM_TIMEOUT_MS)
@@ -94,7 +83,7 @@ export function createAdminGeocodeHandler(injected) {
     try {
       const deps = injected || runtimeDependencies()
       const caller = await deps.verifyCaller(token)
-      if (caller?.app_metadata?.role !== 'admin') return res.status(403).json({ error: 'Admin access required' })
+      if (!isAdmin(caller)) return res.status(403).json({ error: 'Admin access required' })
       const key = deps.key(request.provider)
       if (!key) return res.status(503).json({ error: 'not_configured', provider: request.provider })
       const up = await deps.fetchJson(upstreamUrl(request.provider, request.text, key))

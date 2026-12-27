@@ -39,7 +39,7 @@ jobs:
                       and public.admin_location_key(c.address_snapshot)=public.admin_location_key(x.raw_address))
                   ))
               and not exists(select 1 from public.job_work_locations w
-                where w.job_id=j.id and w.location_verified=true
+                where w.job_id=j.id and (w.location_verified=true or w.point_kind='gate')
                   and w.lat between 8 and 24 and w.lng between 102 and 110);
           ")
           note="관리자 페이지 위치 확정 대기 ${n}건"
@@ -61,7 +61,21 @@ jobs:
             left join public.external_api_calls c on c.api=l.api
               and c.month=date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh')::date;
           ")
-          note=$(printf '%s\n위치 보류함(비공개): %s\nGoogle 이번 달 사용/한도: %s\n\n%s' "$note" "$holds" "$google" "$integrity")
+          # 받는 곳 처리 집계(#1503 4-5b·7-4, 원문 주소 origin = 원문별 묶음 2026-12-14): 원본 이력의 최근 24시간 줄과 그 공고가 지금 공개 조회에 보이는지만 읽는다(보고에는 건수·사유 낱말·공고 번호만).
+          intake=$(psql "$SUPABASE_DB_URL" -X -At -v ON_ERROR_STOP=1 -c "
+            with recent as (
+              select a.name, a.meta->'history' as history, a.payload->>'source_url' as origin,
+                coalesce(nullif(a.payload->>'source',''), substring(a.payload->>'description' from '^\[source:([^\] ]+)\]')) as source
+              from public.research_artifacts a
+              where a.kind='crawl-source' and jsonb_typeof(a.meta->'history')='array'
+                and a.meta->>'last_at' >= to_char((now() at time zone 'utc') - interval '24 hours', 'YYYY-MM-DD\"T\"HH24:MI:SS'))
+            select jsonb_build_object('now', now(),
+              'rows', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'source', source, 'origin', origin, 'history', history)) from recent), '[]'::jsonb),
+              'active', coalesce((select jsonb_agg(j.id) from public.local_jobs j
+                where public.local_job_is_visible(j.active, j.admin_hidden, j.employer_id) and j.id in (
+                  select (e->>'job_id')::bigint from recent, jsonb_array_elements(history) e where e->>'job_id' ~ '^[0-9]{1,15}\$')), '[]'::jsonb));
+          " | node scripts/ci/intake-flow-report.mjs)
+          note=$(printf '%s\n위치 보류함(비공개): %s\nGoogle 이번 달 사용/한도: %s\n\n%s\n\n%s' "$note" "$holds" "$google" "$intake" "$integrity")
           echo "$note" | tee -a "$GITHUB_STEP_SUMMARY"
           title="저녁 8시 운영 보고 — 위치 확정"
           issue=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')

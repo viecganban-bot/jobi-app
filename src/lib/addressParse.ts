@@ -7,6 +7,14 @@ const DISTRICT_LEVEL = /^(huyen|thi xa|thanh pho|quan|tp|tx|h|q|tinh|t)\s/
 const GENERIC = new Set(['so', 'sn', 'duong', 'pho', 'ngo', 'ngach', 'hem', 'lo', 'thua', 'dat', 'thon', 'xom', 'ap', 'kdc', 'kcn', 'ccn', 'va', 'and', 'd', 'p', 'q', 'tp', 'tx', 'khu'])
 const KCN_START = /^(kcn|kcx|ccn|khu cong nghiep|khu che xuat|cum cong nghiep)\b/
 
+/** 번지만 적힌 첫 조각 뒤의 쉼표를 뗀다("Số 23, đường Thanh Niên, …" → "Số 23 đường Thanh Niên, …"). 번지 읽기(여기)와 Google 후보 대조(companyPlaceSearch)가 같이 쓴다.
+ *  다음 조각이 행정구역·공단이면 거리 이름이 아니라 그대로 둔다. */
+export function joinHouseNumber(raw: string): string {
+  const m = /^(\s*(?:số\s*)?\d+\p{L}?(?:\s*[/-]\s*\d+\p{L}?)*)\s*,\s*([^,]+)/iu.exec(String(raw ?? ''))
+  if (!m || isAdminSegment(m[2]!.trim()) || KCN_START.test(normalizePlaceText(m[2]!))) return String(raw ?? '')
+  return `${m[1]} ${m[2]}${String(raw).slice(m[0].length)}`
+}
+
 const segmentsOf = (raw: string) => raw.split(',').map((s) => s.trim()).filter(Boolean)
 // "P, Võ Cường"처럼 약어만 따로 쉼표로 떨어진 구간("P")도 행정구역의 시작으로 본다.
 const BARE_ABBREV = /^(p|x|tt|q|h|tp|tx|t)$/
@@ -53,7 +61,7 @@ function analyzeLead(seg: string): LeadInfo {
  * - 상호만 따로 적힌 앞 구간("Pizza Hut, 1A Đ. Lê Thái Tổ, …")은 건너뛰고 번지·도로 표현이 있는 첫 구간부터 주소로 본다.
  */
 export function parseStreetAddress(raw: string): StreetAddress {
-  const segs = segmentsOf(raw)
+  const segs = segmentsOf(joinHouseNumber(raw))
   const lead: string[] = []
   for (const s of segs) { if (isAdminSegment(s)) break; lead.push(s) }
   const empty: StreetAddress = { street: '', numbers: [], nameTokens: [], searchable: false, detailed: false }

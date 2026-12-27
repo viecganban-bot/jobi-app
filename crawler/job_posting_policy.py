@@ -78,8 +78,9 @@ def has_excluded_money_role(job):
         "dedicated_finance_sales", "dedicated_debt_collection")
 
 
-def crawler_policy_errors(job):
-    result = evaluate_job_posting_policy(job)
+def crawler_policy_errors(job, result=None):
+    """공고 정책 판정 결과 → 수집기 오류 목록. 이미 판정한 결과(result)를 주면 다시 판정하지 않는다(Facebook judge_parsed_job)."""
+    result = evaluate_job_posting_policy(job) if result is None else result
     if result["decision"] == "allow":
         return []
     return ["posting policy skip: " + result["decision"] + "/" + result["reason"]]

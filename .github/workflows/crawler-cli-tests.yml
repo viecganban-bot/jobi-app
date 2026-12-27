@@ -15,7 +15,7 @@ jobs:
 
   # 재개 전 설치 확인(#872·#876): crawl.yml과 같은 실행 환경(ubuntu-22.04·Python 3.12)·같은 설치 명령으로 실제 설치가 되는지 본다.
   # 2026-08-24~28 crawl.yml 실제 실행 5건이 모두 설치 단계에서 실패(ubuntu-latest + playwright 1.44 → libasound2 없음).
-  # 열쇠 없음·수집 실행 없음 — 설치 뒤 모듈 불러오기와 오류 격리 시험만 실제 패키지로 돌린다.
+  # 열쇠 없음·수집 실행 없음 — 설치 뒤 모듈 불러오기와 실제 패키지가 필요한 수집기 시험을 돌린다(오류 격리 시험은 필수 checks가 이미 돌림).
   crawl-install:
     runs-on: ubuntu-22.04
     timeout-minutes: 15
@@ -33,8 +33,29 @@ jobs:
       - name: 수집기 모듈 불러오기 (실제 패키지, 열쇠 없음)
         working-directory: crawler
         run: python -c "import crawl_topcv, crawl_facebook, ingest_gateway; print('import ok')"
-      - name: 오류 격리 시험 (실제 패키지 위에서)
-        run: python crawler/test_job_error_isolation.py
+      # #701 로드맵 8(C9): 저장소에 있지만 어느 검사에서도 돌지 않던 수집기 시험 9개(실제 패키지가 필요한 것이 많아 이 잡에서). 열쇠·사이트 접속 없음.
+      # test_address_pipeline_integration·test_geocode는 #1073으로 고친 뒤 더함(#701 로드맵 8 후속).
+      - name: 수집기 단위 시험 (실제 패키지 위에서)
+        run: |
+          python crawler/test_cli_safety.py
+          python crawler/test_facebook_quality.py
+          python crawler/test_pin_guard.py
+          python crawler/test_refresh_store_rows.py
+          python crawler/test_source_fields.py
+          python crawler/test_vietnamworks_extraction.py
+          python crawler/test_work_location_protection.py
+          python crawler/test_address_pipeline_integration.py
+          python crawler/test_geocode.py
+          python crawler/test_muaban_probe.py
+          python crawler/test_vieclamnhamay_probe.py
+          python crawler/test_sites_probe.py
+          python crawler/test_sites_extract.py
+          python crawler/test_intake_send.py
+          python crawler/test_intake_manual.py
+          python crawler/test_payload_save.py
+          python crawler/test_marketplace_parse.py
       # 상세 화면 읽기 시험(실제 크롬, 가짜 화면) — 섹션 읽기·vieclam24h 공개 연락처 버튼(#896). 열쇠·사이트 접속 없음.
       - name: 상세 화면 읽기 시험 (실제 크롬, 가짜 화면)
-        run: python crawler/test_detail_section_parser_dom.py
+        run: |
+          python crawler/test_detail_section_parser_dom.py
+          python crawler/test_crawl_zalo.py  # Zalo 그룹 읽기·로그인 판정·그룹 찾기(가짜 화면)

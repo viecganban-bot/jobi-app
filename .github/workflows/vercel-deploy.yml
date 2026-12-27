@@ -105,8 +105,7 @@ jobs:
           gh api "repos/${{ github.repository }}/deployments/$id/statuses" -X POST -f state=success \
             -f environment_url="${{ steps.need.outputs.url }}" -f description="No app changes; production unchanged" >/dev/null
           echo "- 배포 생략(앱 파일 변경 없음). 운영 그대로 기록" >> "$GITHUB_STEP_SUMMARY"
-          # push는 deploy-verify가 스스로 돈다. 수동·봇 병합(workflow_dispatch)은 여기서 시작한다.
-          if [ "${{ github.event_name }}" = workflow_dispatch ]; then gh workflow run deploy-verify.yml --repo "${{ github.repository }}" --ref master; fi
+          # deploy-verify는 아래 '운영 화면 검사 시작' 단계가 시작한다(push는 deploy-verify가 스스로 돈다).
           # PC 헤더 운영 검사도 같은 때 한 번(#586, Codex #597 지적: 검사·자동화만 바뀐 병합도 검사를 받게).
           if [ "$GITHUB_REF" = refs/heads/master ]; then gh workflow run desktop-header-proof.yml --repo "${{ github.repository }}" --ref master; fi
       - uses: actions/setup-node@v4
@@ -128,6 +127,11 @@ jobs:
         run: |
           run() { "$@" 2>err.txt || { tail -5 err.txt | sed 's/^/::error::/'; exit 1; }; }
           run npx --yes vercel@latest pull --yes --environment=${{ steps.kind.outputs.env }} --token "$VERCEL_TOKEN"
+      # Lee 2026-11-21(#950·#946 MAP-1): 지도 화면은 우리 쪽 VietMap style 사본을 먼저 쓴다(vietMapStyle.loadVietMapStyle).
+      # 배포할 때마다(병합·2시간 따라잡기) 원본을 받아 열쇠 값을 비운 사본을 public/vietmap/styles에 새로 쓴다. 못 받으면 저장소 사본 그대로(경고만).
+      - name: VietMap 지도 스타일 사본 새로 받기
+        if: steps.need.outputs.go == '1'
+        run: node --experimental-strip-types scripts/ops/vietmap-style-copy.mjs --env-file ".vercel/.env.${{ steps.kind.outputs.env }}.local"
       - name: 빌드 (Actions에서)
         if: steps.need.outputs.go == '1'
         run: |
@@ -175,8 +179,21 @@ jobs:
           gh api "repos/${{ github.repository }}/deployments/$id/statuses" -X POST \
             -f state=success -f environment_url="${{ steps.up.outputs.url }}" -f description="Deployed via GitHub Actions" >/dev/null
           echo "- GitHub 배포 기록: ${{ steps.kind.outputs.gh_env }} #$id" >> "$GITHUB_STEP_SUMMARY"
-      - name: 따라잡기 배포 뒤 운영 화면 검사 시작(예약 실행일 때)
-        if: steps.need.outputs.go == '1' && github.event_name != 'push' && github.ref == 'refs/heads/master'
+      - name: 이 커밋이 아직 master 맨 위인지 (연속 병합 때 앞 커밋의 검사 시작 생략)
+        # gh workflow run --ref master 는 부르는 순간의 master 맨 위 커밋을 검사한다. 병합이 연달아 들어오면(concurrency로 순차 실행) 앞 병합의 이 실행이
+        # 이미 더 새 커밋을 검사하라고 부르게 되고, 새 커밋의 자기 실행도 같은 검사를 불러 deploy-verify 후보가 2개가 돼 핀 검사가 구분 불가로 실패했다(2026-11-29 184d871).
+        # 맨 위가 아니면(stale=1) 검사·핀 검사를 이 실행이 부르지 않는다 — 더 새 커밋의 배포 실행이 그 커밋을 한 번만 검사한다. 맨 위를 못 읽으면 예전처럼 부른다(검사 누락 방지).
+        id: head
+        if: github.ref == 'refs/heads/master' && steps.need.outputs.same != '1' && github.event_name != 'push'
+        run: |
+          top=$(gh api "repos/${{ github.repository }}/commits/master" --jq .sha 2>/dev/null) || top=""
+          if [ -n "$top" ] && [ "$top" != "$GITHUB_SHA" ]; then
+            echo "stale=1" >> "$GITHUB_OUTPUT"
+            echo "- master가 ${top:0:7}로 더 새로워짐: ${GITHUB_SHA:0:7}의 운영 화면 검사·핀 검사 시작 생략(새 커밋의 배포 실행이 검사)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: 운영 화면 검사 시작 (봇·수동 병합, 따라잡기 배포)
+        # push는 deploy-verify가 스스로 돈다. 수동·봇 병합(workflow_dispatch)과 예약 따라잡기 배포는 여기서 시작한다.
+        if: github.ref == 'refs/heads/master' && steps.need.outputs.same != '1' && steps.head.outputs.stale != '1' && ((steps.need.outputs.go == '0' && github.event_name == 'workflow_dispatch') || (steps.need.outputs.go == '1' && github.event_name != 'push'))
         run: gh workflow run deploy-verify.yml --repo "${{ github.repository }}" --ref master
       - name: PC 헤더 운영 검사 시작 (#586)
         # 봇 병합은 GITHUB_TOKEN으로 이 배포를 부르므로 예전 workflow_run 시작이 안 됐다(11-04 이후 멈춤).
@@ -207,3 +224,19 @@ jobs:
           body="커밋 ${{ github.sha }} 운영 배포 실패. 운영 주소는 이전 정상 버전 유지. 실행: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           num=$(gh issue list --repo "${{ github.repository }}" --state open --search "$title in:title" --json number --jq '.[0].number // empty')
           if [ -n "$num" ]; then gh issue comment --repo "${{ github.repository }}" "$num" --body "$body"; else gh issue create --repo "${{ github.repository }}" --title "$title" --body "$body"; fi
+      - name: 행정구역 핀 검사 시작 (봇 병합·수동 배포 — deploy-verify를 이 워크플로가 부르는 경우)
+        # S8 트랙 A: 핀 검사(administrative-pin-check)는 deploy-verify 완료의 workflow_run으로 돈다. 사람 병합(push)은 그대로 그 경로다.
+        # 그러나 deploy-verify를 이 워크플로가 workflow_dispatch로 부르는 경우(봇 병합·수동 실행·예약 따라잡기 배포)는 GITHUB_TOKEN 실행이라 그 workflow_run이
+        # 시작되는지 확인되지 않는다(위 '봇 병합은 GITHUB_TOKEN이라…' 주석과 PC 헤더 검사의 11-04 이후 멈춤 사례). 그래서 deploy-verify를 부르는 같은 조건에서 sha를 넘겨 부른다.
+        # 핀 검사 쪽 gate 단계가 그 커밋의 deploy-verify 성공을 기다려 확인하고, workflow_run도 함께 시작된 경우 중복을 건너뛴다.
+        # 호출이 실패하면 이슈를 남기고 이 잡도 실패로 끝낸다(exit 1). 이 단계는 '실패 기록 (이슈)' 뒤에 둔다 — 앞에 두면 핀 검사 호출 실패가 '운영 배포 실패' 이슈로 잘못 기록된다.
+        if: github.ref == 'refs/heads/master' && steps.head.outputs.stale != '1' && ((github.event_name == 'workflow_dispatch' && steps.need.outputs.same != '1') || (github.event_name == 'schedule' && steps.need.outputs.go == '1'))
+        run: |
+          # since = 이 vercel-deploy 실행의 시작 시각. 핀 검사는 이 시각 이후에 만들어진 deploy-verify 실행만(이전 성공 말고) 그 커밋의 확인 대상으로 인정한다. 못 읽으면 호출하지 않고 실패로 끝낸다.
+          since=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}" --jq .run_started_at) && [ -n "$since" ] && gh workflow run administrative-pin-check.yml --repo "${{ github.repository }}" --ref master -f sha="${{ github.sha }}" -f since="$since" || {
+            echo "::error::행정구역 핀 검사 시작 실패"
+            printf '커밋 %s 의 배포는 끝났지만 행정구역 핀 검사(administrative-pin-check) 시작에 실패했습니다. 실행 기록: %s\n' \
+              "${{ github.sha }}" "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > pin-body.md
+            gh issue create --repo "${{ github.repository }}" --title "후속 검사 시작 실패: administrative-pin-check (${GITHUB_SHA::7})" --body-file pin-body.md || true
+            exit 1
+          }

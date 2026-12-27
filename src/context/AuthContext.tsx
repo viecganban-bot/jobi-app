@@ -1,3 +1,4 @@
+import { clearMapVisit } from '../lib/mapOrigin'
 import {
   createContext,
   useCallback,
@@ -8,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { supabase } from '../lib/supabase'
+import { syncAccountCvOnLogin } from '../lib/cvAccountSync'
 
 export type UserRole = 'seeker' | 'employer'
 
@@ -24,7 +26,9 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<{ ok: true } | { ok: false; error: string }>
   signup: (name: string, email: string, password: string, role: UserRole) => Promise<{ ok: true } | { ok: false; error: string }>
   logout: () => Promise<void>
-  loginWithZalo: (redirectTo?: string) => void
+  /** role = 가입 화면에서 고른 회원 종류(처음 쓰는 Zalo 계정을 만들 때만 쓰임). 로그인 단추는 비워 둔다. */
+  loginWithZalo: (redirectTo?: string, role?: UserRole) => void
+  loginWithGoogle: (redirectTo?: string, role?: UserRole) => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -75,6 +79,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe()
   }, [])
 
+  // 새 기기에서 로그인해도 계정 CV가 이 기기 칸에 채워지게 한다(규칙·실패 시 무변경은 lib/cvAccountSync.syncAccountCvOnLogin).
+  const seekerId = user?.role === 'seeker' ? user.id : undefined
+  useEffect(() => {
+    if (seekerId) void syncAccountCvOnLogin(seekerId)
+  }, [seekerId])
+
   const login = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) return { ok: false as const, error: error.message }
@@ -92,11 +102,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(async () => {
+    clearMapVisit()
     await supabase.auth.signOut()
     setUser(null)
   }, [])
 
-  const loginWithZalo = useCallback((redirectTo?: string) => {
+  const loginWithZalo = useCallback((redirectTo?: string, role?: UserRole) => {
     const appId = import.meta.env.VITE_ZALO_APP_ID as string | undefined
     if (!appId) { alert('Zalo App ID chưa được cấu hình.'); return }
 
@@ -120,6 +131,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const safeRedirect = sanitizeInternalRedirect(redirectTo)
     if (safeRedirect) sessionStorage.setItem('zalo_redirect', safeRedirect)
     else sessionStorage.removeItem('zalo_redirect')
+    if (role) sessionStorage.setItem('zalo_role', role)
+    else sessionStorage.removeItem('zalo_role')
 
     crypto.subtle.digest('SHA-256', new TextEncoder().encode(codeVerifier)).then(buf => {
       const codeChallenge = btoa(String.fromCharCode(...new Uint8Array(buf)))
@@ -131,9 +144,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  // 처음 쓰는 Google 계정이면 구직자로 만들어진 채 돌아온다(DB handle_new_auth_user_role 기본값), 같은 이메일 계정이 있으면 그 계정으로 들어간다.
+  const loginWithGoogle = useCallback((redirectTo?: string, role?: UserRole) => {
+    // 기업 가입은 가입 화면으로 돌아와 회원 종류를 정한다(Signup.tsx → api/google-role)
+    if (role === 'employer') sessionStorage.setItem('google_role', 'employer')
+    else sessionStorage.removeItem('google_role')
+    const back = sanitizeInternalRedirect(redirectTo)
+    // 로그인 단추(종류 없음)는 가입 화면을 거쳐, 처음 만든 계정이면 종류·약관 동의를 받는다
+    const path = role === 'employer' ? '/dang-ky?role=employer' : role ? back ?? '/' : `/dang-ky?moi=google${back ? `&redirect=${encodeURIComponent(back)}` : ''}`
+    void supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + path, queryParams: { prompt: 'select_account' } },
+    })
+  }, [])
+
   const value = useMemo(
-    () => ({ user, loading, login, signup, logout, loginWithZalo }),
-    [user, loading, login, signup, logout, loginWithZalo],
+    () => ({ user, loading, login, signup, logout, loginWithZalo, loginWithGoogle }),
+    [user, loading, login, signup, logout, loginWithZalo, loginWithGoogle],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

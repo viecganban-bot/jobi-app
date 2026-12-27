@@ -1,0 +1,12 @@
+/* 브랜드 목록 격자(V3 브랜드 화면 s09) 전용 스타일 — 공용 app.css 값은 그대로 두고 이 화면 클래스(app-bgrid*)만 더한다. 로고·이름은 홈 브랜드 줄의 app-brand__* 를 재사용. */
+.app-bgrid-search { display: flex; align-items: center; gap: 10px; height: 46px; margin: 6px var(--app-gutter); padding: 0 14px; border-radius: 14px; background: #f3f4f6; color: var(--app-muted); }
+.app-bgrid-search input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 15px; color: var(--app-text); outline: none; }
+.app-bgrid-search input::placeholder { color: #9ca3af; }
+.app-bgrid-chips { padding-top: 6px; }
+.app-bgrid-sort { position: relative; display: inline-flex; align-items: center; gap: 2px; color: var(--app-muted); font-size: 13px; }
+.app-bgrid-sort select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; padding: 0 2px 0 0; field-sizing: content; font: inherit; color: inherit; cursor: pointer; }
+.app-bgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 6px var(--app-gutter) 16px; }
+.app-bgrid__tile { position: relative; min-width: 0; height: 118px; border: 1px solid #e8ebf0; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 6px; text-align: center; color: var(--app-text); text-decoration: none; background: #fff; }
+.app-bgrid__tile .app-brand__name { font-size: 11.5px; font-weight: 600; }
+.app-bgrid__tile small { font-size: 10.5px; color: var(--app-muted); }
+.app-bgrid__badge { position: absolute; top: 6px; right: 6px; min-width: 18px; padding: 0 6px; border-radius: 9px; background: var(--app-primary); color: #fff; font-size: 10px; font-weight: 700; line-height: 18px; text-align: center; }

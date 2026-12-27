@@ -1,5 +1,6 @@
 import { normalizeViText } from './jobCoords.ts'
 import type { Job } from '../types/job.ts'
+import { NO_COMPANY } from './industrialPark.ts'
 
 type BrandLike = { matchKeys: string[] }
 
@@ -63,7 +64,7 @@ export function detectBrandCandidates(
   const byCompany = new Map<string, Job[]>()
   for (const job of jobs) {
     if (!TARGET_JOB_CATEGORIES.includes(job.category)) continue
-    if (isAlreadyRegistered(job, brands)) continue
+    if (job.company === NO_COMPANY || isAlreadyRegistered(job, brands)) continue
     const key = normalizeViText(job.company)
     if (!key || isExcludedManufacturer(key) || dismissedKeys.has(key)) continue
     const list = byCompany.get(key) ?? []

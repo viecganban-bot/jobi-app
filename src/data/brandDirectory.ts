@@ -1,5 +1,6 @@
 import type { Job } from '../types/job'
 import { normalizeViText } from '../lib/jobCoords'
+import { BRAND_INDUSTRIES, type BrandIndustryId } from './brandIndustries'
 
 /**
  * "Thương hiệu" 메가메뉴 대상 브랜드 — 2026-09-10까지는 이 파일에 13개 브랜드가
@@ -12,25 +13,12 @@ import { normalizeViText } from '../lib/jobCoords'
  * 코드 수정 없이 메뉴에 나타난다.
  */
 
-// 2026-11-03 Lee "식당이 없는게 말이되?": 식당·판매 매장 추가. 물류는 delivery. 공장은 브랜드가 아니다.
-export type BrandCategoryId =
-  | 'fastfood'
-  | 'restaurant'
-  | 'cafe'
-  | 'bakery'
-  | 'convenience'
-  | 'retail'
-  | 'delivery'
+// 업종 ID·화면 글자·순서의 원본은 data/brandIndustries.ts 한 곳(대표 2026-12-04 27업종). 기존 7분류 값(fastfood·restaurant·cafe·bakery·convenience·retail·delivery)은 그대로다.
+export type BrandCategoryId = BrandIndustryId
 
-export const BRAND_CATEGORY_LABELS: Record<BrandCategoryId, string> = {
-  fastfood: 'Fast food',
-  restaurant: 'Nhà hàng',
-  cafe: 'Cafe / Trà sữa',
-  bakery: 'Bakery',
-  convenience: 'Cửa hàng tiện lợi',
-  retail: 'Cửa hàng / Bán lẻ',
-  delivery: 'Giao hàng / Dịch vụ',
-}
+export const BRAND_CATEGORY_LABELS: Record<BrandCategoryId, string> = Object.fromEntries(
+  BRAND_INDUSTRIES.map((i) => [i.id, i.vi]),
+) as Record<BrandCategoryId, string>
 
 export interface BrandDefinition {
   id: number
@@ -56,10 +44,23 @@ export interface BrandWithCount extends BrandDefinition {
   count: number
 }
 
+/** 브랜드 대조용 normalizeViText(회사 이름·제목·별칭) — 같은 글자는 한 번만 계산한다. 메인이 그려질 때마다 공고 × 브랜드 × 별칭만큼 다시 계산해
+ *  뒤로 가기 때 화면이 5초 가까이 멈췄다(2026-12-25 운영 실측). 글자가 같으면 결과도 같아 판정은 그대로다. */
+const brandTexts = new Map<string, string>()
+export function brandText(text: string): string {
+  let value = brandTexts.get(text)
+  if (value === undefined) {
+    if (brandTexts.size >= 5000) brandTexts.clear()
+    brandTexts.set(text, value = normalizeViText(text))
+  }
+  return value
+}
+
 export function jobMatchesBrand(job: Job, brand: BrandDefinition): boolean {
+  const company = brandText(job.company), title = brandText(job.title)
   return brand.matchKeys.some((key) => {
-    const nk = normalizeViText(key)
-    return normalizeViText(job.company).includes(nk) || normalizeViText(job.title).includes(nk)
+    const nk = brandText(key)
+    return company.includes(nk) || title.includes(nk)
   })
 }
 
@@ -72,13 +73,12 @@ export function computeBrandCounts(jobs: Job[], brands: BrandDefinition[]): Bran
     .filter((b) => b.count > 0)
 }
 
-/** 카테고리별로 묶어서 반환 — 브랜드가 하나도 없는 카테고리는 아예 포함하지
- *  않는다(빈 분류를 화면에 보여주지 않는다는 요구사항). */
+/** 업종별로 묶어서 반환(순서 = 업종 목록 순서) — 브랜드가 하나도 없는(= 공고가 없는) 업종은 아예 포함하지
+ *  않는다(빈 분류를 화면에 보여주지 않는다는 요구사항, 새 업종도 공고가 생기면 자동으로 나타난다). */
 export function groupBrandsByCategory(
   brandsWithCount: BrandWithCount[],
 ): { id: BrandCategoryId; label: string; brands: BrandWithCount[] }[] {
-  const order: BrandCategoryId[] = ['fastfood', 'restaurant', 'cafe', 'bakery', 'convenience', 'retail', 'delivery']
-  return order
+  return BRAND_INDUSTRIES.map((i) => i.id)
     .map((id) => ({
       id,
       label: BRAND_CATEGORY_LABELS[id],

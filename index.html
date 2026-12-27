@@ -6,20 +6,37 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Tìm việc làm gần bạn - nhanh chóng, dễ dàng, uy tín" />
-    <title>Việc gần Bạn — Tìm việc làm gần bạn</title>
+    <title>Việc gần tôi — Tìm việc làm gần bạn</title>
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#e53935" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Việc gần Bạn" />
-    <link rel="apple-touch-icon" href="/logo.png" />
+    <meta name="apple-mobile-web-app-title" content="Việc gần tôi" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap"
       rel="stylesheet"
-    /><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9374583147193376"
-     crossorigin="anonymous"></script>
+    />
+    <!-- vgb-ad-loader: 광고(AdSense) 스크립트는 여기서만 불러온다. 앱(/app)에서 연 웹 화면(주소에 src=app, 같은 탭 세션 동안 유지)은 광고 스크립트 자체를 불러오지 않는다
+         → 광고 칸·광고 요청·광고 관련 데이터 전송 없음(대표 2026-12-04 B안, Google Play 「광고 포함: 아니요」 근거). 일반 웹 방문은 예전과 똑같이 불러온다.
+         앱 쪽 링크는 src/app/webLink.ts appWebHref가 만들고, 이 규칙은 src/app/webLink.test.ts가 고정한다. -->
+    <script>
+      (function () {
+        var app = /[?&]src=app(&|#|$)/.test(location.search)
+        try {
+          if (app) sessionStorage.setItem('vgb-app-session', '1')
+          else app = sessionStorage.getItem('vgb-app-session') === '1'
+        } catch (e) { /* 저장소를 못 쓰는 브라우저는 주소의 src=app만 본다 */ }
+        if (app) return
+        var s = document.createElement('script')
+        s.async = true
+        s.crossOrigin = 'anonymous'
+        s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9374583147193376'
+        document.head.appendChild(s)
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

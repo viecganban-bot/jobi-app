@@ -11,28 +11,39 @@
 //       node claude-publish.mjs pr --repo o/r --out <초안 폴더> --head-sha <기준 커밋> --head-ref <새 브랜치> --workdir <기준 사본> [--draft] [--dry-run]
 //       --draft: S5 이슈 지시(task-pickup)에서 온 작업은 처음부터 Draft PR로 만든다(#808 S5 완료 조건). 다른 경로는 그대로 일반 PR.
 //         (새 브랜치·PR 만들기 — 지시 작업. 금지 경로는 거절. 직업분류 주간 보강은 Lee 2026-11-15 결정으로 중단)
-import { BOT_PROOF_LABEL } from '../check-pr-ready.mjs'
+//       --protected: S1 보호 변경 초안. 오직 `pr --protected --draft`에서만 — 바뀐 파일이 전부 PROTECTED_PUBLISH_ALLOW(아래 8개) 안일 때만 통과하고,
+//         하나라도 밖이면 게시 전체를 거절한다. codex·issue·review 모드는 --protected를 줘도 거절(보호 경로 게시 우회 금지). 병합은 승인 판정(approval-gate)이 한다.
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GATE_CODE } from '../decision-approval-gate.mjs'
-import { REPLY_MARKER, FALLBACK_MARKER } from '../codex-review-gate.mjs'
+// 독립 검토(선택 의견)의 댓글 첫 줄 표시 — 병합 조건 아님(Lee 2026-11-21)
+export const FALLBACK_MARKER = '<!-- claude-fallback-review -->'
+export const REPLY_MARKER = '<!-- claude-codex-reply -->'
 
 export const ISSUE_MARKER = '<!-- claude-issue-reply -->'
-export const LIMITS = { text: 6000, issueTitle: 120, issueBody: 6000, issues: 3, patchBytes: 400_000, patchFiles: 60, message: 200 }
+export const LIMITS = { text: 6000, issueTitle: 120, issueBody: 6000, issues: 3, patchBytes: 400_000, imagePatchBytes: 24_000_000, patchFiles: 60, message: 200 }
 // claude[bot]의 실제 계정 번호 209825114(댓글 작성자 id로 확인). 액션 기본값 41898282는 github-actions[bot] 번호라, 그 메일로 만든 커밋은
-// GitHub이 github-actions[bot] 커밋으로 연결해 check-pr-ready의 봇 커밋 판정(claude[bot])이 늘 실패했다(독립 검토 3차 지적 8).
+// GitHub이 github-actions[bot] 커밋으로 연결해 claude[bot] 커밋으로 인식되지 않았다(독립 검토 3차 지적 8).
 export const BOT = { name: 'claude[bot]', email: '209825114+claude[bot]@users.noreply.github.com' }
 
 // Claude가 고치면 안 되는 곳: 검사·보호 장치(GATE_CODE — Lee 승인 대상과 같은 목록), Claude·도구 설정, git 동작을 바꾸는 파일.
 export function forbiddenPath(path) {
   // + 병합되면 운영 DB 열쇠로 바로 실행되는 곳(운영 SQL·migration)은 Claude 자동 수정 대상이 아니다(독립 검토 3차 지적 4)
-  return GATE_CODE(path) || /^scripts\/ops\/jobs\//.test(path) || /^supabase\/migrations\//.test(path) || /^\.claude(\/|$)/.test(path) || /(^|\/)CLAUDE\.md$/.test(path) || /(^|\/)\.mcp\.json$/.test(path)
+  // .github/ 전체(보호 목록 밖 일반 워크플로 포함)는 Claude 게시 금지 — CODEOWNERS 보호 목록을 내용 기준으로 좁혀도 Claude 쪽 제한은 그대로(Lee 2026-11-23 정책 + S4 게시 제한 유지).
+  return GATE_CODE(path) || /^\.github\//.test(path) || /^scripts\/ops\/jobs\//.test(path) || /^supabase\/migrations\//.test(path) || /^\.claude(\/|$)/.test(path) || /(^|\/)CLAUDE\.md$/.test(path) || /(^|\/)\.mcp\.json$/.test(path)
     || /(^|\/)\.git(attributes|modules|ignore)?$/.test(path) || /^\.husky(\/|$)/.test(path) || /(^|\/)(\.ripgreprc|\.claude\.json|CLAUDE\.local\.md)$/.test(path) || /(^|\/)\.git\//.test(path) || path.startsWith('.claude-out')
     || path.startsWith('/') || path.split('/').includes('..')
 }
+
+// S1 보호 변경 게시 허용 목록(Lee 2026-11-20 확정): 승인·게시 보안 핵심 5개 파일 + 그 직접 회귀 시험 3개. 이 목록 밖 파일(CLAUDE.md·AGENTS.md·CODEOWNERS·STATUS.md·
+// scripts/status/·migration·다른 워크플로 등)은 보호 모드에서도 거절한다. 목록은 정확히 같은 경로만(패턴·폴더 없음), 새 항목은 Lee 결정 없이 더하지 않는다.
+export const PROTECTED_PUBLISH_ALLOW = [
+  '.github/workflows/claude-auto.yml', 'scripts/ci/claude-publish.mjs', 'scripts/check-repository-policy.mjs', '.github/workflows/status-guard.yml', 'scripts/decision-approval-gate.mjs',
+  'scripts/ci/claude-publish.test.mjs', 'scripts/decision-approval-gate.test.mjs', 'scripts/decision-approval-callpath.test.mjs',
+]
 
 // 비밀값 모양(토큰 접두어·JWT·DB 주소·개인 키) + 게시 단계가 아는 실제 값(KNOWN_SECRETS, 줄마다 하나 — 값 자체는 출력하지 않음)
 const SECRET_SHAPES = [
@@ -98,12 +109,11 @@ export function cleanDraft(mode, t) {
   return [first, stripComments(rest.join('\n'))].filter((x, i) => i === 0 || x).join('\n')
 }
 
-// 표시 위조 검사 하나(11회 지적 2 — 표시 이름 목록 대신): Claude 초안에는 HTML 주석 '<!--'(답·검토·승인 요청 등 모든 표시)과
-// 봇 검증 줄 이름(PR 설명 표의 '봇 수정 뒤 …' — check-pr-ready가 증거로 읽음)을 쓸 수 없다. 답 글의 첫 줄 표시는 checkText가 따로 정한다.
+// 표시 위조 검사 하나(11회 지적 2 — 표시 이름 목록 대신): Claude 초안에는 HTML 주석 '<!--'(답·검토·승인 요청 등 모든 표시)을 쓸 수 없다.
+// 답 글의 첫 줄 표시는 checkText가 따로 정한다.
 export function markerFinding(t) {
   const s = String(t ?? '')
   if (/<!--/.test(s)) return '표시 위조 방지: HTML 주석(<!--)을 쓸 수 없음'
-  if (s.includes(BOT_PROOF_LABEL)) return '표시 위조 방지: 봇 검증 줄 이름을 쓸 수 없음'
   return ''
 }
 
@@ -129,23 +139,54 @@ export function checkIssues(raw, known = []) {
 }
 
 // patch 요약(git apply --numstat --summary -z 출력이 아니라 사람이 읽는 --summary 줄 + --numstat 줄)을 검사
-export function checkPatchSummary({ numstat, summary, bytes, patchText, known = [] }) {
-  if (bytes > LIMITS.patchBytes) return `patch가 너무 큼(${bytes}바이트)`
-  // -z 형식: "추가\t삭제\t경로\0", 이름 바꿈은 "추가\t삭제\t\0옛경로\0새경로\0"
-  const parts = numstat.split('\0'), files = []
+// protectedMode(S1): 금지 경로 판정 대신 허용 목록(PROTECTED_PUBLISH_ALLOW)만 인정한다 — 목록 밖 파일이 하나라도 있으면 거절, 이름 바꿈·복사·삭제는 목록 안끼리도 거절
+// (보호 파일·시험을 옮기거나 지워 약화하는 길 차단). 링크·바이너리·비밀값·크기 검사는 그대로.
+// imageMode(Lee 2026-11-28, 이미지 자동 등록 image-register.yml): 바이너리를 받는 단 하나의 좁은 길 — 바뀐 파일이 전부 이미지 목록 manifest.json 또는
+// public/images/industry/<폴더>/<이름>.webp(새 파일 추가만)일 때만 통과한다. 그 밖 경로·삭제·이름 바꿈·복사가 하나라도 있으면 거절, 크기 상한은 이미지 묶음용.
+// 비밀값 검사는 글자 줄(+로 시작)에만 적용돼 그림 바이트는 보지 않는다 — 그림 파일 이름·manifest.json 글자는 그대로 검사한다.
+export const IMAGE_PUBLISH_PATH = /^(?:data\/industry-photos\/manifest\.json|public\/images\/industry\/[a-z0-9_]{1,80}\/[a-z0-9_]{1,80}\.webp)$/
+/** `git apply --numstat -z` 출력에서 바뀐 파일 경로들. -z 형식: "추가\t삭제\t경로\0", 이름 바꿈은 "추가\t삭제\t\0옛경로\0새경로\0". */
+export function numstatFiles(numstat) {
+  const parts = String(numstat).split('\0'), files = []
   for (let i = 0; i < parts.length; i++) {
     const m = parts[i].match(/^(\d+|-)\t(\d+|-)\t(.*)$/s)
     if (!m) continue
     if (m[3]) files.push(m[3])
     else { files.push(parts[i + 1] ?? '', parts[i + 2] ?? ''); i += 2 }
   }
+  return files
+}
+/** 인계·작업 기록 문서(CHATGPT_HANDOFF.md·WORK_LOG.md)만 바꾼 결과 — 실제 코드·설정·규정 변경이 없다는 뜻이라 큐가 시작한 이슈 작업은 PR을 만들지 않는다(CLAUDE.md: 두 문서는 실제 변경이 있었던 작업을 마칠 때만 갱신, 2026-12-04 #1384에서 상태 점검 기록만 담은 PR #1404·#1407이 연달아 생김). */
+export const LOG_ONLY_FILES = new Set(['CHATGPT_HANDOFF.md', 'WORK_LOG.md'])
+export function logOnlyChange(numstat) {
+  const files = numstatFiles(numstat)
+  return files.length > 0 && files.every((f) => LOG_ONLY_FILES.has(f))
+}
+
+export function checkPatchSummary({ numstat, summary, bytes, patchText, known = [], protectedMode = false, imageMode = false }) {
+  if (bytes > (imageMode ? LIMITS.imagePatchBytes : LIMITS.patchBytes)) return `patch가 너무 큼(${bytes}바이트)`
+  const parts = numstat.split('\0'), files = numstatFiles(numstat)
   if (files.length > LIMITS.patchFiles) return `바꾼 파일이 너무 많음(${files.length}개)`
-  for (const f of files) if (forbiddenPath(f)) return `고치면 안 되는 경로: ${f}`
+  if (imageMode) {
+    if (protectedMode) return '이미지 모드와 보호 모드는 함께 쓸 수 없음'
+    if (!files.length) return '이미지 모드: 바뀐 파일 목록을 읽지 못함'
+    for (const f of files) if (!IMAGE_PUBLISH_PATH.test(f)) return `이미지 모드 허용 경로 밖 파일: ${f}`
+    // 기존 것은 바꾸지 않는다: 그림은 새 파일 생성(create mode)만, 목록은 줄 추가만(삭제·수정된 줄 0).
+    for (const f of files) {
+      if (f.endsWith('.webp')) { if (!summary.split('\n').some((l) => /^\s*create mode \d+ /.test(l) && l.trim().endsWith(' ' + f))) return `이미지 모드: 기존 그림을 덮어쓸 수 없음(새 파일만): ${f}` }
+      else { const row = parts.find((x) => x.endsWith('\t' + f)); if (!row || row.split('\t')[1] !== '0') return `이미지 모드: 기존 목록 줄은 바꿀 수 없음(줄 추가만): ${f}` }
+    }
+  } else if (protectedMode) {
+    if (!files.length) return '보호 모드: 바뀐 파일 목록을 읽지 못함'
+    for (const f of files) if (!PROTECTED_PUBLISH_ALLOW.includes(f)) return `보호 모드 허용 목록 밖 파일: ${f}`
+  } else for (const f of files) if (forbiddenPath(f)) return `고치면 안 되는 경로: ${f}`
   for (const line of summary.split('\n')) {
     if (/mode 1(2|6)0000/.test(line)) return `링크·하위 저장소는 넣을 수 없음: ${line.trim()}`
+    if (imageMode && /^\s*(rename|copy|delete mode)\b/.test(line)) return `이미지 모드: 이름 바꿈·복사·삭제는 받지 않음: ${line.trim()}`
+    if (protectedMode && /^\s*(rename|copy|delete mode)\b/.test(line)) return `보호 모드: 이름 바꿈·복사·삭제는 받지 않음: ${line.trim()}`
     if (/\brename\b|\bcopy\b/.test(line) && [...line.matchAll(/\S+/g)].some((m) => forbiddenPath(m[0].replace(/[{}]/g, '')))) return `금지 경로로/에서 이름 바꿈: ${line.trim()}`
   }
-  if (/^GIT binary patch$/m.test(String(patchText))) return '바이너리 파일 변경은 받지 않음(내용 검사 불가)'
+  if (!imageMode && /^GIT binary patch$/m.test(String(patchText))) return '바이너리 파일 변경은 받지 않음(내용 검사 불가)'
   const added = String(patchText).split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++')).join('\n')
   const sec = secretFinding(added, known)
   return sec ? `patch에 비밀값 의심: ${sec}` : ''
@@ -228,6 +269,19 @@ export function prRequest(a, title, text) {
   return { title: String(title ?? '').split('\n')[0].trim(), head: a.headRef, base: 'master', body: text, draft: a.draft === true }
 }
 
+/** 큐(task-pickup)가 시작한 이슈 작업이 PR 없이 끝났을 때 그 이슈에 남기는 고정 안내(모델 출력은 담지 않는다 — Lee 2026-11-27).
+ *  이 안내가 없으면 이슈가 `ai-task-running`으로 영구히 남아 결과 없이 큐에서 사라진다(#894·#633: 이미 해결돼 '바꾼 파일 없음'이었는데 아무 기록이 없었음). */
+export function noPrIssueComment(a, reason, env = process.env) {
+  if (!/^\d+$/.test(String(a?.issue ?? ''))) return null
+  const run = env.GITHUB_SERVER_URL && env.GITHUB_REPOSITORY && env.GITHUB_RUN_ID ? ` 실행: ${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}` : ''
+  const why = reason === 'unchanged'
+    ? '바꾼 파일이 없어 PR을 만들지 않았습니다. 지시가 이미 반영됐거나 지시만으로는 고칠 것이 없다는 뜻입니다.'
+    : reason === 'log-only'
+    ? '인계·작업 기록 문서(CHATGPT_HANDOFF.md·WORK_LOG.md)만 바꾼 결과라 PR을 만들지 않았습니다. 실제 코드·설정·규정 변경이 없다는 뜻이며, 이미 끝난 일이거나 대표·검사·외부 대기라 지금 할 일이 없는 경우입니다.'
+    : 'Claude의 수정이 상자 검사(타입·시험)를 통과하지 못해 PR을 만들지 않았습니다.'
+  return { number: Number(a.issue), body: `<!-- claude-task-result -->\nClaude 작업 결과: ${why} 코드를 확인해 이미 해결됐으면 이슈를 닫고, 아니면 지시를 구체화한 뒤 \`ai-task-running\` 라벨을 지우세요(다시 집힙니다).${run}` }
+}
+
 export function parseArgs(argv) {
   const [mode, ...rest] = argv
   const a = { mode, dryRun: false }
@@ -235,6 +289,8 @@ export function parseArgs(argv) {
     const k = rest[i]
     if (k === '--dry-run') a.dryRun = true
     else if (k === '--draft') a.draft = true
+    else if (k === '--protected') a.protected = true
+    else if (k === '--images') a.images = true
     else a[k.replace(/^--/, '').replace(/-(.)/g, (_, c) => c.toUpperCase())] = rest[++i]
   }
   return a
@@ -249,11 +305,15 @@ export async function main(argv) {
   const textName = a.mode === 'review' ? 'review.md' : a.mode === 'pr' ? 'pr.md' : 'reply.md'
   const text = cleanDraft(a.mode, readDraft(a.out, textName))
   const problems = []
+  // S1: 보호 변경은 `pr --protected --draft`에서만. codex·issue·review는 --protected를 줘도 거절하고(보호 경로 게시 우회 금지), 보호 모드는 Draft가 아니면 거절한다.
+  if (a.images && (a.mode !== 'pr' || a.protected || !/^images\/register-[\w-]{1,60}$/.test(a.headRef ?? ''))) problems.push('--images는 pr 모드·보호 아님·브랜치 images/register-…에서만 가능')
+  if (a.protected && a.mode !== 'pr') problems.push(`--protected는 pr 모드에서만 가능(${a.mode} 모드 거절)`)
+  if (a.protected && a.mode === 'pr' && a.draft !== true) problems.push('--protected는 --draft(Draft PR)와 함께만 가능')
   if (text === null) problems.push(`${textName} 없음`)
   else if (a.mode === 'pr') { const e = checkPrText((readDraft(a.out, 'pr-title.txt') ?? '').split('\n')[0], text, known); if (e) problems.push(e) }
   else { const e = checkText(a.mode, text, { headSha: a.headSha, known }); if (e) problems.push(`${textName}: ${e}`) }
   let issues = []
-  let patch = null, meta = null
+  let patch = null, meta = null, logOnly = false
   if (a.mode === 'codex' || a.mode === 'pr') {
     const raw = a.mode === 'codex' ? readDraft(a.out, 'issues.json') : null
     if (raw !== null) { const r = checkIssues(raw, known); if (r.error) problems.push(r.error); issues = r.items }
@@ -268,7 +328,8 @@ export async function main(argv) {
       const pf = join(mkdtempSync(join(tmpdir(), 'cp-')), 'p.diff'); writeFileSync(pf, patch)
       const numstat = git(a.workdir, ['apply', '--numstat', '-z', pf])
       const summary = git(a.workdir, ['apply', '--summary', pf])
-      const e2 = checkPatchSummary({ numstat, summary, bytes: Buffer.byteLength(patch), patchText: patch, known }); if (e2) problems.push(e2)
+      logOnly = a.mode === 'pr' && /^\d+$/.test(String(a.issue ?? '')) && logOnlyChange(numstat)
+      const e2 = checkPatchSummary({ numstat, summary, bytes: Buffer.byteLength(patch), patchText: patch, known, protectedMode: a.protected === true && a.mode === 'pr' && a.draft === true, imageMode: a.images === true && a.mode === 'pr' }); if (e2) problems.push(e2)
       if (!problems.length) {
         if (git(a.workdir, ['rev-parse', 'HEAD']).trim() !== a.headSha) problems.push('PR 사본이 검사한 커밋이 아님')
         else {
@@ -282,8 +343,13 @@ export async function main(argv) {
   if (problems.length) { for (const p of problems) console.log(`::error title=Claude 결과 거절::${p}`); return { ok: false, problems } }
   if (a.dryRun) { console.log(`검증 통과(시험 실행 — 게시 안 함): ${a.mode}`); return { ok: true, problems: [], dryRun: true } }
 
-  if (a.mode === 'pr' && (!patch.trim() || meta.result !== '통과')) {
-    console.log(patch.trim() ? '::warning::Claude 수정이 상자 검사를 통과하지 못해 PR을 만들지 않음' : '바꾼 파일 없음 — PR 안 만듦')
+  if (a.mode === 'pr' && (!patch.trim() || meta.result !== '통과' || logOnly)) {
+    console.log(logOnly ? '인계·작업 기록 문서만 바뀜 — PR 안 만듦' : patch.trim() ? '::warning::Claude 수정이 상자 검사를 통과하지 못해 PR을 만들지 않음' : '바꾼 파일 없음 — PR 안 만듦')
+    const note = noPrIssueComment(a, logOnly ? 'log-only' : patch.trim() ? 'failed' : 'unchanged')
+    if (note) {
+      try { await gh(await appToken(), 'POST', `repos/${a.repo}/issues/${note.number}/comments`, { body: note.body }) }
+      catch (e) { console.log(`::warning::이슈 #${note.number}에 결과 안내를 남기지 못함(PR 게시 결과와 무관): ${String(e?.message ?? e).slice(0, 120)}`) }
+    }
     return { ok: true, problems: [], pushed: '' }
   }
   const out = a.mode === 'pr' ? null : outgoingComment(a.mode, text, patch, meta)
@@ -298,10 +364,6 @@ export async function main(argv) {
     }
     if (out.commit) {
       pushed = commitAndPush(a, token, meta.message)
-      const pr = await gh(token, 'GET', `repos/${a.repo}/pulls/${a.number}`)
-      const here = dirname(fileURLToPath(import.meta.url))
-      const { withBotProof } = await import(join(here, '../ops/pr-bot-proof.mjs'))
-      await gh(token, 'PATCH', `repos/${a.repo}/pulls/${a.number}`, { body: withBotProof(pr.body ?? '', pushed, '[직접 확인] 통과(열쇠 없는 상자 tsc·시험·빌드)') })
     }
     await gh(token, 'POST', `repos/${a.repo}/issues/${a.number}/comments`, { body: out.body })
     for (const it of issues) {

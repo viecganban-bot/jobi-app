@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from crawl_facebook import (
+    TARGETS,
+    candidate_url,
     classify_page_signals,
     clean_text,
     extract_post_id,
@@ -12,8 +14,13 @@ from crawl_facebook import (
     filter_new_jobs,
     is_facebook_row,
     load_seen_state,
+    next_group,
+    should_rest,
+    save_seen_state,
     miss_risk,
     order_consistency,
+    old_only_decision,
+    pick_joined,
     stall_decision,
     write_json_atomic,
     is_self_promotion,
@@ -21,8 +28,9 @@ from crawl_facebook import (
     merge_seen_keys,
     missing_required,
     parse_time_label,
+    posted_day,
     post_key,
-    is_job_post,
+    non_job_evidence,
     is_ambiguous_job,
     parse_post,
     extract_title,
@@ -46,7 +54,7 @@ def assert_false(value, label: str) -> None:
 
 def test_non_job_money_post() -> None:
     text = "Tôi nhiều tiền quá, muốn công đức thì sợ người ta bảo rửa tiền. 1 tháng tôi trả 100 triệu"
-    assert_false(is_job_post(text), "money/scam-like non-job should be skipped")
+    assert_true(non_job_evidence(text) is not None, "money/scam-like non-job should be skipped")
 
 
 def test_ambiguous_generic_post_skipped() -> None:
@@ -106,6 +114,22 @@ def test_time_label_relative() -> None:
     assert_equal(parse_time_label("1주", NOW)["precision"], "week", "ko week")
 
 
+def test_posted_day_only_when_one_calendar_day() -> None:
+    """원문 게시일(대표 2026-12-18): 글 시각 표시가 가리킬 수 있는 시각 범위 전체가 한 날짜 안일 때만 날짜, 아니면 None(지어내지 않음)."""
+    at = datetime(2026, 12, 18, 9, 30)  # 베트남 시각
+    assert_equal(posted_day("20 tháng 9", at), "2026-09-20", "날짜 표시 = 그 날짜")
+    assert_equal(posted_day("Hôm qua lúc 14:20", at), "2026-12-17", "어제 = 어제 날짜")
+    assert_equal(posted_day("Vừa xong", at), "2026-12-18", "방금 = 오늘")
+    assert_equal(posted_day("15 phút", at), "2026-12-18", "분 단위 — 범위가 오늘 안")
+    assert_equal(posted_day("3 giờ", at), "2026-12-18", "3~4시간 전 = 05:30~06:30 오늘")
+    assert_equal(posted_day("9 giờ", at), None, "9~10시간 전 = 어제 23:30~오늘 00:30 — 날짜 둘")
+    assert_equal(posted_day("12 giờ", at), "2026-12-17", "12~13시간 전 = 어제 20:30~21:30")
+    assert_equal(posted_day("2 ngày", at), None, "N일 전은 날짜가 둘 이상 가능")
+    assert_equal(posted_day("1 tuần", at), None, "주 단위는 날짜 없음")
+    assert_equal(posted_day("", at), None, "표시 없음")
+    assert_equal(posted_day("Được tài trợ", at), None, "해석 못 하는 표시")
+
+
 def test_time_label_absolute_dates() -> None:
     assert_equal(parse_time_label("9월 20일 오후 3:15", NOW)["estimate"], "2026-09-20T00:00", "ko date not N일")
     assert_equal(parse_time_label("12월 30일", NOW)["estimate"], "2025-12-30T00:00", "future date -> last year")
@@ -142,7 +166,7 @@ Mọi người biết ai đang cần người lau dọn thì giới thiệu giú
 
 def test_self_promotion_seeker_posts_rejected() -> None:
     # 실제 2026-09-28 DRY-RUN에서 통과했던 글: "cần người"로 구인 키워드엔 걸림
-    assert_true(is_job_post(SEEKER_POST_20260928), "fixture reproduces the keyword hit")
+    assert_true(non_job_evidence(SEEKER_POST_20260928) is None, "fixture reproduces the keyword hit")
     assert_true(is_self_promotion(SEEKER_POST_20260928), "cleaning self-promo is not a job ad")
     assert_true(is_self_promotion("Em đang cần tìm việc làm ca tối ạ, ai biết chỗ nào giới thiệu giúp em với"), "job seeker")
     assert_true(is_self_promotion("Mình nhận giúp việc theo giờ khu Kinh Bắc, ai cần liên hệ 0912345678"), "maid service offer")
@@ -174,6 +198,18 @@ def test_stall_ends_only_after_consecutive_no_progress() -> None:
     assert_equal(stall_decision(False, 0), (1, False), "1st stall")
     assert_equal(stall_decision(False, 1), (2, False), "2nd stall")
     assert_equal(stall_decision(False, 2), (3, True), "3rd consecutive stall ends")
+    # 옛 글만 3번 이어지면 멈춤(2026-12-26 하노이 그룹: 2023년 글까지 내려 읽다 수집 서버 브라우저가 죽음) — 최근 글이 하나라도 섞이면 처음부터 다시 센다
+    assert_equal(old_only_decision(["too_old", "too_old"], 1), (2, False), "2nd old-only step")
+    assert_equal(old_only_decision(["too_old"], 2), (3, True), "3rd consecutive old-only step ends")
+    assert_equal(old_only_decision(["too_old", "not_job"], 2), (0, False), "recent post resets")
+    assert_equal(old_only_decision(["too_old", "seen_before"], 2), (0, False), "already read post is not old-only")
+    assert_equal(old_only_decision([], 2), (2, False), "no new post keeps count")
+    # 가입한 그룹 목록(대표 2026-12-26 "지금 가입돼 있는 것 중에 찾으면 되잖아"): 채용·하노이·박닌·박장만 이름을 남기고 나머지는 수만, 메뉴 링크·글 링크는 그룹이 아님
+    g = lambda path, name: {"href": "https://www.facebook.com/groups/" + path, "name": name}
+    assert_equal(pick_joined([
+        {**g("111/?ref=x", "Việc Làm Hà Nội"), "meta": "Công khai · 12K thành viên"}, g("111/", "Việc Làm Hà Nội"), g("sanbg", "Chợ BẮC  GIANG"), g("222/", "Hội nuôi mèo"),
+        g("joins/?nav_source=tab", "Việc làm"), g("111/posts/9/", "Tuyển dụng"), g("333/", "")]),
+        ([{"id": "111", "name": "Việc Làm Hà Nội", "meta": "Công khai · 12K thành viên"}, {"id": "sanbg", "name": "Chợ BẮC GIANG"}], 3), "joined groups")
 
 
 NOW_EVAL = datetime(2026, 9, 28, 17, 0)
@@ -198,7 +234,7 @@ def test_evaluate_post_pipeline_order_and_reasons() -> None:
                                max_age_days=3)[0], "accepted", "3 days is within 3")
     no_contact = "Cần tuyển 2 bạn phục vụ quán cafe khu Kinh Bắc, lương 7 triệu/tháng, làm ca sáng, ưu tiên nữ nhanh nhẹn"
     assert_equal(evaluate_post(no_contact, fresh, True, "Bắc Ninh", now=NOW_EVAL)[:2],
-                 ("missing_required", ["연락처 없음"]), "missing contact")
+                 ("review", ["연락처 없음"]), "missing contact is recognition failure (hold), not permanent exclusion (Lee 2026-11-22)")
     d, reasons, job = evaluate_post(pm, fresh, True, "Bắc Ninh", now=NOW_EVAL)
     assert_equal(d, "accepted", "complete fresh job accepted")
     assert_true("salary" not in job, "job parsed without crawler salary")
@@ -213,6 +249,17 @@ def test_order_consistency_and_miss_risk() -> None:
     assert_true(miss_risk(True, 0, 50).startswith("high"), "no overlap with previous run")
     assert_equal(miss_risk(False, 0, 72), "low", "read back 3 days on first run")
     assert_true(miss_risk(False, 0, 10).startswith("high"), "read only 10h on first run")
+
+
+def test_dedup_same_title_company_other_branch_kept() -> None:
+    row = {"title": "Tuyển phục vụ", "company": "Hikari", "location": "12 Nguyễn Trãi, Bắc Ninh", "description": "[source:facebook] A"}
+    same = {"title": "Tuyển phục vụ", "company": "Hikari", "location": "12 Nguyễn Trãi, Bắc Ninh", "description": "[source:facebook] B"}
+    other = {"title": "Tuyển phục vụ", "company": "Hikari", "location": "99 Lý Thái Tổ, Bắc Ninh", "description": "[source:facebook] C"}
+    region_only = {"title": "Tuyển phục vụ", "company": "Hikari", "location": "Bắc Ninh", "description": "[source:facebook] D"}
+    assert_equal(filter_new_jobs([same], [row]), [], "same branch is a duplicate")
+    assert_equal(filter_new_jobs([other], [row]), [other], "other branch with same title+company is kept")
+    assert_equal(filter_new_jobs([region_only], [row]), [], "unknown branch keeps the old duplicate rule")
+    assert_equal(len(filter_new_jobs([same, other], [])), 2, "in-run: two branches are both kept")
 
 
 def test_dedup_title_edit_and_cross_group_repost() -> None:
@@ -239,6 +286,41 @@ def test_group_region_only_when_post_names_it() -> None:
     assert_equal(none["location"], "", "group region not in text stays empty")
     named = parse_post({"text": "Cần tuyển phục vụ ở BẮC NINH\nZalo 0911111111", "location": "Bắc Ninh"})
     assert_equal(named["location"], "Bắc Ninh", "group region named in text (accent/case-insensitive) is kept")
+    # 박닌·박장이 섞인 그룹(대표 2026-12-26): 박닌만 적힌 글에 그룹 지역 '박장'이 붙지 않는다.
+    mixed = next(t for t in TARGETS if t["url"].endswith("/vieclam.9899"))["location"]
+    assert_equal(parse_post({"text": "Cần tuyển phục vụ ở Bắc Ninh\nZalo 0911111111", "location": mixed})["location"], "", "mixed group: other province not labelled")
+    assert_equal(parse_post({"text": "Cần tuyển phục vụ ở Bắc Giang\nZalo 0911111111", "location": mixed})["location"], "Bắc Giang", "mixed group: named province kept")
+
+
+def test_daily_covers_three_areas_bac_ninh_first() -> None:
+    # 대표 2026-12-27: 하루 한두 곳씩 돌아가며, 박닌은 반드시 넣는다
+    daily = [t["location"] for t in TARGETS if t.get("daily")]
+    assert_equal((daily[0], set(daily)), ("Bắc Ninh", {"Bắc Ninh", "Bắc Giang", "Hà Nội"}), "daily groups")
+    where = {t["url"]: t["location"] for t in TARGETS if t.get("daily")}
+    state, order = {}, []
+    for i in range(24):  # 하루 두 번 × 12일
+        url = next_group(state)
+        order.append(url)
+        state[url] = {"keys": [], "updated_at": f"2027-01-{i // 2 + 1:02d}T{8 + 12 * (i % 2):02d}:17:00"}
+    assert_equal(set(order), set(where), "every group gets its turn")
+    assert_equal([d for d in range(12) if "Bắc Ninh" not in {where[u] for u in order[2 * d:2 * d + 2]}], [], "Bắc Ninh every day")
+    # 자동 실행: 8시간 안에 읽었거나 밤(베트남 23~7시)이면 쉰다 — 매시간 불려도 하루 두 번까지
+    vn = timezone(timedelta(hours=7))
+    one, reads = {}, []
+    for h in range(24 * 7):
+        now = datetime(2027, 1, 1, 0, 17, tzinfo=vn) + timedelta(hours=h)
+        if not should_rest(one, now):
+            reads.append((now.day, now.hour))
+            one = {order[0]: {"updated_at": now.isoformat()}}
+    assert_equal(reads, [(d, h) for d in range(1, 8) for h in (7, 15)], "at most twice a day, never at night")
+    assert_equal([bool(should_rest({order[0]: {"updated_at": "2027-01-01T08:20:00+07:00"}}, datetime(2027, 1, 1, h, 47, tzinfo=vn))) for h in (12, 17)], [True, False], "after a Zalo run")
+    assert_equal([candidate_url(n) for n in ("timvieclam.x", "page.tuyendung.spx.vn")], ["https://www.facebook.com/groups/timvieclam.x", "https://www.facebook.com/tuyendung.spx.vn"], "candidate group or company page")
+    # 안 열린 그룹도 차례가 넘어간다(본 글 기록은 그대로)
+    import tempfile
+    from pathlib import Path
+    failed = {order[0]: {"keys": ["id:1"], "updated_at": ""}}
+    save_seen_state(failed, [{"group": order[0], "state": "anomaly", "final_keys": []}], Path(tempfile.mkdtemp()) / "s.json")
+    assert_equal((failed[order[0]]["keys"], next_group(failed) != order[0]), (["id:1"], True), "unopened group does not block the queue")
 
 
 def test_seen_state_backup_used_when_main_file_corrupt() -> None:
@@ -317,6 +399,29 @@ def test_required_fields_block_truncated_and_accept_full() -> None:
     assert_true("구직자 홍보글" in missing_required(seeker), "seeker blocked at save too")
 
 
+def test_zalo_only_contact_is_kept_in_db_columns() -> None:
+    """정책 복구(Lee 2026-11-29 전수 대조): 전화 없이 Zalo만 적힌 글은 contact_zalo로 DB 입구에 실려 연락처가 사라지지 않는다(공개 기준 8자리)."""
+    from crawl_facebook import FB_DB_COLUMNS
+    text = "Cần tuyển 2 bạn phục vụ quán cafe khu Kinh Bắc, lương 7 triệu/tháng, ca sáng. Liên hệ Zalo 84912345678"
+    job = parse_post({"text": text, "location": "Bắc Ninh"})
+    assert_true(not job.get("employer_phone"), "no phone number in text")
+    assert_equal(job.get("contact_zalo"), "84912345678", "explicit Zalo is stored in contact_zalo")
+    assert_true("contact_zalo" in FB_DB_COLUMNS, "contact_zalo is sent to the DB entrance")
+    assert_equal(missing_required(job), [], "Zalo-only post passes the contact check")
+    plain = parse_post({"text": PM_JOB_TEXT, "location": "Bắc Ninh"})
+    assert_true(not plain.get("contact_zalo") or plain.get("contact_zalo") in PM_JOB_TEXT.replace(" ", ""), "contact_zalo only holds a Zalo written in the post")
+
+
+def test_email_only_post_has_contact_for_publication() -> None:
+    """Lee 2026-11-30: 전화·Zalo가 없어도 원문에 이메일이 있으면 전체 공고 연락처 기준 충족(연락처 확보 시험 기준과 별개)."""
+    text = "Cần tuyển 2 bạn phục vụ quán cafe khu Kinh Bắc, lương 7 triệu/tháng, ca sáng. Gửi hồ sơ về tuyendung@quancafe.vn"
+    job = parse_post({"text": text, "location": "Bắc Ninh"})
+    assert_true(not job.get("employer_phone") and not job.get("contact_zalo"), "no phone or Zalo in text")
+    assert_true("연락처 없음" not in missing_required(job), "email counts as contact")
+    no_contact = parse_post({"text": "Cần tuyển 2 bạn phục vụ quán cafe khu Kinh Bắc, lương 7 triệu/tháng, ca sáng, ưu tiên nữ", "location": "Bắc Ninh"})
+    assert_true("연락처 없음" in missing_required(no_contact), "no contact at all is still missing")
+
+
 def test_author_ellipsis_allowed_only_when_screen_confirmed() -> None:
     text = "Cần tuyển 2 bạn phục vụ quán cafe, lương 7 triệu/tháng, Zalo 0988000111. Ai cần việc thì vô đây nào …"
     job = parse_post({"text": text, "location": "Bắc Ninh"})
@@ -368,6 +473,7 @@ def main() -> int:
     tests = [
         test_highlands_5157_fields,
         test_group_region_only_when_post_names_it,
+        test_daily_covers_three_areas_bac_ninh_first,
         test_non_job_money_post,
         test_ambiguous_generic_post_skipped,
         test_restaurant_and_salary_with_combining_marks,
@@ -378,6 +484,7 @@ def main() -> int:
         test_post_key_without_link_is_stable_text_hash,
         test_time_label_relative,
         test_time_label_absolute_dates,
+        test_posted_day_only_when_one_calendar_day,
         test_time_label_unknown_is_none,
         test_page_state_classification,
         test_merge_seen_keys_newest_first_and_capped,
@@ -388,6 +495,7 @@ def main() -> int:
         test_evaluate_post_pipeline_order_and_reasons,
         test_order_consistency_and_miss_risk,
         test_dedup_title_edit_and_cross_group_repost,
+        test_dedup_same_title_company_other_branch_kept,
         test_seen_state_backup_used_when_main_file_corrupt,
         test_db_dedup_survives_extraction_change_and_lost_state,
         test_db_dedup_after_description_rebuilt,
@@ -395,6 +503,7 @@ def main() -> int:
         test_required_fields_block_truncated_and_accept_full,
         test_salary_and_company_from_real_posts,
         test_author_ellipsis_allowed_only_when_screen_confirmed,
+        test_email_only_post_has_contact_for_publication,
     ]
     for test in tests:
         test()

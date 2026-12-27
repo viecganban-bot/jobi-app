@@ -41,6 +41,22 @@
       "approvedAt": "2026-11-10",
       "approval": "Lee 2026-11-10 chat: '#625의 기존 지역 낱말 표 삭제 및 34개 성 기준 교체는 조건부 승인합니다' — 조건 1 알림 조건 삭제·누락 없음(조건은 UPDATE만, 로컬 시험), 2 옛 성→새 성 확대 확인(옛 성 조건 수를 적용 기록에 NOTICE), 3 공개 공고 21건 알림 판정=화면 판정 21건(읽기 전용 run 42762201669). 2026-11-10 13:0x 추가(같은 승인 범위): Codex #625 P1 반영 — 같은 파일에서 job_alert_detect_regions를 화면처럼 '성 이름 먼저, 없을 때만 군·구'로 고침(함수 이름·입출력 같음, 삭제 범위 변화 없음).",
       "scope": "Only this exact newly added migration. DELETE removes job_alert_region_keywords rows only (region keyword reference list, regenerated from src/lib/regionKeywords.ts); no job, location or user rows are deleted. No blanket destructive SQL approval."
+    },
+    {
+      "path": "supabase/migrations/20261203150000_brand_industry_admin.sql",
+      "sha256": "8629c629968b0aa1db36982abf0f5e0707cfc40de02f6935c0acf1441cf7fa7e",
+      "approvedBy": "Lee",
+      "approvedAt": "2026-12-04",
+      "approval": "Lee 2026-12-04 chat: '#1394 DB 변경 승인 댓글은 KHOAILANG0926 계정으로 작성된 것이 GitHub에서 확인됐다. 동일한 승인을 반복 요청하지 말고 기존 승인 범위에 따라 후속 작업을 진행한다.' (PR #1394 댓글 2026-12-03T16:38:29Z KHOAILANG0926: '20261203150000_brand_industry_admin.sql 변경을 승인합니다.')",
+      "scope": "Only this exact newly added migration. DROP CONSTRAINT replaces job_brands_industry_check with the 28-industry allowed list; DROP FUNCTION replaces the old 11-argument admin_upsert_brand with the 12-argument version (p_industry); no rows or columns removed. No blanket destructive SQL approval."
+    },
+    {
+      "path": "supabase/migrations/20261206120000_purge_crawl_candidates.sql",
+      "sha256": "b76e7328551c01cf2275e2c1c7beefbc38d5338d5312a86d1fc0532a80d65295",
+      "approvedBy": "Lee",
+      "approvedAt": "2026-12-06",
+      "approval": "Lee 2026-12-06 chat [대표 결정 2026-12-06 — 크롤링 후보 공고 전체 삭제]: '크롤링으로 수집했지만 등록·공개되지 않은 후보 공고 전체(LF Logistics 포함 39건 및 위치 보류함 항목 전체)' 삭제, '같은 공고를 다시 수집하지 않도록 하는 중복 확인용 기록(원문 주소·content_hash 등)만 남긴다', '운영 DB 삭제에 기존 승인 절차가 있으면 따른다. 이 지시가 대표 결정이다.' Follow-up answers the same day: one-time deletion only (rules unchanged), dedup records kept but not read by the crawler. This record takes effect only through Lee's GitHub Approve of the PR that adds it.",
+      "scope": "Only this exact newly added migration. DELETE FROM public.research_artifacts WHERE kind IN ('location-hold','crawl-source') after inserting one 'crawl-dedup' row per key (source, source_url, branch_location, text sha256, original status/reason only). Public jobs (local_jobs), job_work_locations, location_site_memory, Google cache (map-r1-query) and all other kinds untouched. No DDL, no blanket destructive SQL approval."
     }
   ]
 }

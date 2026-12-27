@@ -14,7 +14,7 @@ assert((await call({ method: 'POST', headers: {}, body: { job_id: 1 } })).code =
 assert((await call({ method: 'POST', headers: { authorization: 'Bearer x' }, body: { job_id: 'abc' } })).code === 400, 'job id must be a number')
 assert((await call({ method: 'POST', headers: { authorization: 'Bearer wrong' }, body: { job_id: 4828 } })).code === 401 && ran.length === 0, 'wrong token → no lookup')
 const ok = await call({ method: 'POST', headers: { authorization: 'Bearer good-token-good-token-good-token-1' }, body: '{"job_id":4828}' })
-assert(ok.code === 200 && ran[0] === 4828 && forced[0] === true, 'valid token re-judges exactly that job with current rules')
+assert(ok.code === 200 && ran[0] === 4828 && forced[0] === false, 'ordinary save uses the registered decision without forcing a retry')
 const f = await call({ method: 'POST', headers: { authorization: 'Bearer good-token-good-token-good-token-1' }, body: { job_id: 7, force: true } })
 assert(f.code === 200 && forced[1] === true, 'retry also re-judges')
 const broken = createLocationHookHandler({ async tokenOk() { throw new Error('db') }, async run() { return {} } })

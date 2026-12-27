@@ -24,7 +24,7 @@ function originalStreet(address) {
 const areaText = (address) => String(address).split(/,|\s[-–]\s/).slice(-3).join(', ').trim()
 function judge(job, poi) {
   if (!poi) return {found: false, why: 'no_single_exact_name'}
-  const inside = withinOriginalProvince(job.address, job.location, poi) // 위치 확인 서버와 같은 판정
+  const inside = withinOriginalProvince(job.address, job.location, {...poi, resolvedAddress: poi.address}) // 위치 확인 서버와 같은 판정
   const street = originalStreet(job.address)
   const text = ` ${normalizePlaceText(poi.address || '')} `
   const streetOk = street ? text.includes(` ${street} `) : null
@@ -47,7 +47,7 @@ async function call(provider, body) {
     headers: {'content-type': 'application/json', authorization: `Bearer ${token}`}, body: JSON.stringify({provider, ...body})})
   const out = await res.json().catch(() => ({}))
   if (res.status === 503 && out.error === 'not_configured') { missing.add(provider); return null }
-  if (!res.ok) throw new Error(`HTTP ${res.status}${out.upstreamStatus ? ` upstream ${out.upstreamStatus}` : ''}`)
+  if (!res.ok) throw new Error(`HTTP ${res.status}${out.upstreamStatus ? ` upstream ${out.upstreamStatus}` : ''}${out.upstreamReason ? ` ${JSON.stringify(out.upstreamReason)}` : ''}`)
   return out
 }
 async function search(provider, job) {
@@ -57,7 +57,7 @@ async function search(provider, job) {
   // Google(2026-11-03): 위치 찾기 추가 단계와 같은 판정(핵심 이름 1곳, 여럿이면 원문 거리로 좁힘). 검색 결과에 좌표가 있다.
   if (provider === 'google') {
     const names = (found.hits ?? []).map((h) => h.name).filter(Boolean).slice(0, 5)
-    const pick = pickCompanyPlace(job.company, job.address, found.hits ?? [])
+    const pick = pickCompanyPlace(job.company, job.address, found.hits ?? [], { googleSingle: true }) // 위치 확인과 같은 판정(같은 이름 1곳이면 채택, Lee 2026-11-23) — 예전엔 빠져 있어 운영과 다른 판정을 보였다(2026-12-06 A1)
     const hit = pick.hit && (found.hits ?? []).find((h) => h.id === pick.hit.id)
     if (!hit || !Number.isFinite(hit.lat)) return {calls: 1, ...judge(job, null), why: `${pick.reason}; 후보 ${names.length ? names.map((n) => `"${n}"`).join(', ') : '없음'}`}
     const r = judge(job, {lat: hit.lat, lng: hit.lng, address: hit.address || ''})
@@ -104,7 +104,7 @@ for (const job of cases) {
         const m = meters(r, REF); diff = ` 참고점 차이 ${m}m`; errors[name].push(m)
       }
       parts.push(`${name}=${r.found ? '찾음' : `못찾음(${r.why})`}${r.found ? ` 성 안=${r.inside ? '예' : '아니오'} 거리=${r.streetOk === null ? '원문 거리 없음' : r.streetOk ? '일치' : '불일치'} 채택조건=${accepted ? '충족' : '미충족'}${diff}${r.why ? ` ${r.why}` : ''}` : ''} 호출 ${r.calls}`)
-    } catch (e) { total[name].errors++; parts.push(`${name}=오류(${String(e.message).slice(0, 40)})`) }
+    } catch (e) { total[name].errors++; parts.push(`${name}=오류(${String(e.message).slice(0, 700)})`) }
   }
   note(`#${job.id} ${job.company} [${park}] 원문 "${job.address}" → ${parts.join(' | ')}`)
 }

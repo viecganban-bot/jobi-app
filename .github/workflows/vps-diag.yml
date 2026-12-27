@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  actions: read   # ⑤ 수집 보관 자료(vieclam24h-details) 읽기만
 
 concurrency:
   group: vps-diag
@@ -74,3 +75,20 @@ jobs:
         # 보고하는 것: 예약 유무·실행 시각(5칸 일정)·대상 스크립트 이름·승인 인자 유무·잠금/멈춤 파일 유무·마지막 실행 요약.
         # 진단 자체가 실패(명령 오류·파일 읽기 실패)하면 이 단계가 실패로 끝난다 — "예약 없음·잠금 없음"(정상 상태)과 구분.
         run: python3 -I "$GITHUB_WORKSPACE/scripts/ops/vps-crawl-schedule-diag.py"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: ⑤ 수집 상태 파일 저장·재사용·보관 자료 복구 대조(읽기만, #1325)
+        # Lee 2026-12-02: 운영 상태 파일(~/jobi-crawler-state/vieclam24h/seen_hrefs.tsv)은 열기만 한다(쓰기·삭제 없음). 사이트 접속·DB·하루 20건 상한 사용 없음.
+        # 최근 자리 수집 실행의 보관 자료로 같은 열쇠를 만들어 상태 파일과 대조. 주소·원문은 출력하지 않고 건수만.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          python -m pip install -q -r "$GITHUB_WORKSPACE/crawler/requirements.txt" || exit 1
+          python "$GITHUB_WORKSPACE/crawler/test_seen_state_check.py" || exit 1
+          before=$(sha256sum "$HOME/jobi-crawler-state/vieclam24h/seen_hrefs.tsv" 2>/dev/null | cut -c1-16)
+          python "$GITHUB_WORKSPACE/crawler/seen_state_check.py"; rc=$?
+          after=$(sha256sum "$HOME/jobi-crawler-state/vieclam24h/seen_hrefs.tsv" 2>/dev/null | cut -c1-16)
+          [ "$before" = "$after" ] && echo "상태 파일 변경 없음(읽기만) 확인" || { echo "::error::상태 파일이 바뀜"; exit 1; }
+          exit $rc

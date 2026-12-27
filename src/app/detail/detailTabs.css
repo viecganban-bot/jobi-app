@@ -1,0 +1,7 @@
+/* 공고 상세 탭 줄 — V3 시안 .tabs2(Điều kiện / Mô tả công việc): 두 탭 같은 폭·가운데, 활성은 진한 글자 + 빨간 3px 밑줄.
+   위쪽 바(.app-pagebar, 높이 58px) 바로 아래에 고정. */
+.app-dtabs { display: flex; margin-top: 12px; padding: 0 8px; border-bottom: 1px solid #e8ebf0; position: sticky; top: 58px; background: #fff; z-index: 4; }
+.app-dtabs button { flex: 1; padding: 12px 10px; border: 0; border-bottom: 3px solid transparent; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--app-muted); cursor: pointer; text-align: center; }
+.app-dtabs button.app-on { color: var(--app-text); border-color: var(--app-primary); }
+/* 위쪽 바(58px) + 탭 줄(약 46px) 아래로 구역 제목이 약간 떨어져 멈추게(탭으로 이동했을 때 제목이 줄에 붙지 않게) */
+.app-dsec { scroll-margin-top: 124px; }

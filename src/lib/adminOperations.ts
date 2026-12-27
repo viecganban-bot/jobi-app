@@ -1,6 +1,8 @@
+import { withPrivateFields, type JobsQueryClient } from './jobRows'
 import { checkedAdminUnhide } from './jobPolicyWrite'
 import { supabase } from './supabase'
-import type { BrandCategoryId } from '../data/brandDirectory'
+import { brandCategoryFamily, type BrandIndustryId, type LegacyBrandCategoryId } from '../data/brandIndustries'
+import type { PremiumTier } from './usePremiumJobIds'
 
 export type JobOrigin = 'crawler' | 'employer' | 'admin' | 'legacy'
 export type AccountStatus = 'active' | 'suspended'
@@ -16,6 +18,7 @@ export interface AdminJob {
   admin_hidden: boolean
   employer_id: string | null
   employer_phone: string | null
+  application_deadline: string | null
   created_at: string
 }
 
@@ -27,6 +30,11 @@ export interface AdminUser {
   display_name: string
   job_count: number
   application_count: number
+  email: string | null
+  phone: string | null
+  last_sign_in_at: string | null
+  /** 시험용 예약 주소(example.com·.invalid·.test 등) 계정 — DB 함수가 판정(20261219120000) */
+  is_test: boolean
 }
 
 export interface UserReport {
@@ -61,9 +69,9 @@ function unwrap<T>(data: T | null, error: { message: string } | null): T {
 export async function listAdminJobs(): Promise<AdminJob[]> {
   const { data, error } = await supabase
     .from('local_jobs')
-    .select('id,title,company,origin,active,admin_hidden,employer_id,employer_phone,created_at')
+    .select('id,title,company,origin,active,admin_hidden,employer_id,application_deadline,created_at')
     .order('created_at', { ascending: false })
-  return unwrap((data ?? []) as AdminJob[], error)
+  return await withPrivateFields(supabase as unknown as JobsQueryClient, unwrap(data ?? [], error)) as unknown as AdminJob[]
 }
 
 export async function setJobHidden(jobId: number, hidden: boolean, reason = ''): Promise<void> {
@@ -72,6 +80,12 @@ export async function setJobHidden(jobId: number, hidden: boolean, reason = ''):
     hidden,
     reason,
   }) : await checkedAdminUnhide(supabase, jobId, reason)
+  if (error) throw new Error(error.message)
+}
+
+/** 유료 공고 등급 지정(A·B·C)·해제(null). 대표 2026-12-22 유료 지정, 2026-12-23 등급. */
+export async function setJobPremiumTier(jobId: number, tier: PremiumTier | null): Promise<void> {
+  const { error } = await supabase.rpc('admin_set_job_premium_tier', { target_job_id: jobId, new_tier: tier })
   if (error) throw new Error(error.message)
 }
 
@@ -156,7 +170,9 @@ export interface AdminBrand {
   id: number
   name: string
   slug: string
-  category: BrandCategoryId
+  /** DB category 칸(기존 7분류 — 새 업종 브랜드는 상위 묶음 값). 화면 업종은 industry ?? category */
+  category: LegacyBrandCategoryId
+  industry?: string | null
   domain: string | null
   initial: string
   color: string
@@ -170,7 +186,7 @@ export interface AdminBrand {
 export async function listAdminBrands(): Promise<AdminBrand[]> {
   const { data: brandRows, error } = await supabase
     .from('job_brands')
-    .select('id,name,slug,category,domain,initial,color,active,featured')
+    .select('id,name,slug,category,industry,domain,initial,color,active,featured')
     .order('name', { ascending: true })
   const brands = unwrap((brandRows ?? []) as Omit<AdminBrand, 'aliases'>[], error)
   if (brands.length === 0) return []
@@ -196,7 +212,8 @@ export async function upsertBrand(input: {
   id?: number
   name: string
   slug: string
-  category: BrandCategoryId
+  /** 업종(28개 중 하나). DB category(기존 7분류)는 업종의 상위 묶음으로 자동 채운다. */
+  industry: BrandIndustryId
   domain?: string
   initial: string
   color: string
@@ -209,7 +226,8 @@ export async function upsertBrand(input: {
     p_id: input.id ?? null,
     p_name: input.name,
     p_slug: input.slug,
-    p_category: input.category,
+    p_category: brandCategoryFamily(input.industry),
+    p_industry: input.industry,
     p_domain: input.domain ?? '',
     p_initial: input.initial,
     p_color: input.color,
@@ -219,7 +237,7 @@ export async function upsertBrand(input: {
     p_clear_candidate_keys: input.clearCandidateKeys ?? null,
   })
   if (error) throw new Error(error.message)
-  const row = data as { id: number; name: string; slug: string; category: BrandCategoryId; domain: string | null; initial: string; color: string; active: boolean; featured: boolean }
+  const row = data as { id: number; name: string; slug: string; category: LegacyBrandCategoryId; domain: string | null; initial: string; color: string; active: boolean; featured: boolean }
   return { ...row, aliases: input.aliases.map((alias, i) => ({ alias, isPrimary: i === 0 })) }
 }
 

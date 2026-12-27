@@ -35,11 +35,15 @@ asked = 0
 const job3 = precheckJob({ company: 'Công ty TNHH Hojeong Vina', location: 'Bắc Ninh', addresses: ['KCN Yên Phong, Bắc Ninh'] })!
 const r3 = await resolveAutoLocation(job3, deps(async () => ({ places: [place('hj2', 'Hojeong Vina', 'KCN Yên Phong, Bắc Ninh', 21.22, 106.0)] })))
 assert(asked === 1 && r3.kind !== 'unresolved' && String((r3 as { source?: string }).source).includes('hj2'), 'other park → own Google search, own place: ' + JSON.stringify((r3 as { source?: string }).source))
-// 같은 공단 열쇠에 남의 지점 결과가 저장돼 있어도 판정(pickCompanyPlace)이 다시 막는다: 공단이 다른 후보는 고르지 않음
+// 같은 검색 글자로 저장된 Google 결과도 새 결과와 같은 판정을 거친다: 같은 이름 1곳이면 그대로 쓰되(11-23), 공단이 서로 다르면 쓰지 않는다(대표 2026-12-23)
 store.set(googleCacheKeys('Hojeong Vina', 'KCN Quế Võ 2, Bắc Ninh')[0], { places: [place('x', 'Hojeong Vina', 'KCN Yên Phong, Bắc Ninh')] })
 asked = 0
 const r4 = await resolveAutoLocation(precheckJob({ company: 'Hojeong Vina', location: 'Bắc Ninh', addresses: ['KCN Quế Võ 2, Bắc Ninh'] })!, deps(async () => ({ places: [] })))
-assert(!String((r4 as { source?: string }).source ?? "").includes('Google x'), 'cached other-park place never linked: ' + JSON.stringify((r4 as { source?: string }).source))
+assert(r4.kind === 'unresolved' && String(r4.evidence).includes('google:park_mismatch'), 'cached place in another park is not adopted: ' + JSON.stringify(r4))
+store.set(googleCacheKeys('Hojeong Vina', 'KCN Quế Võ 2, Bắc Ninh')[0], { places: [place('x', 'Hojeong Vina', 'Lô 7, KCN Quế Võ 2, Bắc Ninh')] })
+asked = 0
+const r4b = await resolveAutoLocation(precheckJob({ company: 'Hojeong Vina', location: 'Bắc Ninh', addresses: ['KCN Quế Võ 2, Bắc Ninh'] })!, deps(async () => ({ places: [] })))
+assert(String((r4b as { source?: string }).source ?? "").includes('Google x') && asked === 0, 'cached single same-name Google place is reused as is: ' + JSON.stringify((r4b as { source?: string }).source))
 
 // 이미 저장된 결과(예전과 같은 열쇠)는 그대로 쓴다 — 위치 확인·로고·업종 모두
 store.clear(); asked = 0
@@ -72,11 +76,13 @@ for (const msg of ['quota_exhausted', 'upstream_failed_429']) {
 {
   store.clear(); asked = 0
   const first = precheckVerdict(await resolveAutoLocation(job1, deps(async () => ({ places: [] }))))
-  assert(!first.findable && asked === 1, 'first: Google knows nothing')
+  // 2단계(Lee 2026-12-06): 회사 이름으로 못 찾으면 회사 약칭 검색어도 한 번 묻는다(검색어 차례마다 1번, 매장당 최대 3번)
+  const firstAsked = asked
+  assert(!first.findable && firstAsked >= 1 && firstAsked <= 3, 'first: Google knows nothing: ' + firstAsked)
   const again = precheckVerdict(await resolveAutoLocation(job1, deps(async () => hoj)))
-  assert(!again.findable && asked === 1, 'normal run reuses stored negative (no new request)')
+  assert(!again.findable && asked === firstAsked, 'normal run reuses stored negatives (no new request)')
   const fresh = precheckVerdict(await resolveAutoLocation(job1, { ...deps(async () => hoj), refreshGoogle: true }))
-  assert(fresh.findable && asked === 2, 'recheck asks Google again and finds it: ' + JSON.stringify(fresh))
+  assert(fresh.findable && asked === firstAsked + 1, 'recheck asks Google again and finds it with the first query: ' + JSON.stringify(fresh))
   assert(googlePlaceHits(store.get(googleCacheKeys(job1.company, job1.targets[0].address)[0])).length === 1, 'new result stored over the old negative')
   store.clear()
 }

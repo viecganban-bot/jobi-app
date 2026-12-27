@@ -44,3 +44,15 @@ import { brandImageUrl } from './brandLogo.ts'
   assert(brandImageUrl({ ...b, logoUrl: 'https://evil/x.png' })!.includes('favicons'), 'bad path → site icon')
   console.log('brand logo image: 그림 먼저 · 없으면 사이트 아이콘 통과')
 }
+
+// 같은 상호와 주소가 두 방식으로 저장되어도 해당 판정에 사용한 검색 결과만 읽는다.
+{
+  const address = 'Highlands, 1 Lý Thái Tổ, Bắc Ninh'
+  const input = { id: 3, company: 'Highlands', location: address, targets: [] }
+  const { googleCacheKeys } = await import('./companyPlaceSearch.ts')
+  store.set(googleCacheKeys(input.company, address, true)[0], store.get(k2))
+  assert(await cachedGooglePlaceId(input, cached, inside) === null, 'existing job keeps original key')
+  const fresh = { ...input, intake: true }
+  assert(await cachedGooglePlaceId(fresh, cached, inside) === 'ChIJh', 'logo uses intake key')
+  assert((await cachedGooglePlace(fresh, cached, inside))?.primaryType === 'coffee_shop', 'business uses intake key')
+}

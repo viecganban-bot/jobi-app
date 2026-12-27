@@ -1,40 +1,30 @@
-// 상세 ④ 모양(#563 데모, Lee 2026-11-10): 공장은 만드는 것으로 사진을 고르고, 색은 업종마다 하나, 모양은 'box'.
-import { detailLook, factoryPhotos } from './albamonTemplate.ts'
+// 상세 ④ 모양(#563 데모, Lee 2026-11-10): 색은 업종마다 하나, 모양은 'box'. 사진은 카드와 같은 결정(cardPhoto.managedPhoto) — 저장된 사진 분류(photo_class)만 쓴다(대표 2026-12-14).
+import { detailLook } from './albamonTemplate.ts'
+import { industryPhotoUrl } from './cardPhoto.ts'
 const eq = (a: unknown, b: unknown, m: string) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m}: ${JSON.stringify(a)}`) }
-eq(factoryPhotos('CTY BÁNH KẸO HỮU NGHỊ – TUYỂN LIÊN TỤC NAM/NỮ'), ['07-food-banhkeo'], 'candy')
-eq(factoryPhotos('Sửa chữa máy'), null, 'sửa chữa is repair, not dairy')
-eq(factoryPhotos('Sữa chua Vinamilk'), ['07-food-sua'], 'dairy')
-eq(factoryPhotos('Công ty giấy in'), null, 'paper is not shoes')
-eq(factoryPhotos('Máy móc công nghiệp'), null, 'machine is not garment')
-eq(factoryPhotos('Samsung linh kiện điện tử'), ['07-dientu', '07-san-xuat', '07b-san-xuat'], 'electronics')
-eq(factoryPhotos('Linh kiện ô tô Hyundai'), ['07-oto-phutung'], 'auto parts before electronics')
-eq(factoryPhotos('Tuyển thợ hàn TIG'), ['07-han'], 'welding')
-eq(factoryPhotos('Việc làm Hàn Quốc'), null, 'Hàn Quốc is Korea, not welding')
-eq(factoryPhotos('Công ty nhựa ép phun'), ['07-nhua-ep'], 'plastic')
-eq(factoryPhotos('Gia công CNC'), ['07-co-khi'], 'CNC')
-eq(factoryPhotos('Xưởng đồ gỗ nội thất'), ['07-go-noithat'], 'wood')
-eq(factoryPhotos('Công ty bao bì in ấn'), ['07-baobi-in'], 'printing')
-if (!detailLook('san_xuat_xay_dung', 1, null, 'Công ty TNHH Hojeong').photo.includes('/01')) throw new Error('unknown factory → basic photo')
+const cls = (env: string | null, product: string | null = null) => ({ env, product, evidence: env || product ? '근거' : null, v: 1 })
+// 종류를 모르는 공장(미확인)은 카드와 같은 중립 이미지 — 엉뚱한 공장 그림을 추측하지 않는다
+eq(detailLook('san_xuat_xay_dung', 1, null, '8212', null, cls(null)).photo, industryPhotoUrl('san_xuat_xay_dung', '8212', cls(null)), 'unknown factory → same photo as card')
+eq(detailLook('san_xuat_xay_dung', 6309, null, '8212', null, cls(null)).photo, '/images/industry/khac.jpg', 'unknown factory kind → neutral, never a guessed factory photo')
 const a = detailLook('am_thuc_do_uong', 1), b = detailLook('am_thuc_do_uong', 2)
 eq([a.bar, a.style], [b.bar, 'box'], 'same industry → same color, box style')
 if (detailLook('am_thuc_do_uong', 1).bar === detailLook('san_xuat_xay_dung', 1).bar) throw new Error('different industries → different colors')
-// 2026-11-11: 공장 ④ 그림 = 카드 사진(같은 한 장, 공고 번호로 바뀌지 않음)
-import { industryPhotoUrl } from './cardPhoto.ts'
-for (const seed of [1, 2, 3]) eq(detailLook('san_xuat_xay_dung', seed, null, 'Samsung linh kiện điện tử').photo, industryPhotoUrl('san_xuat_xay_dung', null, 'Samsung linh kiện điện tử'), `factory detail = card photo (seed ${seed})`)
-// Codex #683: 주소의 phố는 쌀국수(phở)가 아니다
-if (detailLook('am_thuc_do_uong', 1, null, '', 'Nhà hàng tuyển phục vụ. Địa chỉ: Thành phố Bắc Ninh').photo.includes('02c')) throw new Error('Thành phố is not phở')
-if (!detailLook('am_thuc_do_uong', 1, null, '', 'Quán phở Hà Nội tuyển phục vụ nhà hàng').photo.includes('02c')) throw new Error('phở shop → noodle kitchen art')
-console.log('albamonTemplate: factory photos, industry color, box style passed')
+// 공장 ④ 그림 = 카드 사진(같은 공고 번호면 같은 한 장; 고정 배정 번호가 있으면 번호와 무관하게 같은 한 장)
+for (const seed of [1, 2, 3]) eq(detailLook('san_xuat_xay_dung', seed, null, '8212', null, cls('nha_may_dien_tu')).photo, industryPhotoUrl('san_xuat_xay_dung', '8212', cls('nha_may_dien_tu'), null, seed), `factory detail = card photo for the same job number (seed ${seed})`)
+for (const seed of [1, 2, 3]) eq(detailLook("san_xuat_xay_dung", seed, null, "8212", "template-07-dientu", cls("nha_may_dien_tu")).photo, industryPhotoUrl("san_xuat_xay_dung", "8212", cls("nha_may_dien_tu"), "template-07-dientu", seed), `assigned factory photo (seed ${seed})`)
+// 분류가 없으면(AI 분류 전) 상세도 새로 고르지 않는다 — 중립
+eq(detailLook('am_thuc_do_uong', 1, null, '5131', null, undefined).photo, '/images/industry/khac.jpg', 'no stored class → neutral')
+console.log('albamonTemplate: industry color, box style, stored-class photos passed')
 
-// 2026-11-11 Lee "사진 안 맞는다": 상세 ④ 그림도 카드 사진과 같은 가게·식당 종류(cardPhoto.photoKind)
+// 상세 ④ 그림도 카드 사진과 같은 저장된 분류
 {
-  const { detailLook: d } = await import('./albamonTemplate.ts')
-  const ph = (cat: string, kindText: string, sub: string | null = null, seed = 1) => d(cat, seed, null, '', kindText, sub).photo
-  eq(ph('am_thuc_do_uong', 'TRUNG NGUYÊN LEGEND BẮC NINH TUYỂN NHÂN VIÊN PHỤC VỤ cà phê'), '/images/industry/am_thuc_do_uong.jpg', 'Trung Nguyên coffee → cafe photo, not pho kitchen')
-  eq(ph('quan_ly_ban_hang', 'Vua Nệm Tuyển dụng nhân viên bán hàng'), '/images/industry/ban_hang_noi_that.jpg', 'Vua Nệm → furniture store photo, not grocery')
-  eq(ph('am_thuc_do_uong', 'Nhà hàng nướng Bomunttl'), '/images/industry/nha_hang_nuong.jpg', 'grill restaurant')
-  for (const seed of [1, 2, 3, 4]) if (ph('am_thuc_do_uong', 'Nhà hàng tuyển phục vụ', null, seed) === '/images/template/02c-an-uong.jpg') throw new Error('plain restaurant never gets the pho kitchen')
-  eq(ph('am_thuc_do_uong', 'Quán phở Thìn tuyển phục vụ'), '/images/template/02c-an-uong.jpg', 'pho shop → pho kitchen')
-  eq(ph('quan_ly_ban_hang', 'Tuyển nhân viên bán hàng', null, 0), '/images/template/03-ban-hang.jpg', 'unknown shop kind → our sales drawing as before')
-  eq(d('san_xuat_xay_dung', 1, null, 'Công ty may mặc', 'Công ty may mặc', null).photo, '/images/template/07-may.jpg', 'factory unchanged')
+  const ph = (cat: string, c: unknown, seed = 1, role = '5131') => detailLook(cat, seed, null, role, null, c).photo
+  eq(ph('am_thuc_do_uong', cls('cafe')), '/images/industry/ordering_cafe/ordering_cafe_001.webp', 'cafe → cafe photo')
+  eq(ph('quan_ly_ban_hang', cls('ban_hang_noi_that'), 1, '5223'), '/images/industry/ban_hang_noi_that.jpg', 'furniture store photo')
+  eq(ph('am_thuc_do_uong', cls('nha_hang_nuong')), '/images/industry/serving_bbq_restaurant/serving_bbq_restaurant_001.webp', 'grill restaurant')
+  for (const seed of [1, 2, 3, 4]) if (ph('am_thuc_do_uong', cls('nha_hang'), seed) === '/images/template/02c-an-uong.jpg') throw new Error('plain restaurant never gets the pho kitchen')
+  eq(ph('am_thuc_do_uong', cls('nha_hang_pho')), '/images/industry/ordering_noodle_restaurant/ordering_noodle_restaurant_002.webp', 'pho shop → noodle restaurant photo')
+  eq(ph('quan_ly_ban_hang', cls(null), 0, '5223'), '/images/industry/khac.jpg', 'unconfirmed shop kind cannot imply a supermarket')
+  eq(ph('san_xuat_xay_dung', cls('nha_may', 'may'), 1, '8212'), '/images/template/07-may.jpg', 'garment factory')
 }
+console.log('albamonTemplate: stored-class detail photos passed')

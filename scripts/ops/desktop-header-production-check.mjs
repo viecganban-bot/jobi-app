@@ -19,9 +19,9 @@ await arrow.click();await p.locator('.header-top__brand').click();await menu.wai
 await arrow.click();await menu.getByRole('link',{name:'Tin nhắn',exact:true}).click()
 await p.waitForURL(/dang-nhap/);await p.getByRole('heading',{name:'Đăng nhập',exact:true}).waitFor()
 assert.equal(new URL(p.url()).searchParams.get('redirect'),'/bang-dieu-khien?tab=messages')
-const zalo=p.getByRole('button',{name:/Tiếp tục với Zalo/})
+const zalo=p.getByRole('button',{name:/Bắt đầu ngay với Zalo/})
 const zaloCount=await p.locator('.btn-zalo-login').count()
-if(zaloCount) {await zalo.waitFor();assert.ok(await zalo.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('input[type=email]'))&Node.DOCUMENT_POSITION_FOLLOWING)))}
+if(zaloCount) {await zalo.waitFor();assert.ok(await zalo.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('.login-page__email'))&Node.DOCUMENT_POSITION_FOLLOWING)))}
 await p.screenshot({path:out+'/live-login.png',animations:'disabled'})
 console.log('PASS live guest 3 actions, 4 menu links, Esc/outside close, employer login redirect, Zalo top:',zaloCount===1?'visible':'hidden (no app ID in served build)')
 const m=await b.newPage({viewport:{width:390,height:844}})

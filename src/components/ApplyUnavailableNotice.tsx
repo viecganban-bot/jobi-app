@@ -15,14 +15,14 @@ export function ApplyUnavailableNotice({ job, onShowDescription }: {
   const zalo = job.zalo?.trim() || phone
   return (
     <div className="apply-unavailable" role="status">
-      <p className="apply-unavailable__title">Tin này chưa nhận hồ sơ trực tuyến trên Việc gần Bạn</p>
+      <p className="apply-unavailable__title">Tin này chưa nhận hồ sơ trực tuyến trên Việc gần tôi</p>
       {phone || zalo ? (
         <>
           <p className="apply-unavailable__text">Vui lòng liên hệ trực tiếp nhà tuyển dụng:</p>
           <div className="apply-unavailable__contacts">
             {phone && (
               <a href={`tel:${phone.replace(/\s/g, '')}`} className="apply-unavailable__contact">
-                <Phone size={15} strokeWidth={1.8} /> {phone}
+                <Phone size={15} strokeWidth={1.8} /> Gọi
               </a>
             )}
             {zalo && (

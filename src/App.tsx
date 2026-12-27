@@ -1,11 +1,13 @@
-import { lazy, Suspense, type ReactNode } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { KOREA_SITE_URL } from './lib/koreaSite'
 import { ScrollToTop } from './components/ScrollToTop'
 import { LocationPrompt } from './components/LocationPrompt'
 import { RequireAdmin } from './components/RequireAdmin'
 import { RequireEmployer } from './components/RequireEmployer'
 import { AuthProvider } from './context/AuthContext'
+import { LangProvider } from './lib/i18n'
 import { JobsProvider } from './context/JobsContext'
 import { BrandsProvider } from './context/BrandsContext'
 import { NotificationProvider } from './context/NotificationContext'
@@ -30,6 +32,7 @@ import { JobSearchPage } from './pages/JobSearchPage'
 
 const Community = lazy(() => import('./pages/Community').then((module) => ({ default: module.Community })))
 const CommunityPostDetail = lazy(() => import('./pages/CommunityPostDetail').then((module) => ({ default: module.CommunityPostDetail })))
+const CommunityCompany = lazy(() => import('./pages/CommunityCompany').then((module) => ({ default: module.CommunityCompany })))
 const EmployerDashboard = lazy(() => import('./pages/EmployerDashboard').then((module) => ({ default: module.EmployerDashboard })))
 const Home = lazy(() => import('./pages/Home').then((module) => ({ default: module.Home })))
 const Login = lazy(() => import('./pages/Login').then((module) => ({ default: module.Login })))
@@ -40,17 +43,16 @@ const Signup = lazy(() => import('./pages/Signup').then((module) => ({ default: 
 const ManageGuestJob = lazy(() => import('./pages/ManageGuestJob'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword'))
-const KoreaHome = lazy(() => import('./pages/KoreaHome'))
-const KoreaJobs = lazy(() => import('./pages/KoreaJobs'))
-const KoreaJobDetail = lazy(() => import('./pages/KoreaJobDetail'))
 const MapView = lazy(() => import('./components/MapView'))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const FranchiseJobs = lazy(() => import('./pages/FranchiseJobs'))
 const ToolsHub = lazy(() => import('./pages/ToolsHub'))
 const ZaloCallback = lazy(() => import('./pages/ZaloCallback').then((module) => ({ default: module.ZaloCallback })))
 const InterviewTips = lazy(() => import('./pages/InterviewTips').then((module) => ({ default: module.InterviewTips })))
+const DeleteAccount = lazy(() => import('./pages/DeleteAccount').then((module) => ({ default: module.DeleteAccount })))
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy').then((module) => ({ default: module.PrivacyPolicy })))
 const TermsOfUse = lazy(() => import('./pages/TermsOfUse').then((module) => ({ default: module.TermsOfUse })))
+const NotFound = lazy(() => import('./pages/NotFound').then((module) => ({ default: module.NotFound })))
 const SavedJobsPage = lazy(() => import('./pages/jobsMenu/SavedJobsPage'))
 const RecentlyViewedPage = lazy(() => import('./pages/jobsMenu/RecentlyViewedPage'))
 const MatchedJobsPage = lazy(() => import('./pages/jobsMenu/MatchedJobsPage'))
@@ -78,11 +80,17 @@ interface AppProps {
   initialJobsError?: boolean
 }
 
+function ExternalRedirect({ to }: { to: string }) {
+  useEffect(() => { window.location.replace(to) }, [to])
+  return null
+}
+
 export default function App({ initialJobs, initialJobsError }: AppProps = {}) {
   return (
     <BrowserRouter>
       <ScrollToTop />
       <LocationPrompt />
+      <LangProvider>
       <AuthProvider>
         <JobsProvider initialJobs={initialJobs} initialJobsError={initialJobsError}>
           <BrandsProvider>
@@ -113,24 +121,24 @@ export default function App({ initialJobs, initialJobsError }: AppProps = {}) {
                 />
                 <Route path="/cong-dong" element={lazyRoute(<Community />)} />
                 <Route path="/cong-dong/:id" element={lazyRoute(<CommunityPostDetail />)} />
+                <Route path="/cong-dong/cong-ty/:name" element={lazyRoute(<CommunityCompany />)} />
                 <Route path="/dang-nhap" element={lazyRoute(<Login />)} />
                 <Route path="/dang-ky" element={lazyRoute(<Signup />)} />
                 <Route path="/quen-mat-khau" element={lazyRoute(<ForgotPassword />)} />
                 <Route path="/dat-lai-mat-khau" element={lazyRoute(<ResetPassword />)} />
                 <Route path="/ban-do" element={lazyRoute(<MapView />)} />
-                <Route path="/viec-han-quoc" element={lazyRoute(<KoreaHome />)} />
-                <Route path="/viec-han-quoc/tim-viec" element={lazyRoute(<KoreaJobs />)} />
-                <Route path="/viec-han-quoc/:id" element={lazyRoute(<KoreaJobDetail />)} />
+                <Route path="/viec-han-quoc/*" element={<ExternalRedirect to={KOREA_SITE_URL} />} />
                 <Route path="/franchise-jobs" element={lazyRoute(<FranchiseJobs />)} />
                 <Route path="/zalo-callback" element={lazyRoute(<ZaloCallback />)} />
                 <Route path="/cau-hoi-phong-van" element={lazyRoute(<InterviewTips />)} />
                 <Route path="/chinh-sach-bao-mat" element={lazyRoute(<PrivacyPolicy />)} />
+                <Route path="/xoa-tai-khoan" element={lazyRoute(<DeleteAccount />)} />
                 <Route path="/dieu-khoan" element={lazyRoute(<TermsOfUse />)} />
                 <Route path="/chu-de/:slug" element={lazyRoute(<ThemeJobsPage />)} />
                 <Route path="/ho-tro" element={lazyRoute(<HelpCenterPage />)} />
                 <Route path="/lam-poster" element={lazyRoute(<PosterMakerPage />)} />
                 <Route path="/xem-truoc-tin" element={lazyRoute(<JobPreviewPage />)} />
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="*" element={lazyRoute(<NotFound />)} />
               </Route>
               <Route
                 path="/admin"
@@ -141,6 +149,7 @@ export default function App({ initialJobs, initialJobsError }: AppProps = {}) {
           </BrandsProvider>
         </JobsProvider>
       </AuthProvider>
+      </LangProvider>
     </BrowserRouter>
   )
 }

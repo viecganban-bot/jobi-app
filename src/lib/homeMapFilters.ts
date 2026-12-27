@@ -2,8 +2,9 @@
 // 2026-10-01: 지도·거리에는 확인된 근무지(verifiedWorkLocationPoint)만 쓴다. 기준 위치(사용자 위치
 // 또는 사용자가 고른 지역 중심)는 "검색 출발점"일 뿐 공고 좌표가 아니다.
 import { calcDistanceKm, verifiedWorkLocationPoint } from './jobCoords'
+import { jobCategories } from './jobRoles.ts'
 import { matchesOccupationGroups } from './occupationGroups'
-import { parseSalaryInfo } from './recommendStorage'
+import { parseSalaryInfo } from './salaryParse'
 import type { Job, JobCategory } from '../types/job'
 
 export const RADIUS_MIN_KM = 0.1
@@ -78,6 +79,10 @@ export interface HomeMapFilterState {
   radiusKm: number
   salaryMode?: 'daily_hourly' | 'negotiable'
   minSalary: number | null
+  /** PC 메인 지도 최대 월급(대표 2026-12-21 시안). 공고 월급 시작 금액이 이 값 이하. 없으면 제한 없음. */
+  maxSalary?: number | null
+  /** PC 메인 지도 근무 형태(대표 2026-12-21 시안). 공고에 적힌 근무 형태만 — 값이 없는 공고는 고르면 빠짐. */
+  workType?: 'full_time' | 'part_time' | 'seasonal' | null
   includeNegotiable: boolean
   categories: JobCategory[]
   /** 공식 직업분류 2단계 그룹 코드(예: '82' Thợ lắp ráp). 비어 있으면 전체. 미분류 공고는 그룹 선택 시 제외. */
@@ -104,7 +109,7 @@ export function verifiedJobPoints(job: Job): MapJobPoint[] {
 }
 
 /** Compare stated monthly amounts; never convert daily/hourly pay. Ranges use the lower endpoint. */
-function monthlySalaryAmount(job: Job): number | null {
+export function monthlySalaryAmount(job: Job): number | null {
   const basics: number[] = []
   const number = String.raw`(?:\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)`
   const money = new RegExp(`(${number})(?:\\s*(?:-|–|—|den|toi)\\s*(${number}))?\\s*(trieu|tr\\b|k\\b|dong|vnd|đ)`)
@@ -145,7 +150,9 @@ export function matchesSalary(job: Job, minSalary: number | null, _includeNegoti
 
 export function matchesFilters(job: Job, f: HomeMapFilterState): boolean {
   if (!matchesSalary(job, f.minSalary, f.includeNegotiable, f.salaryMode)) return false
-  if (f.categories.length > 0 && !f.categories.includes(job.category)) return false
+  if (f.maxSalary != null) { const amount = monthlySalaryAmount(job); if (amount === null || amount > f.maxSalary) return false }
+  if (f.workType && job.employmentType !== f.workType) return false
+  if (f.categories.length > 0 && !jobCategories(job).some((c) => f.categories.includes(c as never))) return false
   if (!matchesOccupationGroups(job, f.occupationGroups ?? [])) return false
   for (const key of f.extras) {
     const match = EXTRA_BY_KEY.get(key)?.match
@@ -176,6 +183,7 @@ export function findNearbyJobs(jobs: Job[], origin: MapJobPoint, f: HomeMapFilte
   return out.sort((a, b) => a.distanceKm - b.distanceKm)
 }
 
-export function formatSalaryOption(v: number): string {
+export function formatSalaryOption(v: number, lang?: string): string {
+  if (lang === 'ko') return `${(v / 10_000).toLocaleString('en-US')}만 동 이상`
   return `${Math.round(v / 1_000_000)}M+`
 }

@@ -1,13 +1,15 @@
 name: 한국 사이트 — 페이스북 그룹 조사 (읽기 전용)
 # Lee 2026-11-11: 한국 거주 베트남인 페이스북 그룹(수·회원·하루 글·실제 글 종류)을 Lee 컴퓨터 없이 조사.
-# crawl-facebook-one과 같은 VPS 실행기·같은 쿠키(같은 IP에서만 접속, 2026-11-06 결정). DB 저장 없음.
+# crawl-facebook-one과 같은 VPS 실행기, 로그인은 한국용 계정(대표 2026-12-23: 베트남 수집 계정과 따로) —
+# crawl-facebook-one remote_login account=korea로 한 번 로그인한 서버 폴더만 쓰고 베트남 계정 쿠키는 쓰지 않는다. DB 저장 없음.
 # 결과: 실행 요약 표 + 비공개 결과 파일(7일). 사람 이름·전화번호는 남기지 않는다.
 on:
-  push:  # 병합되면 한 번 자동으로 돈다(Lee가 버튼을 누를 필요 없게). 조사 내용을 고치면 다시 돈다.
-    branches: [master]
-    paths: ['crawler/korea_fb_survey.py', '.github/workflows/korea-fb-survey.yml']
   workflow_dispatch:
     inputs:
+      group:
+        description: '이 그룹 1개만 읽기(번호, 예: 251209414588349) — 비우면 그룹 검색부터'
+        required: false
+        default: ''
       top:
         description: '자세히 볼 큰 그룹 수'
         default: '10'
@@ -28,11 +30,8 @@ jobs:
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 240
     env:
-      FB_C_USER: ${{ secrets.FB_C_USER }}
-      FB_XS: ${{ secrets.FB_XS }}
-      FB_DATR: ${{ secrets.FB_DATR }}
-      FB_FR: ${{ secrets.FB_FR }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # 글 갈래 나누기(Haiku, Lee 2026-11-12 승인)
+      GROUP: ${{ inputs.group }}
       TOP: ${{ inputs.top || '10' }}
       POSTS: ${{ inputs.posts || '100' }}
     steps:
@@ -40,7 +39,9 @@ jobs:
       - name: 입력·키 확인
         run: |
           echo "$TOP$POSTS" | grep -Eq '^[0-9]+$' || { echo "::error::숫자만"; exit 1; }
-          [ -n "$FB_C_USER" ] && [ -n "$FB_XS" ] || { echo "::error title=Facebook 쿠키 없음::GitHub Secrets에 FB_C_USER·FB_XS 필요"; exit 1; }
+          echo "$GROUP" | grep -Eq '^[A-Za-z0-9._]*$' || { echo "::error::group 형식 오류"; exit 1; }
+          d="$HOME/jobi-crawler-state/facebook-korea"; echo "CRAWLER_STATE_DIR=$d" >> "$GITHUB_ENV"
+          [ -f "$d/FACEBOOK_SESSION" ] || { echo "::error title=한국용 Facebook 로그인 없음::crawl-facebook-one을 remote_login·account=korea로 먼저 실행"; exit 1; }
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -49,7 +50,7 @@ jobs:
       - name: 조사
         timeout-minutes: 215  # 작업 전체 한도(240)보다 먼저 끊어서 아래 요약·보관 단계가 돌게
         working-directory: crawler
-        run: python -u korea_fb_survey.py --top "$TOP" --posts "$POSTS" --out /tmp/korea_fb_survey.json
+        run: python -u korea_fb_survey.py --group "$GROUP" --top "$TOP" --posts "$POSTS" --out /tmp/korea_fb_survey.json
       - name: 요약 표
         if: always()
         run: |
@@ -70,6 +71,9 @@ jobs:
           for g in d.get('detail', []):
               c = g.get('post_counts', {}); w = g.get('writers', {})
               L.append(f"| {g['name'][:35]} | {g['members']:,} | {g.get('created','')} | {g.get('today','')} | {g['posts_read']} | {g.get('read_how','')} | {g.get('truncated',0)} | {w.get('kr',0)}/{w.get('vn',0)}/{w.get('unk',0)} | " + " | ".join(str(c.get(k, 0)) for k in cols) + " |")
+          for g in d.get('detail', []):
+              j = g.get('jobs') or {}
+              L.append(f"\n구인 {j.get('posts', 0)}개 중 연락처 {j.get('contact', 0)} · 급여 {j.get('pay', 0)} · 둘 다 {j.get('both', 0)} — {g['name'][:35]}")
           if d.get('stopped'): L.append(f"\n⚠️ 중단: {d['stopped']}")
           open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8').write('\n'.join(L) + '\n')
           print('\n'.join(L))

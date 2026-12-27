@@ -5,7 +5,6 @@
  */
 import { bare } from './jobDetailSections.ts'
 import { splitRoleLine } from './jobRolePresentation.ts'
-import { BENEFIT_WORDS } from './benefitWords.ts'
 
 export const SECTION_KEYS = ['01', '02', '03', '04', '05', '06', '07'] as const
 export type SectionKey = typeof SECTION_KEYS[number]
@@ -98,13 +97,19 @@ export function jobFlagCodes(benefits: GuardOutput['benefits'], description: str
   return JOB_FLAG_CODES.filter((code) => benefits.some((b) => b.code === code) && !(code === 'meal_provided' && roles.size >= 2))
 }
 
-/** 수집 입구 결정(Lee 2026-10-28 ②): AI는 제안만 한다. 공고 칸(shuttle_bus·dormitory·meal_provided)은
- * AI가 고른 근거 글자를 원문 단어 규칙(benefitWords BENEFIT_WORDS)도 같은 뜻으로 읽을 때만 켠다.
- * 나머지(번호표만 있는 복리후생, 규칙이 못 읽는 표현)는 job_ai_suggestions에 제안으로만 남는다. */
-export function ruleConfirmedFlags(benefits: GuardOutput['benefits'], description: string | null | undefined): Array<typeof JOB_FLAG_CODES[number]> {
-  const allowed = jobFlagCodes(benefits, description)
-  return allowed.filter((code) => {
-    const rule = BENEFIT_WORDS.find((h) => h.key === code)
-    return !!rule && benefits.some((b) => b.code === code && rule.re.test(bare(b.evidence)))
-  })
+/** 공고 칸에 "있음"으로 쓸지 정한다(Lee 2026-12-07 방법 변경, 결정 0008의 같은 종류 2번째 실패 대응).
+ * 예전(Lee 2026-10-28 ②)에는 AI가 고른 근거를 원문 낱말표(BENEFIT_WORDS)도 같은 뜻으로 읽어야 켰다. 그러면 낱말표에 없는 표현은
+ * AI가 맞게 읽어도 버려져 낱말을 계속 늘려야 했다(2026-11-12 5421 "Bao ăn ở", 2026-12-07 7485 "Bao chỗ ăn, ở nếu muốn ở tại quán").
+ * 이제 낱말표에 **없다는 이유로는** 거부하지 않는다 — guardAiResult(원문에 있는 근거·부정문 제외)와 jobFlagCodes(복수직무 식사 제외)를 통과한 판정을 켠다.
+ * 낱말표(BENEFIT_WORDS)는 검사표(jobInspect)의 "원문에 있는데 표시 안 됨" 확인용 보조로만 남는다.
+ * 기숙사만 "제공"이 아닌 두 경우를 거른다: 금액이 붙은 현금 지원(현금 주거 지원은 Nhà ở 번호표), 제공 낱말 없는 "Hỗ trợ ăn ở"(현금일 수도 숙소일 수도 있음 — Codex #737). 둘 다 job_ai_suggestions 제안으로만 남는다. */
+const MONEY = /\d[\d.,]*\s*(?:d|dong|vnd|k|tr|trieu)\b/
+const SUPPORT_ONLY = /^ho tro\b(?!.*\b(?:ky tuc xa|ktx|mien phi)\b)/
+const notProvision = (code: string, evidence: string) => {
+  if (code !== 'dormitory') return false
+  const e = bare(evidence)
+  return MONEY.test(e) || SUPPORT_ONLY.test(e)
+}
+export function appliedFlags(benefits: GuardOutput['benefits'], description: string | null | undefined): Array<typeof JOB_FLAG_CODES[number]> {
+  return jobFlagCodes(benefits, description).filter((code) => benefits.some((b) => b.code === code && !notProvision(code, b.evidence)))
 }

@@ -110,12 +110,12 @@ def test_new_only_blocks_sample_offset() -> None:
 
 
 def test_new_only_blocked_with_process_url() -> None:
-    """--new-only는 --confirm-full-crawl 표본 수집 전용 — --process-url 등 다른 모드와는 함께 쓸 수 없다."""
+    """--new-only는 --confirm-full-crawl 표본 수집 전용 — --dry-run-urls 등 다른 모드와는 함께 쓸 수 없다."""
     msg = _raises_system_exit([
-        "--process-url", "https://vieclam24h.vn/test-a.html", "--confirm-write",
+        "--dry-run-urls", "https://vieclam24h.vn/test-a.html",
         "--new-only", "--sample-limit", "5",
     ])
-    assert_true("new-only" in msg, f"--new-only + --process-url 조합 차단 안내가 있어야 함, got: {msg!r}")
+    assert_true("new-only" in msg, f"--new-only + --dry-run-urls 조합 차단 안내가 있어야 함, got: {msg!r}")
 
 
 def test_new_only_with_sample_limit_and_confirm_full_crawl_is_allowed() -> None:
@@ -161,31 +161,27 @@ def test_existing_dry_run_urls_mode_unaffected() -> None:
     assert_equal(mode, "dry_run_urls", "--dry-run-urls는 --confirm-full-crawl 없이도 정상 진행돼야 함")
 
 
-def test_existing_process_url_mode_unaffected() -> None:
-    """기존 --process-url --confirm-write 조합도 그대로 정상 동작."""
-    mode = _mode_for(["--process-url", "https://vieclam24h.vn/test-a.html", "--confirm-write"])
-    assert_equal(mode, "process_url", "--process-url --confirm-write는 --confirm-full-crawl 없이도 정상 진행돼야 함")
+def test_verify_write_modes_are_gone() -> None:
+    """검증 저장·단건 일반 등록은 없앴다(#1503 8단계 — 새 공고는 받는 곳 한 곳): 인자 자체를 받지 않는다."""
+    import contextlib, io
+    for argv in (["--verify-write-urls", "https://vieclam24h.vn/test-a.html", "--confirm-write", "--verify-write"],
+                 ["--verify-write-details", "d.json", "--verify-write", "--confirm-write"],
+                 ["--process-url", "https://vieclam24h.vn/test-a.html", "--confirm-write"],  # 수동 단건·재처리 쓰기도 없앰(대표 2026-12-13 구조 정리)
+                 ["--reprocess-ids", "123,456", "--confirm-write"],
+                 ["--save-details", "d.json", "--confirm-write", "--publish-one"]):
+        with contextlib.redirect_stderr(io.StringIO()):
+            try:
+                crawl_topcv.build_arg_parser().parse_args(argv)
+            except SystemExit:
+                continue
+        raise AssertionError(f"없앤 인자를 받음: {argv}")
 
 
-def test_existing_reprocess_ids_mode_unaffected() -> None:
-    """기존 --reprocess-ids --confirm-write 조합도 그대로 정상 동작."""
-    mode = _mode_for(["--reprocess-ids", "123,456", "--confirm-write"])
-    assert_equal(mode, "reprocess_ids", "--reprocess-ids --confirm-write는 --confirm-full-crawl 없이도 정상 진행돼야 함")
-
-
-def test_existing_verify_write_urls_mode_unaffected() -> None:
-    """기존 --verify-write-urls --confirm-write --verify-write 조합도 그대로 정상 동작."""
-    mode = _mode_for([
-        "--verify-write-urls", "https://vieclam24h.vn/test-a.html",
-        "--confirm-write", "--verify-write",
-    ])
-    assert_equal(mode, "verify_write_urls", "--verify-write-urls 조합은 --confirm-full-crawl 없이도 정상 진행돼야 함")
-
-
-def test_process_url_without_confirm_write_still_blocked() -> None:
-    """기존 안전장치(--confirm-write 누락 시 차단)도 이번 변경으로 깨지지 않아야 함."""
-    msg = _raises_system_exit(["--process-url", "https://vieclam24h.vn/test-a.html"])
-    assert_true("confirm-write" in msg, f"--confirm-write 안내가 있어야 함, got: {msg!r}")
+def test_save_details_requires_confirm_write() -> None:
+    assert_equal(_mode_for(["--save-details", "d.json", "--confirm-write"]), "save_details", "정기 저장 모드")
+    assert_true("--confirm-write" in _raises_system_exit(["--save-details", "d.json"]), "--confirm-write 없으면 저장 안 함")
+    assert_true("하나만" in _raises_system_exit(["--save-details", "d.json", "--dry-run-urls", "u", "--confirm-write"]),
+                "다른 실행 모드와 섞지 않음")
 
 
 def main() -> int:
@@ -207,10 +203,8 @@ def main() -> int:
         test_site_vietnamworks_blocks_sample_offset,
         test_site_invalid_value_rejected_by_argparse,
         test_existing_dry_run_urls_mode_unaffected,
-        test_existing_process_url_mode_unaffected,
-        test_existing_reprocess_ids_mode_unaffected,
-        test_existing_verify_write_urls_mode_unaffected,
-        test_process_url_without_confirm_write_still_blocked,
+        test_verify_write_modes_are_gone,
+        test_save_details_requires_confirm_write,
     ]
     for test in tests:
         test()

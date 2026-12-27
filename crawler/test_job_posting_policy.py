@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import unittest
 from job_posting_policy import evaluate_job_posting_policy, crawler_policy_errors, has_excluded_money_role
+from job_criteria import has_contact, has_email_contact, has_enough_contact
 import job_quality
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,19 +46,48 @@ class PostingPolicyTests(unittest.TestCase):
             if fixture["expected"] == "allow":
                 continue
             for existing in (None, {"id": 7, "active": True, "admin_hidden": False}):
+                held, kept = [], []
                 ns = {"_require_write_enabled": lambda: None,
+                      "keep_source": lambda job, **ev: kept.append(ev["outcome"]),
                       "match_existing_row": lambda *args, row=existing: row,
-                      "crawler_policy_errors": crawler_policy_errors}
+                      "crawler_policy_errors": crawler_policy_errors,
+                      "supabase": object(), "REVIEW_STATUS": "review",
+                      "hold_job": lambda client, job, reason, status="held": held.append((job, reason, status))}
                 exec(compile(ast.Module(body=[fn], type_ignores=[]), "upsert-offline", "exec"), ns)
                 result = ns["upsert_job_record"](fixture["input"], {}, {})
-                self.assertEqual(result["action"], "policy_skipped")
-                self.assertEqual(result["id"], 7 if existing else None)
+                if fixture["expected"] == "review" and existing is None:
+                    # 새 공고의 정책 review는 건너뛰지 않고 보류함(review)에 보관 — 명백한 exclude·기존 공고는 종전처럼 종결
+                    self.assertEqual(result["action"], "policy_held")
+                    self.assertEqual([(h[2], h[0]["title"]) for h in held], [("review", fixture["input"]["title"])])
+                    self.assertTrue(held[0][1])
+                else:
+                    self.assertEqual(result["action"], "policy_skipped")
+                    self.assertEqual(result["id"], 7 if existing else None)
+                    self.assertEqual(held, [])
+                    self.assertEqual(kept, ["policy_skipped"])  # 정책 제외도 원본은 보관(Lee 2026-12-05)
+
+    def test_topcv_policy_review_hold_failure_is_not_swallowed(self):
+        tree = ast.parse((ROOT / "crawler/crawl_topcv.py").read_text("utf-8"))
+        fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "upsert_job_record")
+        review = next(f for f in CASES if f["expected"] == "review")
+
+        def failing_hold(*args, **kwargs):
+            raise RuntimeError("hold_store_failed")
+        ns = {"_require_write_enabled": lambda: None, "match_existing_row": lambda *a: None,
+              "crawler_policy_errors": crawler_policy_errors, "supabase": object(),
+              "REVIEW_STATUS": "review", "hold_job": failing_hold}
+        exec(compile(ast.Module(body=[fn], type_ignores=[]), "upsert-offline", "exec"), ns)
+        with self.assertRaises(RuntimeError):  # 보관 실패는 처리 완료로 세지 않고 올려 보낸다
+            ns["upsert_job_record"](review["input"], {}, {})
 
     def test_facebook_final_required_guard(self):
         tree = ast.parse((ROOT / "crawler/crawl_facebook.py").read_text("utf-8"))
         fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "missing_required")
         ns = {"crawler_policy_errors": crawler_policy_errors,
               "SEE_MORE_LABELS": ("See more",), "is_self_promotion": lambda text: False}
+        ns["has_enough_contact"] = has_enough_contact  # 1-B(F3): missing_required가 쓰는 연락처 도우미
+        ns["has_email_contact"] = has_email_contact  # 원문 이메일도 연락처(Lee 2026-11-30): missing_required가 같은 기준으로 쓴다
+        ns["has_contact"] = has_contact  # 연락처 공통 기준 한 곳(Lee 2026-12-05): missing_required가 이 함수를 쓴다
         exec(compile(ast.Module(body=[fn], type_ignores=[]), "facebook-offline", "exec"), ns)
         for fixture in CASES:
             job = {**fixture["input"], "employer_phone": "synthetic", "location": "Synthetic"}

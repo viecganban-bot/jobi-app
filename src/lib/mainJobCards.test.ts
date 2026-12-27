@@ -45,3 +45,36 @@ assert.equal(mainCardJobs([job('x', 'Theo vị trí — xem chi tiết')]).lengt
 import { cardSalary as _cs } from './mainJobCards.ts'
 if (_cs({ salary: '23.000 – 25.000 VNĐ/giờ (xét tăng theo năng lực)', salaryPeriod: 'hour' } as never)?.text !== '23.000 – 25.000 VNĐ/giờ (xét tăng theo năng lực)') throw new Error('#5231 VNĐ card')
 console.log('mainJobCards #5231 VNĐ passed')
+
+// #1168: 월급·시급 뒤에 '+ phụ cấp'가 붙은 줄도 금액을 남겨 메인 목록에서 사라지지 않는다. 수당·상여 금액만 있는 줄은 그대로 뺀다.
+{
+  const c = (salary: string) => _cs({ salary } as never)
+  assert.equal(c('Lương 30 – 40k/h + phụ cấp')?.text, 'Lương 30 – 40k/h', '#1168 wage kept before allowance word')
+  assert.equal(c('Lương 30 – 40k/h + phụ cấp')?.kind, 'hour', '#1168 hourly kind kept')
+  assert.equal(c('8-12 triệu/tháng + thưởng')?.text, '8-12 triệu/tháng', '#1168 month wage with bonus word')
+  assert.equal(c('Phụ cấp ăn 500k'), null, 'allowance-only clause is still dropped')
+  assert.equal(c('Thưởng chuyên cần 300k, 8 triệu/tháng')?.text, '8 triệu/tháng', 'allowance clause dropped, wage clause kept (unchanged)')
+  assert.equal(c('lương cứng 8–15 triệu/tháng + hoa hồng')?.text, 'lương cứng 8–15 triệu/tháng + hoa hồng', 'non-listed words keep the full text (unchanged)')
+  console.log('mainJobCards #1168 allowance-word salary passed')
+}
+
+// #1168 후속: 직무별 급여 줄을 못 읽는 'Theo vị trí — xem chi tiết' 공고(운영 sb-5942 행)도 메인 목록에서 빠지지 않고, 새 숫자 없이 '직무별 급여' 표시로 나온다.
+{
+  const c = _cs({ salary: 'Theo vị trí — xem chi tiết', description: 'Thu nhập: 8 – 11 triệu/tháng + thưởng\nLương 30 – 40k/h + phụ cấp' } as never)
+  assert.equal(!!c, true, '#1168 multi-role header kept on main list')
+  assert.deepEqual(c?.lines, [], '#1168 shown as per-position salary note, no invented number')
+  assert.equal(c?.text, 'Theo vị trí — xem chi tiết')
+  console.log('mainJobCards #1168 multi-role header passed')
+}
+
+// #1168: 모바일 직업 칩 숫자 = 메인 목록(mainCardJobs)에 실제 나오는 카드 수. 급여를 못 읽은 공고는 칩에서도 뺀다.
+{
+  const { mainCardOccupationGroups } = await import('./mainJobCards.ts')
+  const chipJobs = [
+    job('a', '9 triệu', { occupationCode: '51' }), job('b', '10 triệu', { occupationCode: '51' }),
+    job('c', 'Theo vị trí — xem chi tiết', { occupationCode: '51' }), job('d', '8 triệu', { occupationCode: '75' }),
+  ]
+  assert.deepEqual(mainCardOccupationGroups(chipJobs), [{ code: '51', count: 2 }, { code: '75', count: 1 }], '#1168 chips count only main cards')
+  assert.equal(mainCardOccupationGroups(chipJobs).reduce((n, g) => n + g.count, 0), mainCardJobs(chipJobs).length, '#1168 chips sum = main list size')
+  console.log('mainJobCards #1168 chip count passed')
+}

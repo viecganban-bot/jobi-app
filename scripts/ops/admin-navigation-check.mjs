@@ -139,9 +139,31 @@ for(const viewport of [{width:1366,height:900},{width:390,height:844}]) {
   await candidate.waitFor({state:'detached'})
   await assertScroll(page,candidateBefore,'candidate approval')
   await jobsTab().click()
-  await page.locator('a[href*="/viec-"]').nth(2).waitFor()
-  const jobLinks=await page.locator('a[href*="/viec-"]').evaluateAll(links=>links.map(a=>({href:a.href,target:a.target})))
+  // 공고 탭이 구역(처리 필요·운영 중·종료·숨김·직접 등록)으로 나뉜 화면(대표 2026-12-19)은 구역을 하나씩 눌러 상세 링크를 모은다.
+  // 구역 버튼이 없는 예전 화면은 예전 그대로 한 화면에서 본다. 확인 기준(베트남·한국·확인할 줄 링크 3개 이상, 모두 새 탭)은 같다.
+  // 링크 종류(베트남 공고·한국 공고·확인할 줄)를 각각 확인한다 — 같은 링크를 여러 구역에서 세어 개수만 채우는 일이 없게(대표 2026-12-19 #1644 보완).
+  const bySection=new Map()
+  const read=()=>page.locator('a[href*="/viec-"]').evaluateAll(links=>links.map(a=>{
+    const linePick=(a.closest('section')?.querySelector('h2')?.textContent||'').includes('Chọn mục cho dòng chưa xác định')
+    const kind=a.href.includes('/viec-han-quoc/')?'korea':linePick?'linePick':a.href.includes('/viec-lam/')&&a.closest('table.admin-table')?'vn':'other'
+    return {href:a.href,target:a.target,kind}
+  }))
+  const kinds=()=>new Set([...bySection.values()].flat().map(l=>l.kind))
+  const complete=()=>['vn','korea','linePick'].every(k=>kinds().has(k))
+  const segments=page.locator('.admin-segments button')
+  await page.getByRole('heading',{name:'Chọn mục cho dòng chưa xác định'}).waitFor()
+  if(await segments.count()) {
+    for(let round=0;round<20 && !complete();round++) {
+      for(let i=0;i<await segments.count();i++) {await segments.nth(i).click(); await settled(page); bySection.set(i,await read())}
+      if(!complete()) await page.waitForTimeout(500)
+    }
+  } else {
+    await page.locator('a[href*="/viec-"]').nth(2).waitFor()
+    bySection.set(0,await read())
+  }
+  const jobLinks=[...bySection.values()].flat()
   assert.ok(jobLinks.length>=3,'fixture must exercise VN, Korea and line-pick detail links')
+  for(const kind of ['vn','korea','linePick']) assert.ok(kinds().has(kind),`missing ${kind} detail link`)
   for(const link of jobLinks) assert.equal(link.target,'_blank',link.href)
   await page.goto(base+'/admin?tab=invalid')
   await page.getByRole('heading',{name:'Người dùng mới nhất'}).waitFor()

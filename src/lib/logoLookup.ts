@@ -15,31 +15,31 @@ export const googleCacheKey = (company: string, address: string) => googleCacheK
 /** 위치 확인이 저장해 둔 Google 결과에서 같은 회사 1곳(원래 성 안). 저장된 결과가 없으면 null(새로 묻지 않음).
  *  로고 찾기(장소 번호)와 업종 판정(장소 종류, Lee 2026-11-08)이 같은 판정을 쓴다. */
 export async function cachedGooglePlace(
-  job: ResolverJob,
+  job: ResolverJob & { intake?: boolean },
   cached: (key: string) => Promise<unknown | null>,
-  within: (addresses: string[], point: { lat: number; lng: number }) => Promise<boolean>,
+  within: (addresses: string[], point: { lat: number; lng: number; resolvedAddress?: string }) => Promise<boolean>,
 ): Promise<GooglePlaceHit | null> {
   if (!job.company.trim()) return null
   const addresses = [...new Set([...job.targets.map((t) => t.address.trim()), job.location].filter(Boolean))]
   for (const address of addresses) {
     let stored: unknown = null
-    for (const k of googleCacheKeys(job.company, address)) {
+    for (const k of googleCacheKeys(job.company, address, job.intake)) {
       const got = await cached(k)
       if (got !== null) { stored = got; break }
     }
     const hits = googlePlaceHits(stored)
-    const pick = pickCompanyPlace(job.company, address, hits)
+    const pick = pickCompanyPlace(job.company, address, hits, { intake: job.intake })
     const hit = pick.hit ? hits.find((h) => h.id === pick.hit!.id) : null
-    if (hit && await within([address, job.location], hit)) return hit
+    if (hit && await within([address, job.location], { ...hit, resolvedAddress: hit.address })) return hit
   }
   return null
 }
 
 /** 같은 판정의 장소 번호만(로고 찾기용). */
 export async function cachedGooglePlaceId(
-  job: ResolverJob,
+  job: ResolverJob & { intake?: boolean },
   cached: (key: string) => Promise<unknown | null>,
-  within: (addresses: string[], point: { lat: number; lng: number }) => Promise<boolean>,
+  within: (addresses: string[], point: { lat: number; lng: number; resolvedAddress?: string }) => Promise<boolean>,
 ): Promise<string | null> {
   return (await cachedGooglePlace(job, cached, within))?.id ?? null
 }

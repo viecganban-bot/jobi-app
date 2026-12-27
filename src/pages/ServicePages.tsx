@@ -12,8 +12,9 @@ import { JOB_DURATION_OPTIONS } from '../data/jobDuration'
 import { REGION_MACRO_TABS, jobMatchesRegion, type JobRegionId } from '../data/jobRegions'
 import { loadJobsViewMode, matchesDateRange, saveJobsViewMode, type DateRangeFilter, type JobsViewMode } from '../lib/jobsListView'
 import type { Job, JobCategory } from '../types/job'
-import { supabase } from '../lib/supabase'
 import './ServicePages.css'
+import { submitInquiry } from '../lib/supportInquiries'
+import { T, useT } from '../lib/i18n'
 
 const shortDate = (iso?: string) => { if (!iso) return undefined; const d = new Date(iso); return Number.isNaN(d.getTime()) ? undefined : d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) }
 
@@ -34,6 +35,7 @@ export const THEMES: { slug: string; label: string; test: (j: Job) => boolean }[
 ]
 
 export function ThemeJobsPage() {
+  const tr = useT()
   const { slug = THEMES[0].slug } = useParams()
   const navigate = useNavigate()
   const { jobs } = useJobs()
@@ -71,7 +73,7 @@ export function ThemeJobsPage() {
       <h1 className="ad-theme__title">{theme.label}</h1>
       <div className="ad-tabs" role="tablist" aria-label="Ngành nghề">
         <button type="button" role="tab" aria-selected={!cat} className={!cat ? 'is-on' : ''} onClick={() => setCat('')}>Tất cả</button>
-        {cats.map((c) => <button key={c} type="button" role="tab" aria-selected={cat === c} className={cat === c ? 'is-on' : ''} onClick={() => setCat(c)}>{CATEGORY_LABELS[c]}</button>)}
+        {cats.map((c) => <button key={c} type="button" role="tab" aria-selected={cat === c} className={cat === c ? 'is-on' : ''} onClick={() => setCat(c)}><T>{CATEGORY_LABELS[c]}</T></button>)}
       </div>
       <div className="ad-filter">
         <select value={region} onChange={(e) => setRegion(e.target.value as JobRegionId | '')} aria-label="Khu vực">
@@ -80,7 +82,7 @@ export function ThemeJobsPage() {
         </select>
         <select value={cat} onChange={(e) => setCat(e.target.value as JobCategory | '')} aria-label="Ngành nghề">
           <option value="">Ngành nghề</option>
-          {cats.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}
+          {cats.map((c) => <option key={c} value={c}>{tr(CATEGORY_LABELS[c])}</option>)}
         </select>
         <select value={duration} onChange={(e) => setDuration(e.target.value)} aria-label="Thời hạn làm việc">
           <option value="">Thời hạn làm việc</option>
@@ -93,7 +95,7 @@ export function ThemeJobsPage() {
       ) : <p className="ad-filter__picked ad-filter__picked--empty">Hãy chọn điều kiện tìm kiếm.</p>}
       <h2 className="ad-theme__sub">Danh sách việc làm</h2>
       {list.length === 0 ? (
-        <div className="city-result__empty"><span>🔍</span><p>Hiện chưa có tin phù hợp với chủ đề này.</p><Link to="/">← Xem tất cả việc làm</Link></div>
+        <div className="city-result__empty"><span>🔍</span><p>Hiện chưa có tin phù hợp với chủ đề này.</p><Link to="/viec-lam/tim-kiem">← Xem tất cả việc làm</Link></div>
       ) : (
         <>
           <JobsListToolbar count={list.length} countLabel="việc" dateRange={dateRange} onDateRangeChange={setDateRange}
@@ -110,14 +112,14 @@ export function ThemeJobsPage() {
 type Faq = { cat: string; q: string; a: string }
 const FAQ_SEEKER: Faq[] = [
   { cat: 'Ứng tuyển', q: 'Làm sao để ứng tuyển một công việc?', a: 'Mở tin tuyển dụng rồi bấm "Ứng tuyển ngay", hoặc gọi điện/nhắn Zalo theo số trong tin. Muốn ứng tuyển trên trang cần đăng nhập.' },
-  { cat: 'Ứng tuyển', q: 'Việc gần Bạn có thu phí người tìm việc không?', a: 'Không. Nếu ai đó yêu cầu đặt cọc, mã OTP hoặc chuyển tiền để nhận việc, hãy dừng lại và bấm "Báo cáo" ở cuối tin.' },
+  { cat: 'Ứng tuyển', q: 'Việc gần tôi có thu phí người tìm việc không?', a: 'Không. Nếu ai đó yêu cầu đặt cọc, mã OTP hoặc chuyển tiền để nhận việc, hãy dừng lại và bấm "Báo cáo" ở cuối tin.' },
   { cat: 'Hồ sơ', q: 'Tạo hồ sơ (CV) ở đâu?', a: 'Vào Hồ sơ của tôi, chọn "Tạo CV" để điền thông tin. Đăng nhập để dùng đầy đủ.' },
   { cat: 'Tìm việc', q: 'Tin đã lưu có xem được trên máy khác không?', a: 'Hiện tin đã lưu chỉ được giữ trên trình duyệt bạn đang dùng.' },
   { cat: 'Tìm việc', q: 'Vị trí ghi "chưa xác minh" là gì?', a: 'Địa điểm được lấy từ nội dung tin nhưng chưa được xác nhận đúng điểm làm việc. Hãy gọi nhà tuyển dụng để hỏi đường trước khi đi.' },
   { cat: 'Báo cáo', q: 'Tin sai thông tin hoặc đã hết hạn thì làm sao?', a: 'Bấm "Báo cáo" ở cuối trang tin. Quản trị viên sẽ kiểm tra và xử lý.' },
 ]
 const FAQ_EMPLOYER: Faq[] = [
-  { cat: 'Đăng tin', q: 'Đăng tin có mất phí không?', a: 'Đăng tin tuyển dụng trên Việc gần Bạn miễn phí.' },
+  { cat: 'Đăng tin', q: 'Đăng tin có mất phí không?', a: 'Đăng tin tuyển dụng trên Việc gần tôi miễn phí.' },
   { cat: 'Đăng tin', q: 'Không có tài khoản có đăng tin được không?', a: 'Được. Chọn "Đăng nhanh, không cần đăng ký": tin hiển thị ngay và tự hết hạn sau 7 ngày nếu không chọn hạn nộp. Bạn nhận một link riêng để sửa hoặc ngừng đăng — hãy lưu link đó.' },
   { cat: 'Đăng tin', q: 'Đăng ký bằng email thì sao?', a: 'Chúng tôi gửi email để bạn đặt mật khẩu, sau đó đăng nhập để quản lý tin trong bảng điều khiển nhà tuyển dụng.' },
   { cat: 'Quản lý tin', q: 'Sửa hoặc ngừng đăng tin ở đâu?', a: 'Tài khoản nhà tuyển dụng: vào Bảng điều khiển. Đăng nhanh không tài khoản: mở link quản lý tin đã nhận lúc đăng.' },
@@ -140,7 +142,7 @@ function AskForm() {
     if (contact.trim().length < 3) return setErr('Vui lòng nhập số điện thoại, Zalo hoặc email để chúng tôi trả lời.')
     if (message.trim().length < 5) return setErr('Vui lòng nhập nội dung câu hỏi (ít nhất 5 ký tự).')
     setErr(''); setState('sending')
-    const { error } = await supabase.from('support_inquiries').insert({ audience: who, category: cat, name: name.trim().slice(0, 100), contact: contact.trim().slice(0, 200), message: message.trim().slice(0, 4000) })
+    const { error } = await submitInquiry({ audience: who, category: cat, name, contact, message })
     if (error) { setState('error'); setErr('Gửi chưa được. Vui lòng thử lại sau.'); return }
     setState('done')
   }
@@ -294,7 +296,7 @@ export function PosterMakerPage() {
               {val('hours', job.hours ?? '') && <><dt>Giờ làm việc</dt><dd>{val('hours', job.hours ?? '').slice(0, 30)}</dd></>}
             </dl>
             <p className="ad-poster__call">Liên hệ: <b>{val('contact', job.employerPhone || job.zalo || '').slice(0, 30)}</b></p>
-            <p className="ad-poster__foot">Xem tin trên <b>Việc gần Bạn</b> · viecganban.vn</p>
+            <p className="ad-poster__foot">Xem tin trên <b>Việc gần tôi</b> · viecgantoi.vn</p>
           </div>
         </div>
       )}

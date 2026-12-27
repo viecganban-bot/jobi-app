@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -11,11 +12,12 @@ import { assertJobPublishable } from '../lib/jobPostingPolicy.mjs'
 import { checkedLocalJobUpdate, checkedPublicJobInsert } from '../lib/jobPolicyWrite'
 
 // 등록 직후 돌려받는 열(guest_manage_token 등 비공개 열 제외 — 열 단위 SELECT 권한 참고)
-const JOB_INSERT_RETURN_COLUMNS = 'id,title,company,category,subcategory,admin_hidden,salary,location,hours,employer_phone,employer_id,application_deadline,urgent,description,posted_at,lat,lng,active,created_at,image_url,source,work_period,job_duration,gender_requirement,age_requirement,age_min,age_max,work_days,education,preference,num_hires,company_verified,company_founded_year,hire_count,labor_contract_pledge,social_insurance_pledge,images,recruitment_regions,shift_type,shuttle_bus,dormitory,meal_provided,immediate_start,recruitment_type,work_schedule,weekend_work,salary_basis,salary_note,employment_type,employment_type_extra,description_html,rotating_shifts,benefit_tags,required_documents,contact_zalo,salary_period,language_requirement,business_trip'
+const JOB_INSERT_RETURN_COLUMNS = 'id,title,company,category,subcategory,admin_hidden,salary,location,hours,employer_id,application_deadline,urgent,posted_at,lat,lng,active,created_at,image_url,source,work_period,job_duration,gender_requirement,age_requirement,age_min,age_max,work_days,education,preference,num_hires,company_verified,company_founded_year,hire_count,labor_contract_pledge,social_insurance_pledge,images,recruitment_regions,shift_type,shuttle_bus,dormitory,meal_provided,immediate_start,recruitment_type,work_schedule,weekend_work,salary_basis,salary_note,employment_type,employment_type_extra,rotating_shifts,benefit_tags,required_documents,salary_period,language_requirement,business_trip'
 import { ensureJobFields } from '../lib/jobUtils'
 import { rowToJob } from '../lib/jobRows'
 import { supabase } from '../lib/supabase'
 import { fetchJobsData } from '../lib/fetchJobsData'
+import { applySilentRefresh, startJobsPolling } from '../lib/jobsRefresh'
 import { filterOpenJobs } from '../lib/jobDetailView'
 import { useTodayVn } from '../lib/todayVnStore'
 import type { Job } from '../types/job'
@@ -43,12 +45,16 @@ interface JobsProviderProps {
    *  실행하지 않기 위함). SSR 경로가 아니면 항상 undefined. */
   initialJobs?: Job[]
   initialJobsError?: boolean
+  /** true면 화면이 보이는 동안 60초마다 목록을 조용히 다시 받는다(#1503 6단계 — 앱만 켠다). */
+  autoRefresh?: boolean
 }
 
-export function JobsProvider({ children, initialJobs, initialJobsError }: JobsProviderProps) {
+export function JobsProvider({ children, initialJobs, initialJobsError, autoRefresh }: JobsProviderProps) {
   const hasInitialJobs = initialJobs !== undefined
   const [jobs, setJobs] = useState<Job[]>(initialJobs ?? [])
   const [acceptanceJobs, setAcceptanceJobs] = useState<Job[]>([])
+  const jobsRef = useRef(jobs)
+  jobsRef.current = jobs
   const [loading, setLoading] = useState(!hasInitialJobs)
   const [jobsError, setJobsError] = useState(initialJobsError ?? false)
 
@@ -65,6 +71,24 @@ export function JobsProvider({ children, initialJobs, initialJobsError }: JobsPr
     fetchJobs()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchJobs])
+
+  useEffect(() => {
+    if (!autoRefresh) return
+    let active = true
+    // 조용한 다시 받기: 로딩 표시를 켜지 않고, 실패하면 보이던 목록을 그대로 둔다.
+    const silent = async () => {
+      const result = await fetchJobsData(supabase)
+      if (!active) return
+      const next = applySilentRefresh({ jobs: jobsRef.current, jobsError: false }, result)
+      if (next.jobs !== jobsRef.current) setJobs(next.jobs)
+      if (!result.jobsError) setJobsError(false)
+    }
+    const stop = startJobsPolling(() => { void silent() }, {
+      isVisible: () => document.visibilityState === 'visible',
+      onVisibleChange: (cb) => { document.addEventListener('visibilitychange', cb); return () => document.removeEventListener('visibilitychange', cb) },
+    })
+    return () => { active = false; stop() }
+  }, [autoRefresh])
 
   useEffect(() => {
     // The five reviewed records exist only in an explicitly opened Preview/dev
@@ -93,6 +117,9 @@ export function JobsProvider({ children, initialJobs, initialJobsError }: JobsPr
         company: draft.company,
         category: draft.category,
         subcategory: draft.subcategory ?? null,
+        // #717 B ①: 업무 내용에 근거가 있을 때만 값이 있다(lib/postJobSubmit). 없으면 NULL → 기존 DB 공개 판정.
+        occupation_code: draft.occupationCode ?? null,
+        occupation_evidence: draft.occupationEvidence ?? null,
         salary: draft.salary,
         location: draft.location,
         hours: draft.hours ?? '',
@@ -155,7 +182,8 @@ export function JobsProvider({ children, initialJobs, initialJobsError }: JobsPr
       // 조회(fetchJobs)와 동일한 안전한 컬럼 목록만 명시적으로 돌려받는다.
 
     if (error || !data) throw new Error(error?.message ?? 'Đăng tin thất bại')
-    const job = rowToJob(data)
+    // 연락처·설명 칸은 표에서 돌려받지 않는다(대표 2026-12-22) — 방금 올린 값 그대로
+    const job = rowToJob({ ...data, employer_phone: draft.employerPhone, contact_zalo: draft.zalo ?? null, description: draft.description, description_html: draft.descriptionHtml ?? null })
     if (data.active === true && data.admin_hidden === false) {
       setJobs((prev) => [job, ...prev])
     }
@@ -164,7 +192,11 @@ export function JobsProvider({ children, initialJobs, initialJobsError }: JobsPr
 
   const deleteJob = useCallback(async (id: string) => {
     const rawId = id.replace(/^sb-/, '')
-    await supabase.from('local_jobs').update({ active: false }).eq('id', rawId)
+    // 공고 내리기도 공고 쓰기 공통 함수 한 곳으로(#1171 블록 경계: 화면은 표에 직접 쓰지 않는다). 예전처럼 실패해도 목록에서는 뺀다 — 오류는 기록.
+    try {
+      const { error } = await checkedLocalJobUpdate(supabase, rawId, { active: false })
+      if (error) console.error('deleteJob failed', error)
+    } catch (e) { console.error('deleteJob failed', e) }
     setJobs((prev) => prev.filter((j) => j.id !== id))
   }, [])
 

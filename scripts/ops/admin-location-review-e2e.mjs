@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import {sourcePoints,assertPoints} from './location-point-oracle.mjs'
+import { openEmailLogin } from './web-login.mjs'
 
 const {ADMIN_E2E_EMAIL,ADMIN_E2E_PASSWORD,SUPABASE_SERVICE_ROLE_KEY,SUPABASE_DB_URL}=process.env
 if(!ADMIN_E2E_EMAIL || !ADMIN_E2E_PASSWORD || !SUPABASE_SERVICE_ROLE_KEY || !SUPABASE_DB_URL) {
@@ -41,6 +42,7 @@ try {
   browser=await chromium.launch({headless:true})
   const page=await browser.newPage({viewport:{width:390,height:844}})
   await page.goto(base+'/dang-nhap?redirect=/admin')
+  await openEmailLogin(page)
   await page.locator('input[type="email"]').fill(ADMIN_E2E_EMAIL)
   await page.locator('input[type="password"]').fill(ADMIN_E2E_PASSWORD)
   const login=page.waitForResponse(r=>r.url().includes('/auth/v1/token') && r.request().method()==='POST')

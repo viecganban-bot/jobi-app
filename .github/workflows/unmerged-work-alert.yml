@@ -23,6 +23,10 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+          persist-credentials: false
       - name: 목록 만들기
         run: |
           set -euo pipefail
@@ -37,16 +41,8 @@ jobs:
             gh api "repos/$REPO/pulls?state=open&per_page=100" --jq '.[] | "- #\(.number) \(.title) — `\(.head.ref)` (마지막 변경 \(.updated_at[:10]))"'
             echo
             echo "### PR 없이 master에 없는 최근 브랜치 (14일 이내)"
-            gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[].name' | while read -r b; do
-              if [ "$b" = "master" ] || [ "$b" = "status" ] || [ "$b" = "screens" ]; then continue; fi
-              if echo "$open_heads" | grep -qx "$b"; then continue; fi
-              if echo "$merged_heads" | grep -qx "$b"; then continue; fi
-              cmp=$(gh api "repos/$REPO/compare/master...$b" --jq '[.ahead_by, (.commits[-1].commit.committer.date // "")] | @tsv' 2>/dev/null || true)
-              ahead=$(echo "$cmp" | cut -f1); when=$(echo "$cmp" | cut -f2)
-              if [ -n "$ahead" ] && [ "$ahead" -gt 0 ] && [[ "$when" > "$since" ]]; then
-                echo "- \`$b\` — master보다 커밋 $ahead개 앞섬 (마지막 ${when:0:10})"
-              fi
-            done
+            # compare 조회 실패 브랜치는 '확인 불가'로 목록에 남긴다(조용히 누락 금지, #946 S1-ALERT-1) — scripts/ci/unmerged-branches.sh
+            gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[].name' | SINCE="$since" OPEN_HEADS="$open_heads" MERGED_HEADS="$merged_heads" bash scripts/ci/unmerged-branches.sh
           } > list.md
           cat list.md >> "$GITHUB_STEP_SUMMARY"
           cat list.md

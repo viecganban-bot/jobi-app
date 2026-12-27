@@ -20,7 +20,9 @@
 /* Original approved horizontal image/company/location layout. */
 .jc .jc__header { display:flex; align-items:center; gap:42px; margin-bottom:10px; min-width:0; min-height:84px; }
 .jc .jc__logo-wrap { flex:0 0 70px; width:70px; height:84px; margin:0; justify-content:center; overflow:hidden; }
-.jc .jc__logo-wrap .jc__logo { width:100%; height:100%; max-height:84px; object-fit:contain; }
+.jc .jc__logo-wrap .jc__logo { width:70px; height:70px; max-height:70px; object-fit:cover; object-position:top; }
+/* Lee 2026-12-06: 기준 = 하이랜드 커피 로고 크기(70×70 정사각, 배경 없음). 로고·사이트 아이콘은 자르지 않고 전체. */
+.jc .jc__logo-wrap .jc__logo--mark { object-fit:contain; object-position:center; }
 .jc .jc__identity { flex:1; min-width:0; }
 .jc .jc__company { font-size:1rem; margin:0 0 8px; }
 .jc .jc__meta { margin:0; font-size:.74rem; }

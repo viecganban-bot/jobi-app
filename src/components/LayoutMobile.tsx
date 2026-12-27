@@ -1,7 +1,10 @@
+import { AnimatedLogo } from './AnimatedLogo'
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { brandImageUrl } from '../lib/brandLogo'
 import { REGION_MENU_LINKS } from '../data/regionMenuLinks'
 import { createPortal } from 'react-dom'
+import { useT } from '../lib/i18n'
+import { LangSwitcher } from './LangSwitcher'
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useJobs } from '../context/JobsContext'
@@ -155,7 +158,7 @@ const MENU_ITEMS: MenuItem[] = [
     end: true,
     dropdown: [
       { heading: 'Phổ biến', links: [
-        { label: 'Tất cả việc làm', to: '/' },
+        { label: 'Tất cả việc làm', to: '/viec-lam/tim-kiem' },
         { label: 'Việc làm theo khu vực', to: '/viec-lam/khu-vuc' },
         { label: 'Gần tôi', to: '/ban-do' },
       ]},
@@ -256,6 +259,7 @@ const MENU_ITEMS: MenuItem[] = [
 ]
 
 export function Layout() {
+  const t = useT()
   const { user, logout, loginWithZalo } = useAuth()
   const { jobs } = useJobs()
   const { brands } = useBrands()
@@ -321,7 +325,7 @@ export function Layout() {
         <>
           <NotificationBell />
           <NavLink to="/ho-so" className="header-tabs__login">{user.name}</NavLink>
-          <button className="header-tabs__logout" onClick={logout}>Đăng xuất</button>
+          <button className="header-tabs__logout" onClick={logout}>{t('Đăng xuất')}</button>
         </>
       ) : (
         <>
@@ -331,13 +335,13 @@ export function Layout() {
               <span>Zalo</span>
             </button>
           )}
-          <NavLink to="/dang-nhap" className="header-tabs__login">Đăng nhập</NavLink>
-          <NavLink to="/dang-ky" className="header-tabs__signup">Đăng ký</NavLink>
+          <NavLink to="/dang-nhap" className="header-tabs__login">{t('Đăng nhập')}</NavLink>
+          <NavLink to="/dang-ky" className="header-tabs__signup">{t('Đăng ký')}</NavLink>
         </>
       )}
-      <NavLink to="/ho-so?tab=cv" className="header-tabs__cv">Đăng CV</NavLink>
+      <NavLink to="/ho-so?tab=cv" className="header-tabs__cv">{t('Đăng CV')}</NavLink>
       <div className="header-tabs__post-wrap">
-        <NavLink to="/dang-tin" className="header-tabs__post">Tuyển dụng</NavLink>
+        <NavLink to="/dang-tin" className="header-tabs__post">{t('Tuyển dụng')}</NavLink>
         <button
           type="button"
           className="header-tabs__post-arrow"
@@ -357,12 +361,10 @@ export function Layout() {
         <div className="header-top">
           <div className="header-top__inner">
             <NavLink to="/" className="header-top__brand">
-              <img src="/logo.png" alt="logo" className="header-top__logo" />
-              <span className="header-top__brand-copy">
-                <span className="header-top__title">Việc gần Bạn</span>
-                <span className="header-top__tagline">Kết nối cơ hội, vươn xa tương lai</span>
-              </span>
+              <AnimatedLogo />
             </NavLink>
+            {/* 대표 2026-12-13 번역 1단계: 휴대폰 머리 줄은 로고 줄 오른쪽 빈자리(아래 버튼 줄은 그대로) */}
+            <span className="header-top__lang"><LangSwitcher compact /></span>
             {headerActions}
           </div>
         </div>
@@ -383,7 +385,7 @@ export function Layout() {
                     { label: 'Việc làm', to: '/' },
                   ].map((item, i) => (
                     <NavLink key={i} to={item.to} className={({ isActive }) => tabClass(isActive)}>
-                      {item.label}
+                      {t(item.label)}
                     </NavLink>
                   ))
                 : MENU_ITEMS.map((item, i) => {
@@ -398,7 +400,7 @@ export function Layout() {
                         <div className="mega-menu__inner">
                           {item.dropdown.map((col, ci) => (
                             <div key={ci} className="mega-menu__col">
-                              <h4 className="mega-menu__heading">{col.heading}</h4>
+                              <h4 className="mega-menu__heading">{t(col.heading)}</h4>
                               <ul className={`mega-menu__list${col.inline ? ' mega-menu__list--inline' : ''}`}>
                                 {col.links.map((link, li) => (
                                   <li key={li}>
@@ -407,7 +409,7 @@ export function Layout() {
                                       className="mega-menu__link"
                                       onClick={() => { setOpenMenu(null); navigate(link.to, link.state ? { state: link.state } : undefined) }}
                                     >
-                                      {link.label}
+                                      {t(link.label)}
                                     </button>
                                   </li>
                                 ))}
@@ -468,12 +470,12 @@ export function Layout() {
                           // 항목에 계속 접근할 수 있다.
                           <div className={`${tabClass(location.pathname === item.to || (!!item.end && location.pathname === '/'))} header-tab--split`}>
                             <button type="button" className="header-tab__label" onClick={() => navigate(item.to)}>
-                              {item.label}
+                              {t(item.label)}
                             </button>
                             <button
                               type="button"
                               className="header-tab__arrow-btn"
-                              aria-label={`Mở danh mục ${item.label}`}
+                              aria-label={`Mở danh mục ${t(item.label)}`}
                               aria-expanded={isOpen}
                               onClick={(e) => { e.stopPropagation(); setOpenMenu(openMenu === i ? null : i) }}
                             >
@@ -486,7 +488,7 @@ export function Layout() {
                             className={tabClass(location.pathname === item.to || (!!item.end && location.pathname === '/'))}
                             onClick={() => navigate(item.to)}
                           >
-                            {item.label}
+                            {t(item.label)}
                           </button>
                         )}
 

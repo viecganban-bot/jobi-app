@@ -32,6 +32,10 @@ await insert(4824, 'CTY KDA tuyển nam, nữ làm linh kiện tai nghe tại KC
   'KCN YÊN PHONG\nCTY KDA\nTUYỂN FULL\nNAM , NỮ (14-50t)\nLàm ngồi linh kiện tai nghe', '82022', 'linh kiện tai nghe')
 assert.equal(await active(4824), true, '#4824 공개 유지')
 
+// 2026-11-30 Lee 결정(F4/#973-1): 업종이 khac여도 R8 근거(코드+원문 근거)가 있으면 공개 유지 — DB 게이트는 khac를 보지 않는다(현행 동작 기록).
+await db.query("update public.local_jobs set category = 'khac', active = true where id = 4824")
+assert.equal(await active(4824), true, 'khac 업종도 코드+근거가 있으면 공개 유지')
+
 // #4827: "ĐT + Máy tính"만 있고 실제 업무 불명확 → 코드를 붙일 근거 없음 → 비공개
 await insert(4827, 'Tuyển 1 bạn trẻ làm trên ĐT + Máy tính',
   'Công việc nhẹ nhàng\nLàm trên ĐT + Máy tính\nCông việc ko Cty + ĐC sử dụng ĐT\nLàm linh hoạt', null, null)

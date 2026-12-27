@@ -5,6 +5,9 @@ import {supabaseServer as publicClient} from '../../src/lib/supabaseServer.ts'
 
 const BASE = process.env.BASE_URL || 'https://www.viecganban.vn'
 const JOB_ID = Number(process.env.JOB_ID)
+// 비공개 보류 중인 공고(핀이 없어서 검사 실패 → 비공개)는 대기 목록에 안 나온다. 이때만 공고 내용 파일의 주소를 받아 쓴다.
+// 서버가 그 주소가 공고에 저장된 주소와 같은지 다시 확인하므로(409) 다른 주소는 못 넣는다.
+const ADDRESS = String(process.env.ADDRESS || '').trim()
 const LINK = String(process.env.GOOGLE_LINK || '').trim()
 const fail = (m) => { console.log(`::error::${m}`); process.exit(1) }
 if (!Number.isSafeInteger(JOB_ID) || !/^https:\/\/(?:www\.)?google\.[a-z.]+\/maps\/|^https:\/\/maps\.app\.goo\.gl\//.test(LINK)) fail('job_id 또는 Google 지도 링크 형식 오류')
@@ -20,7 +23,7 @@ const api = async (method, body) => {
   return out
 }
 const queue = await api('GET')
-const job = (queue.pending ?? []).find((j) => j.jobId === JOB_ID)
+const job = (queue.pending ?? []).find((j) => j.jobId === JOB_ID) ?? (ADDRESS ? {company: '(비공개 보류 공고)', address: ADDRESS, workLocationId: null} : null)
 if (!job) fail(`#${JOB_ID}이 위치 확정 대기 목록에 없음(이미 확정됐거나 대상 아님)`)
 const {point} = await api('POST', {action: 'resolve', link: LINK})
 if (!point || !Number.isFinite(point.lat)) fail('Google 링크에서 좌표를 못 읽음')

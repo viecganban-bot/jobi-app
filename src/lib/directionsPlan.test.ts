@@ -13,7 +13,7 @@ const t1 = planDirections({ approvedLinks: approved, gateHref: gate, phone: '034
 assert(t1.tier === 'approved' && t1.links[0].label === 'Chỉ đường', '승인 좌표가 있으면 1단계 Chỉ đường (정문·전화보다 우선)')
 
 const t2 = planDirections({ approvedLinks: [], gateHref: gate, phone: '0344849982' })
-assert(t2.tier === 'gate' && t2.link.label === 'Đến cổng KCN' && t2.link.href === gate, '승인 좌표 없고 정문 좌표 있으면 2단계 Đến cổng KCN')
+assert(t2.tier === 'gate' && t2.link.label === 'Đến KCN' && t2.link.href === gate, '승인 좌표 없고 정문 좌표 있으면 2단계 Đến KCN')
 
 const t3 = planDirections({ approvedLinks: [], gateHref: null, phone: '0344 849 982' })
 assert(t3.tier === 'call' && t3.label === 'Gọi hỏi đường' && t3.href === 'tel:0344849982', '둘 다 없으면 3단계 전화 버튼')
@@ -103,4 +103,12 @@ assert(companyAreaQuery({ ...wardJob, rawLocation: '', workLocations: [] }) === 
   const w = planJobDirections({ ...base, workLocations: [{ ...wl, pointEvidence: { source: 'VietMap' } }] } as unknown as Job)
   assert(w.tier === 'address' && !w.links[0].href.includes('21.1585515'), 'non-Google approximate pin is never a destination')
 }
+assert(planJobDirections({ id: 'sb-1', title: 'x', company: 'Nhà máy tại KCN Quang Châu', location: 'KCN Quang Châu', workLocations: [{ rawAddress: 'KCN Quang Châu, Bắc Giang', lat: 21.2269, lng: 106.1106, pointKind: 'gate', locationVerified: false }] } as never).tier === 'gate', 'park pin → directions to the park with a note')
 console.log('directions never hidden (2026-10-13): all assertions passed')
+// 대표 2026-12-22: 공개 공고에는 번호가 없고 전화 가능 여부만 있다 — 번호 없이도 전화 단추 단계는 유지, 링크에는 번호를 넣지 않는다
+{
+  const none = { title: 'x', company: 'Nhà tuyển dụng ẩn danh', rawLocation: '', employerPhone: '', workLocations: [] } as unknown as Job
+  const p = planJobDirections({ ...none, hasContact: true, hasPhone: true } as unknown as Job)
+  assert(p.tier === 'call' && p.href === '' && p.phone === '', 'public posting without a number keeps the call step, no number in the link')
+  assert(planJobDirections({ ...none, hasContact: true, hasPhone: false } as unknown as Job).tier === 'none', 'no phone → no call step')
+}

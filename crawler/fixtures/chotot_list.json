@@ -1,0 +1,7 @@
+{
+ "ads": [
+  {"list_id": 5001, "subject": "Cần tuyển công nhân", "company_name": "Công ty Mẫu Hai", "region_name": "Bắc Ninh", "area_name": "Thị xã Từ Sơn", "ward_name": "Phường Đông Ngàn", "phone": "09120***11"},
+  {"list_id": 5002, "subject": "Cần tuyển bảo vệ", "company_name": "", "region_name": "Bắc Ninh", "area_name": "Thị xã Từ Sơn", "phone": "09120***11"},
+  {"subject": "không có id"}
+ ]
+}

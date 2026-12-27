@@ -56,6 +56,10 @@
 .pj-photo img { max-width: 100%; max-height: 100%; }
 /* 등록 방식(로그인 없이/이메일) — 붙은 칸 모양 */
 .pj-mode { margin: 0 0 40px; }
+/* 등록 방법 두 칸은 붙이지 않고 띄운다(대표 2026-12-26) */
+.pj-mode .pj-seg { gap: 10px; border: 0; border-radius: 0; overflow: visible; }
+.pj-mode .pj-seg button { border: 1px solid #ccc; border-radius: 8px; color: #4b5563; }
+.pj-mode .pj-seg button[aria-pressed="true"] { border-color: #ff501b; background: #fff1eb; box-shadow: inset 0 0 0 .5px #ff501b; color: #d63a0a; }   /* 고른 칸 연한 주황(대표 2026-12-26 A안) */
 /* 아래 고정 버튼 줄 */
 .pj-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: #fff; border-top: 1px solid #eee; padding: 12px 16px; display: flex; justify-content: center; gap: 8px; }
 .pj-bar button { height: 52px; border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; }
@@ -81,6 +85,7 @@
 .pj-side { display: none; }
 @media (min-width: 1240px) {
   .pj.pj--side { max-width: 1240px; display: grid; grid-template-columns: minmax(0, 1030px) 190px; gap: 20px; align-items: start; }
+  body:has(.pj-side) .pj-bar { display: none; }   /* 오른쪽 칸에 같은 단추가 있는 넓은 화면(대표 2026-12-26) */
   .pj-side { position: sticky; top: 20px; display: flex; flex-direction: column; margin-top: 8px; }
 }
 .pj-side__save, .pj-side__done { display: flex; align-items: center; justify-content: center; width: 190px; height: 72px; border-radius: 8px; font-size: 18px; font-weight: 700; cursor: pointer; font-family: inherit; }
@@ -96,8 +101,9 @@
 .pj-calc { align-self: flex-start; font-size: 14px; color: #111; text-decoration: underline; }
 .pj-toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 1100; padding: 12px 20px; border-radius: 8px; background: rgba(23,23,23,.9); color: #fff; font-size: 14px; }
 @media (max-width: 720px) {
-  .pj-bar .pj-bar__ghost { width: auto; padding: 0 14px; }
-  .pj-bar .pj-bar__main { flex: 1; width: auto; max-width: none; }
+  .pj-bar { gap: 6px; padding-inline: 12px; }
+  .pj-bar .pj-bar__ghost { flex: none; width: auto; padding: 0 8px; font-size: 13px; }
+  .pj-bar .pj-bar__main { flex: 1; width: auto; min-width: 0; max-width: none; padding: 0 4px; font-size: 15px; white-space: nowrap; }
 }
 
 /* ── Lee 2026-11-08 "3,4 적용": 미리보기(PC·Mobile)·우대조건 선택 창·접수 방법·담당자 이름(알바몬 공고등록 데모 그대로) ── */
@@ -111,6 +117,7 @@
 .pj-side__pv button + button { border-left: 1px solid #e8e8e8; }
 .pj-side__pv b { font-size: 13px; }
 .pj-side__pv span { font-size: 12px; color: #6a6a6a; }
+.pj-side__clear { margin-top: 10px; padding: 6px; border: 0; background: none; color: #6a6a6a; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
 .pj-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .pj-modal__box { width: 100%; max-width: 800px; background: #fff; border-radius: 8px; padding: 0 32px 32px; }
 .pj-modal__h { position: relative; padding: 48px 0 24px; }
@@ -154,6 +161,9 @@ body:has(.pj) { background: #fff; }
 .pj-cat li button[aria-pressed="true"], .pj-cat__hits li button[aria-pressed="true"] { background: #fff4ee; color: #ff501b; font-weight: 600; }
 .pj-cat__hits { border: 1px solid #e8e8e8; border-radius: 8px; }
 .pj-cat__none { padding: 16px; margin: 0; font-size: 14px; color: #888; text-align: center; }
+.pj-cat__own { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.pj-cat__own span { flex: none; font-size: 14px; font-weight: 700; color: #171717; }
+.pj-cat__own input { flex: 1; min-width: 0; }
 .pj-cat__foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 /* 사진 4칸 + 동영상 2칸(알바몬 사진·동영상과 같은 배치) */
 .pj-photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
@@ -167,7 +177,9 @@ body:has(.pj) { background: #fff; }
 @media (max-width: 720px) {
   .pj-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pj-cat { grid-template-columns: 1fr 1fr; }
-  .pj-cat ul { max-height: 40vh; }
+  .pj-cat ul { max-height: 34vh; }
+  .pj-cat__own { flex-direction: column; align-items: stretch; gap: 8px; }
+  .pj-cat__own input { flex: none; }
 }
 /* 아래 고정 등록 막대(높이 약 77px)가 페이지 맨 아래(바닥글 링크 줄)를 덮어 잘려 보였음(Lee 2026-11-10 PC 화면) → 막대 높이만큼 페이지 끝에 여백 */
-body:has(.pj-bar) { padding-bottom: 77px; }
+@media (max-width: 1239px) { body:has(.pj-bar) { padding-bottom: 77px; } }

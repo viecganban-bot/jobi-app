@@ -1,4 +1,4 @@
-import type { KoreaJob } from '../types/koreaJob'
+import type { KoreaJob, KoreaJobWorkLocation } from '../types/koreaJob'
 
 const SALARY_UNIT: Record<string, string> = {
   hourly: '/giờ', daily: '/ngày', monthly: '/tháng', annual: '/năm',
@@ -45,4 +45,20 @@ export function parseKoreaSavedId(savedId: string): number | null {
   if (!/^\d+$/.test(rest)) return null
   const n = Number(rest)
   return Number.isSafeInteger(n) && n > 0 ? n : null
+}
+
+/** 한국 상세 지도 점(#1171 블록화 12 한국 경계): 한국 근무지 좌표를 한국 영역 안에서 직접 지도 점으로 만든다.
+ *  예전에는 베트남 전용 jobCoords.resolveMapLocations를 불렀는데, 그 함수는 베트남 좌표 범위(위도 8~24)와 pointKind가 있는 점만 인정해
+ *  한국 좌표는 항상 빈 결과였고, 화면이 points[0]을 바로 읽어 좌표가 있는 한국 공고 상세에서 오류가 날 수 있었다.
+ *  geocode된 값만 쓰고(대략 위치를 지어내지 않음) 한국 영역 밖 좌표는 버린다. 화면 문구("vị trí gần đúng")에 맞춰 근사 표시(precise:false). */
+export interface KoreaMapPoint { lat: number; lng: number; label?: string; precise: false }
+export function koreaMapView(locations: Array<Pick<KoreaJobWorkLocation, 'raw_address' | 'lat' | 'lng'>>): { points: KoreaMapPoint[]; zoom: number } | null {
+  const points: KoreaMapPoint[] = []
+  for (const l of locations) {
+    const { lat, lng } = l
+    if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)) continue
+    if (lat < 32 || lat > 39.5 || lng < 124 || lng > 132) continue
+    points.push({ lat, lng, label: l.raw_address || undefined, precise: false })
+  }
+  return points.length ? { points, zoom: points.length > 1 ? 11 : 14 } : null
 }

@@ -4,12 +4,17 @@ import { assertJobPublishable, assertPublicJobWrite } from './jobPostingPolicy.m
 // App-side preflight only: separate read/write is NOT atomic DB enforcement.
 export async function readJobForPolicy(client: SupabaseClient, id: string | number) {
   const { data, error } = await client.from('local_jobs')
-    .select('title,company,category,salary,description,active,admin_hidden')
+    .select('title,company,category,salary,active,admin_hidden')
     .eq('id', id).single()
   if (error || !data) throw new Error(error?.message ?? 'Không đọc được tin để kiểm tra.')
   if (typeof data.active !== 'boolean' || typeof data.admin_hidden !== 'boolean')
     throw new Error('Không xác định được trạng thái công khai của tin.')
-  return data
+  // 설명은 기업 본인·관리자만 읽는 함수로(대표 2026-12-22). 못 읽으면 빈 글로 검사하지 않고 멈춘다.
+  if ('description' in data) return data as typeof data & { description: string | null }
+  const own = await client.rpc('job_private_fields', { p_ids: [Number(id)] })
+  const row = own.data?.[0]
+  if (own.error || !row) throw new Error('Không đọc được tin để kiểm tra.')
+  return { ...data, description: row.description as string | null }
 }
 export async function checkedLocalJobUpdate(
   client: SupabaseClient, id: string | number, patch: Record<string, unknown>,
@@ -20,7 +25,8 @@ export async function checkedLocalJobUpdate(
 }
 // 공고 등록은 DB 입구 public.ingest_job 하나만 (Lee 2026-10-29). local_jobs에 직접 INSERT하면 DB가 거부한다.
 // 원문(source_text): 붙여 넣은 글이 있으면 그 글, 없으면 입력한 칸을 그대로 묶은 글(Lee 2026-10-29 확인).
-const NOT_SOURCE = new Set(['guest_manage_token', 'employer_id', 'lat', 'lng', 'images', 'image_url', 'active', 'admin_hidden', 'origin', 'posted_at'])
+// 직업코드·근거 칸은 원문이 아니다(#717 B): 원문에 넣으면 근거가 '원문에 있음' 검사를 스스로 통과한다 — 근거는 제목·업무 내용 글자여야 한다.
+const NOT_SOURCE = new Set(['guest_manage_token', 'employer_id', 'lat', 'lng', 'images', 'image_url', 'active', 'admin_hidden', 'origin', 'posted_at', 'occupation_code', 'occupation_evidence'])
 export function ingestSourceText(fields: Record<string, unknown>, pastedText?: string): string {
   const pasted = pastedText?.trim()
   if (pasted) return pasted
@@ -28,6 +34,12 @@ export function ingestSourceText(fields: Record<string, unknown>, pastedText?: s
     .filter(([key, value]) => !NOT_SOURCE.has(key) && value != null && String(value).trim() !== '')
     .map(([key, value]) => `${key}: ${String(value).trim()}`)
     .join('\n')
+}
+/** 등록 성공 화면 안내(#717 A안, Lee 2026-11-25): 저장 결과가 실제로 공개됐을 때만 '공개됨'.
+ *  공개 판정(직업분류·연락처 등)은 DB가 정하므로, 공개되지 않았으면 확인 뒤 공개된다고 알린다(시간 약속 없음). 웹·앱 등록 화면이 같이 쓴다. */
+export function publishedNotice(published: boolean): string {
+  return published ? 'Tin của bạn đã hiển thị công khai ngay bây giờ.'
+    : 'Tin của bạn đã được lưu. Tin sẽ hiển thị công khai sau khi được kiểm tra ngành nghề và thông tin liên hệ.'
 }
 type IngestChannel = 'admin' | 'employer'
 // 돌려받는 열 목록이 변수라 supabase 타입 추론이 안 되므로 결과 모양을 직접 적는다.

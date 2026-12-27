@@ -1,9 +1,9 @@
 import type { Job } from '../types/job'
+import { jobCategories } from './jobRoles.ts'
 import { matchesFilters, type HomeMapFilterState, type MapJobPoint } from './homeMapFilters'
 import { calcDistanceKm, resolveMapLocations } from './jobCoords'
-import type { HomeMapViewport } from '../components/home/map/HomeMapTypes'
+import type { HomeMapViewport } from '../types/homeMap'
 
-export const VIEWPORT_KEY = 'vgb:map-r1:viewport'
 // Camera only: Hanoi city centre, never a workplace or a distance origin.
 export const DEFAULT_VIEWPORT: HomeMapViewport = { center: { lat: 21.0285, lng: 105.8542 }, zoom: 8 }
 export type LocationKind = 'exact' | 'gate' | 'area'
@@ -11,17 +11,17 @@ export interface LocatedPoint extends MapJobPoint { jobId?: string; workLocation
 export type RepresentativePoints = Record<string, LocatedPoint>
 export interface MapBounds { west: number; east: number; south: number; north: number }
 export const LOCATION_LABELS: Record<LocationKind, string> = {
-  exact: 'Vị trí làm việc đã xác minh', gate: 'Vị trí đại diện (cổng KCN)', area: 'Vị trí đại diện (khu vực)',
+  exact: 'Vị trí làm việc đã xác minh', gate: 'Vị trí đại diện (khu công nghiệp)', area: 'Vị trí đại diện (khu vực)',
 }
 export function validPoint(p: MapJobPoint): boolean {
   return Number.isFinite(p?.lat) && Number.isFinite(p?.lng) && p.lat >= 8 && p.lat <= 24 && p.lng >= 102 && p.lng <= 110
 }
-export function readViewport(raw: string | null): HomeMapViewport | null {
-  try {
-    const v = JSON.parse(raw ?? 'null')
-    return v && validPoint(v.center) && typeof v.zoom === 'number' && Number.isFinite(v.zoom) && v.zoom >= 3 && v.zoom <= 18
-      ? { center: { lat: v.center.lat, lng: v.center.lng }, zoom: v.zoom } : null
-  } catch { return null }
+/** 주소의 `?map=위도,경도,확대`로 지도 첫 화면을 정한다(운영 핀 검사가 확인할 핀 자리로 지도를 여는 데 씀). 저장소는 쓰지 않는다. */
+export function viewportFromSearch(search: string): HomeMapViewport | null {
+  const parts = (new URLSearchParams(search).get('map') ?? '').split(',')
+  if (parts.length !== 3 || parts.some(p => !p.trim())) return null
+  const [lat, lng, zoom] = parts.map(Number)
+  return validPoint({ lat, lng }) && zoom >= 3 && zoom <= 18 ? { center: { lat, lng }, zoom } : null
 }
 export function locationPoints(job: Job, _representatives: RepresentativePoints = {}): LocatedPoint[] {
   return resolveMapLocations(job).points.map(p => ({ ...p, jobId: job.id,
@@ -73,7 +73,7 @@ export function selectedMapEntry(entry: MapEntry | null, clicked: MapJobPoint | 
 export function summarizeMapEntries(entries: MapEntry[]) {
   const jobs = [...new Map(entries.map(e => [e.job.id, e.job])).values()]
   const counts = new Map<Job['category'], number>()
-  for (const job of jobs) counts.set(job.category, (counts.get(job.category) ?? 0) + 1)
+  for (const job of jobs) for (const category of jobCategories(job) as Job['category'][]) counts.set(category, (counts.get(category) ?? 0) + 1)
   return {
     total: jobs.length,
     urgent: jobs.filter(job => job.urgent === true).length,

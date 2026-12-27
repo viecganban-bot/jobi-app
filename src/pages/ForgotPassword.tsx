@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import './login.css'
 
 /**
  * 비밀번호 찾기 — 2026-09-20 사용자 지시("이메일로 등록" 게스트 공고
@@ -36,42 +37,38 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="page page--narrow auth-page">
-      <header className="page-header">
-        <h1 className="page-header__title">Quên mật khẩu</h1>
-        <p className="page-header__lead">Nhập email để nhận liên kết đặt lại mật khẩu</p>
-      </header>
+    <div className="page page--narrow auth-page login-page login-page--signup">
+      <Link to="/dang-nhap" className="login-page__back">← Quay lại đăng nhập</Link>
+      <div className="login-page__intro">
+        <img src="/images/logo-wordmark.webp" alt="" width={707} height={260} />
+        <h1>Quên mật khẩu</h1>
+      </div>
 
       {sent ? (
         <div className="form-card">
-          <p>
+          <p className="login-page__note">
             Nếu <strong>{email.trim()}</strong> có tài khoản, chúng tôi đã gửi một email chứa liên kết đặt lại
             mật khẩu. Vui lòng kiểm tra hộp thư (và thư mục spam).
-          </p>
-          <p className="auth-page__footer">
-            <Link to="/dang-nhap" className="text-link">← Quay lại đăng nhập</Link>
           </p>
         </div>
       ) : (
         <form className="form-card" onSubmit={onSubmit} noValidate>
-          {error && <p className="form-error" role="alert">{error}</p>}
+          <p className="login-page__note">Nhập email để nhận liên kết đặt lại mật khẩu</p>
           <label className="field">
-            <span className="field__label">Email *</span>
+            <span className="field__label">Email</span>
             <input
               className="field__input"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="example@email.com"
+              placeholder="Email"
               autoComplete="email"
             />
           </label>
+          {error && <p className="form-error" role="alert">{error}</p>}
           <button type="submit" className="btn btn--primary btn--block" disabled={loading}>
             {loading ? 'Đang gửi...' : 'Gửi liên kết đặt lại mật khẩu'}
           </button>
-          <p className="auth-page__footer">
-            <Link to="/dang-nhap" className="text-link">← Quay lại đăng nhập</Link>
-          </p>
         </form>
       )}
     </div>

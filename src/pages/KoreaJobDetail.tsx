@@ -3,9 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { Bookmark, BookmarkCheck } from 'lucide-react'
 import JobLocationMap from '../components/JobLocationMap'
 import { useAuth } from '../context/AuthContext'
-import { resolveMapLocations } from '../lib/jobCoords'
 import { fetchKoreaJob, fetchKoreaJobWorkLocations } from '../lib/koreaJobsApi'
-import { formatKoreaSalary, koreaJobDisplayDescription, koreaJobDisplayLocation, koreaJobDisplayTitle, koreaSavedId } from '../lib/koreaJobFormat'
+import { formatKoreaSalary, koreaJobDisplayDescription, koreaJobDisplayLocation, koreaJobDisplayTitle, koreaMapView, koreaSavedId } from '../lib/koreaJobFormat'
 import { isJobSaved, toggleSavedJobId } from '../lib/storage'
 import type { KoreaJob, KoreaJobWorkLocation } from '../types/koreaJob'
 
@@ -74,13 +73,8 @@ export default function KoreaJobDetail() {
   const displayDescription = koreaJobDisplayDescription(job)
 
   const geocoded = workLocations.filter((l) => typeof l.lat === 'number' && typeof l.lng === 'number')
-  // resolveMapLocations()의 region/default fallback은 베트남 지명만 알기 때문에, 실제
-  // geocode된 근무지가 있을 때만 호출한다(그 경우엔 fallback 경로를 아예 안 타므로 안전).
-  const mapView = geocoded.length > 0
-    ? resolveMapLocations({
-        workLocations: geocoded.map((l) => ({ rawAddress: l.raw_address, lat: l.lat!, lng: l.lng! })),
-      })
-    : null
+  // 한국 근무지는 한국 영역 안(koreaMapView)에서 지도 점으로 만든다 — 베트남 전용 jobCoords에 기대지 않는다(#1171).
+  const mapView = koreaMapView(geocoded)
 
   return (
     <div style={{ background: '#f7f8fc', minHeight: '100vh' }}>
@@ -134,7 +128,7 @@ export default function KoreaJobDetail() {
           <InfoRow label="Đưa đón" value={yesNo(job.transportation)} />
         </div>
 
-        {geocoded.length > 0 && mapView && (
+        {mapView && (
           <div style={{ background: '#fff', borderRadius: '16px', padding: '20px', marginTop: '16px', boxShadow: '0 2px 12px rgba(0,0,0,0.08)' }}>
             <h2 style={{ fontSize: '15px', fontWeight: 700, marginBottom: '12px' }}>KHU VỰC LÀM VIỆC</h2>
             {geocoded.map((loc) => (

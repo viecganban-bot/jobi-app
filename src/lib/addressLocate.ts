@@ -1,6 +1,6 @@
 // 상세주소(번지·도로 등) 공고의 VietMap 주소 검색 판정 (2026-10-08 사용자 지시).
-// 관리자 Vị trí 탭 "Tìm theo địa chỉ chi tiết" 버튼이 쓴다 — 서버 API(/api/admin-vietmap)·하루 250회 안에서,
-// 공고 1곳당 Search 1회 + (번지와 도로명이 모두 맞는 결과가 정확히 1곳일 때만) Place 1회.
+// 서버 자동 위치 찾기(autoLocationResolver)가 ADDRESS_STRATEGY로 쓴다 — 공고 1곳당 Search 1회 + (번지와 도로명이 모두 맞는 결과가 정확히 1곳일 때만) Place 1회.
+// 예전 관리자 버튼의 일괄 실행용 캐시 키(공고 번호 4685·4721 예외 포함)는 일괄 실행과 함께 지웠다(2026-12-13).
 // 자동 승인은 번지 + 도로명이 검색 결과에 그대로 있고, 공고 주소의 phường/xã 또는 quận/huyện이 맞을 때만. 나머지는 핀 없음.
 // 행정구역은 공고 주소에 적힌 이름(2025 개편 전 옛 xã·huyện 이름)을 그대로 질의와 비교에 쓴다 — 새 이름으로 바꾸지 않는다.
 import { addressMatch, normalizePlaceText } from './locationCandidateMatch'
@@ -26,15 +26,6 @@ export function pickAddressHit(address: string, hits: unknown): { hit: Hit | nul
 
 export const ADDRESS_APPROVAL_NOTE = 'Tự động duyệt: số nhà + tên đường khớp chính xác với kết quả VietMap và phường/xã hoặc quận/huyện (tên cũ ghi trong tin) khớp.'
 
-const ADDRESS_CACHE_RETRY_VERSION = 'address-v2'
-const ADDRESS_CACHE_RETRY_JOB_IDS = new Set([4685, 4721])
-
-/** 파서 보정 뒤 재조회가 필요한 두 공고만 새 캐시 키를 쓴다. 다른 공고와 기존 캐시는 그대로 유지한다. */
-export function addressCacheKey(address: string, jobId: number): string {
-  const base = `addr|${normalizePlaceText(`${parseStreetAddress(address).street} ${districtOf(address)}`)}`
-  return ADDRESS_CACHE_RETRY_JOB_IDS.has(jobId) ? `${base}|${ADDRESS_CACHE_RETRY_VERSION}|job-${jobId}` : base
-}
-
 export function judgeAddressPois(job: { address: string }, found: SearchedPlaces): Judgement {
   if (found.multipleExact) return { approvePoi: null, reason: 'multiple_exact' }
   const poi = found.pois[0]
@@ -44,12 +35,10 @@ export function judgeAddressPois(job: { address: string }, found: SearchedPlaces
 }
 
 export const ADDRESS_STRATEGY: LocateStrategy = {
-  requireCompany: false,
   precheck(address) {
     if (hasConflictingProvinces(address)) return 'address_conflict'
     return parseStreetAddress(address).searchable ? null : 'no_house_number'
   },
-  cacheKey: (_company, address, jobId) => addressCacheKey(address, jobId),
   searchText: (_company, address) => `${parseStreetAddress(address).street}, ${districtOf(address)}`.trim(),
   pick: (_company, address, hits) => pickAddressHit(address, hits),
   judge: (_company, job, found) => judgeAddressPois(job, found),

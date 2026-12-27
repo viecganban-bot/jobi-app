@@ -39,6 +39,7 @@ import {
 import { toAppJobId } from '../lib/jobId'
 import type { Job, JobCategory } from '../types/job'
 import './jobAlerts.css'
+import { T } from '../lib/i18n'
 
 /**
  * 로그인 구직자용 "희망조건 저장 → 매칭 → 알림" 패널(1차). 조건은 서버
@@ -335,7 +336,7 @@ function PreferenceForm({
                   checked={draft.categories.includes(c)}
                   onChange={() => setDraft({ ...draft, categories: toggle(draft.categories, c) })}
                 />
-                {CATEGORY_LABELS[c]}
+                <T>{CATEGORY_LABELS[c]}</T>
               </label>
             ))}
           </div>

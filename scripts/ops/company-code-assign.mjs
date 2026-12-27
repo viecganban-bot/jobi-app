@@ -2,11 +2,12 @@
 // 사용: SUPABASE_DB_URL=… APPLY=0|1 node --experimental-strip-types --import ./scripts/ts-extensionless-register.mjs scripts/ops/company-code-assign.mjs
 //  - 대상: 공개 공고 전체(기존 공고 포함 — Lee 지시). 보류·숨김 공고는 뺀다(Lee: 해결될 때까지 놔둠).
 //  - 공고 내용·화면·공개 여부는 바꾸지 않는다. 회사 코드표(job_companies·names·phones·branches)와 local_jobs.company_id·company_branch_id만 쓴다.
-//  - 규칙은 src/lib/jobIdentity.ts 하나(companyCore·businessKind·kindsCompatible·phoneKeys). 공고 번호 지정 없음.
+//  - 규칙은 src/lib/jobIdentity.ts 하나(companyCore·businessKind·kindsCompatible·phoneKeys), 지점 값은 등록 때와 같은 addressReader.companyBranch. 공고 번호 지정 없음.
 //  - APPLY=0(기본): 한 트랜잭션으로 해 보고 결과만 찍고 되돌린다. APPLY=1: 적용.
 import pg from 'pg'
 import { appendFileSync } from 'node:fs'
 import { companyCore, businessKind, kindsCompatible, phoneKeys } from '../../src/lib/jobIdentity.ts'
+import { companyBranch } from '../../src/lib/addressReader.ts'
 
 const { SUPABASE_DB_URL } = process.env
 if (!SUPABASE_DB_URL) { console.error('SUPABASE_DB_URL 필요'); process.exit(2) }
@@ -20,11 +21,12 @@ let failed = false
 try {
   await client.query('begin')
   const { rows: jobs } = await client.query(
-    `select id, title, company, category, subcategory, employer_phone, contact_zalo, company_id, company_branch_id
+    `select id, title, company, location, category, subcategory, employer_phone, contact_zalo, company_id, company_branch_id
        from public.local_jobs where active and not coalesce(admin_hidden, false) order by id`)
   const stat = { coded: 0, unchanged: 0, newCompany: 0, skipped: 0 }
   for (const j of jobs) {
-    const { core, branch } = companyCore(j.company)
+    const { core } = companyCore(j.company)
+    const branch = companyBranch(j.company, j.location)   // 등록 때(applyDuplicateVerdict)와 같은 지점 값 한 곳 — 지점명이 없으면 지점 주소
     const kind = businessKind(j) || null
     const phones = phoneKeys(j.employer_phone, j.contact_zalo)
     let company = null
@@ -57,7 +59,7 @@ try {
     const { rows: br } = await client.query('select id from public.job_company_branches where company_id = $1 and branch = $2', [company.id, branch])
     const branchId = br[0].id
     if (Number(j.company_id) === Number(company.id) && Number(j.company_branch_id) === Number(branchId)) { stat.unchanged++; continue }
-    await client.query('update public.local_jobs set company_id = $2, company_branch_id = $3 where id = $1', [j.id, company.id, branchId])
+    await client.query('select public.job_judgment_write($1, $2::jsonb)', [j.id, JSON.stringify({ company_id: Number(company.id), company_branch_id: Number(branchId) })])   // 기계 배정 칸 쓰기 입구(#1171 B단계)
     stat.coded++
     out.push(`- sb-${j.id} → 회사 #${company.id} ${core || '(번호로 찾음)'} [${company.kind ?? '-'}] / 지점 "${branch || '-'}" | ${j.company ?? ''}`)
   }

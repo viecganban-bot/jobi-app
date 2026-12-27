@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { Building2 } from 'lucide-react'
 import type { NearbyState } from './map/HomeMapTypes'
 import { FACILITY_CATEGORIES, NEARBY_RADII_M, type NearbyRadius, type NearbySummary } from '../../lib/nearbyFacilities'
+import { T } from '../../lib/i18n'
 
 const KIND_DOT: Record<string, string> = {
   restaurant: '#f97316', convenience: '#a855f7', cafe: '#b45309', pharmacy: '#0ea5e9', clinic: '#ef4444',
@@ -48,7 +49,7 @@ export function NearbySummaryView({ summary, title, footer }: {
       </ul>
       {nearestList.length > 0 && (
         <div className="hme-life__nearest">
-          <div className="hme-life__sub">Gần nhất</div>
+          <div className="hme-life__sub"><T>Gần nhất</T></div>
           <ul>
             {nearestList.map((c) => (
               <li key={c.key}>
@@ -74,7 +75,7 @@ export function NearbySummaryView({ summary, title, footer }: {
           <button type="button" className="hme-more-link" onClick={() => setShowAllWork((v) => !v)}>{showAllWork ? 'Thu gọn' : `Xem tất cả ${work.length}`}</button>
         )}
       </div>
-      <p className="hme-life__note">Theo dữ liệu bản đồ VietMap, có thể chưa đầy đủ.</p>
+      <p className="hme-life__note"><T>Theo dữ liệu bản đồ VietMap, có thể chưa đầy đủ.</T></p>
       {footer}
     </section>
   )
@@ -84,16 +85,16 @@ export default function NearbyLifePanel({ state, jobId }: { state: NearbyState; 
   if (state.status === 'unavailable') {
     return (
       <section className="hme-life" aria-label="Quanh nơi làm việc">
-        <h4 className="hme-life__title">Quanh nơi làm việc</h4>
-        <p className="hme-life__note">Bản đồ dự phòng hiện tại chưa hỗ trợ xem tiện ích xung quanh.</p>
+        <h4 className="hme-life__title"><T>Quanh nơi làm việc</T></h4>
+        <p className="hme-life__note"><T>Bản đồ dự phòng hiện tại chưa hỗ trợ xem tiện ích xung quanh.</T></p>
       </section>
     )
   }
   if (state.status !== 'ready' || state.jobId !== jobId) {
     return (
       <section className="hme-life" aria-label="Quanh nơi làm việc" aria-busy="true">
-        <h4 className="hme-life__title">Quanh nơi làm việc</h4>
-        <p className="hme-life__note">Đang tải tiện ích xung quanh trên bản đồ…</p>
+        <h4 className="hme-life__title"><T>Quanh nơi làm việc</T></h4>
+        <p className="hme-life__note"><T>Đang tải tiện ích xung quanh trên bản đồ…</T></p>
       </section>
     )
   }

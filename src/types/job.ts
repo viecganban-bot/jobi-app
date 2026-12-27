@@ -118,12 +118,23 @@ export interface Job {
   occupationCode?: string
   /** local_jobs.occupation_evidence — 위 코드를 붙인 원문 글자 그대로. */
   occupationEvidence?: string
+  /** 복수 직무 공고의 모집 직무 공식 코드 전부(읽을 때 계산, lib/jobRoles). 없으면 occupationCode 하나. 저장하지 않는다. */
+  roleCodes?: string[]
+  /** 대표 모집 직무 코드(인원 많은 순 → 나열 순서, lib/jobRoles). */
+  primaryRoleCode?: string
+  /** local_jobs.representative_image_id — 고정 배정된 대표 이미지 번호(data/industry-photos/manifest.json의 id). 없으면 그때그때 계산. */
+  representativeImageId?: string
+  /** 사진 분류(AI가 원문 전체에서 읽은 근무환경·생산 제품) — local_jobs.photo_class. 사진 배정은 이 값만 쓴다. */
+  photoClass?: unknown
   salary: string
   location: string
   description: string
   postedAt: string
   employerPhone: string
   zalo?: string
+  /** 공개 공고에는 번호가 없고 연락 가능 여부만 있다 — 번호는 버튼을 누를 때 한 건씩(lib/jobContact, 대표 2026-12-22) */
+  hasContact?: boolean
+  hasPhone?: boolean
   applicationDeadline: string
   urgent?: boolean
   hours?: string

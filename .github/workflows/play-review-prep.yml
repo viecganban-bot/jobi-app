@@ -1,0 +1,148 @@
+name: Play 심사 준비 (수동 — 심사용 계정 2개 준비·로그인 검증 / 앱→웹 광고 관찰)
+# #1031 11 (대표 2026-12-03). 기존 운영 E2E(employer-seeker-e2e)와 같은 방식을 쓰는 수동 실행만 한다. 공고를 만들거나 공개하지 않는다.
+# accounts: 심사용 구직자·기업 계정(이메일 vgb-review-*@example.invalid, app_metadata.play_review)을 관리자 계정 생성 경로로 준비하고 실제 앱 화면 로그인까지 확인한다.
+#           비밀번호는 대표가 ops-keys 환경 비밀값 PLAY_REVIEW_PASSWORD로 넣은 값(출력 안 함). 일회용 시험 계정 정리 절차(vgb-e2e-*)와 표식·이메일이 달라 그 정리가 이 계정을 지우지 않는다.
+# ads:      앱(/app/)에서 웹으로 나가는 링크가 광고 없이 열리고(광고 서버 요청·스크립트·칸·쿠키 0) 일반 웹 방문의 광고는 그대로인지 운영 화면에서 검증한다(열쇠·로그인 없음, 읽기 전용, 대표 2026-12-04 B안).
+# store:    Google Play 등록용 실제 운영 앱 화면 스크린샷(1080×1920 JPEG)과 1024×500 홍보 이미지를 만들어 artifact로 올린다(열쇠·로그인 없음, 가짜 화면 없음, 자동 업로드 없음).
+# final:    출시 전 앱 점검(대표 2026-12-04) — 실제 운영 앱(/app)을 휴대폰 크기 브라우저로 열어 첫 표시 속도·탭 전환·빈 화면·뒤로 가기·화면 불러오기 실패 안내·오프라인 안내(HTTP 200)·연결 복구·전화/Zalo/지도 링크 형식을 보고,
+#           심사용 구직자 계정으로 로그인 유지(새로고침·앱 다시 열기)·로그아웃을 확인한다(읽기 전용, 공고 생성 없음, 비밀번호 출력 없음). 실제 기기에서만 되는 항목은 #1031 실기기 목록.
+# v3:       V3 확정 시안(docs/design/app-v3.html)의 화면 틀 글자가 운영 앱에 있는지 대조한다(심사용 계정 로그인 화면 포함, 읽기 전용, 값 저장·제출 없음, 모양 일치는 판정하지 않음 — 대표가 Preview·실기기로 확인).
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: 'accounts(심사용 계정) / ads(앱→웹 광고 없음 검증) / store(스토어 스크린샷·1024×500 홍보 이미지) / final(출시 전 앱 점검: 속도·빈 화면·로그인 유지·오프라인 복구·전화/Zalo/지도 링크) / v3(V3 확정 시안과 운영 앱 화면 글자 대조: 로그인 화면 포함) / both(accounts+ads)'
+        required: true
+        default: both
+        type: choice
+        options: [accounts, ads, store, final, v3, both]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-review-prep
+  cancel-in-progress: false
+
+jobs:
+  accounts:
+    if: ${{ inputs.step == 'accounts' || inputs.step == 'both' }}
+    environment: ops-keys  # S4: 운영 열쇠는 master에서만 받는 환경(브랜치·PR 코드에는 안 줌)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: https://edhuesdnuxlbcfephutq.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      PLAY_REVIEW_PASSWORD: ${{ secrets.PLAY_REVIEW_PASSWORD }}
+      E2E_BASE_URL: https://www.viecganban.vn
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: 심사용 계정 준비·로그인 검증
+        run: node scripts/ops/play-review-accounts.mjs
+
+  final:
+    if: ${{ inputs.step == 'final' }}
+    environment: ops-keys  # 심사용 구직자 계정 비밀번호(PLAY_REVIEW_PASSWORD)만 받는다 — 운영 DB 열쇠는 주지 않음
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BASE_URL: https://www.viecganban.vn
+      OUT_DIR: app-resilience
+      PLAY_REVIEW_PASSWORD: ${{ secrets.PLAY_REVIEW_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: 출시 전 앱 점검(속도·빈 화면·로그인 유지·오프라인 복구·연락 링크)
+        run: node scripts/ops/app-resilience-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-resilience
+          path: app-resilience/
+          if-no-files-found: ignore
+
+  v3:
+    if: ${{ inputs.step == 'v3' }}
+    environment: ops-keys  # 심사용 계정 비밀번호(PLAY_REVIEW_PASSWORD)만 받는다 — 운영 DB 열쇠는 주지 않음
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BASE_URL: https://www.viecganban.vn
+      OUT_DIR: app-v3-compare
+      PLAY_REVIEW_PASSWORD: ${{ secrets.PLAY_REVIEW_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: V3 시안 글자 대조
+        run: node scripts/ops/app-v3-compare.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-v3-compare
+          path: app-v3-compare/
+          if-no-files-found: ignore
+
+  ads:
+    if: ${{ inputs.step == 'ads' || inputs.step == 'both' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE_URL: https://www.viecganban.vn
+      SCREENSHOT_DIR: web-ad-probe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: 앱→웹 링크 광고 없음 검증 + 일반 웹 광고 유지 대조
+        run: node scripts/ops/web-ad-probe.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-ad-probe
+          path: web-ad-probe/
+          if-no-files-found: ignore
+
+  store:
+    if: ${{ inputs.step == 'store' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE_URL: https://www.viecganban.vn
+      OUT_DIR: play-store-assets
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: 스토어 스크린샷·홍보 이미지 만들기(구조 점검 통과한 실제 운영 화면만)
+        run: node scripts/ops/play-store-assets.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: play-store-assets
+          path: play-store-assets/
+          if-no-files-found: ignore
+          retention-days: 30

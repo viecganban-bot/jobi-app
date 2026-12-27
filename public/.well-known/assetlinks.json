@@ -1,0 +1,14 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "vn.viecganban.app",
+      "sha256_cert_fingerprints": [
+        "78:58:7B:F6:29:45:B8:EB:33:59:EE:42:8B:6B:87:E3:92:F0:A3:3B:61:18:B5:90:40:AD:C8:E3:D0:EA:2C:CA",
+        "9A:DB:BF:16:DD:AB:01:D3:D1:AE:A4:79:85:E5:40:77:E1:ED:74:61:44:FE:0C:7D:32:08:80:44:03:4B:30:F2",
+        "1E:3C:0B:16:DC:C5:C4:C2:CE:CB:AD:59:4D:72:DE:D0:44:5C:C9:9A:17:AB:2A:6C:08:39:5C:7E:32:73:CE:0F"
+      ]
+    }
+  }
+]

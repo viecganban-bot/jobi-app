@@ -1,5 +1,5 @@
 // AI 칸·복리후생 판정 안전장치 시험 — AI가 무엇을 답해도 목록·원문 밖은 버린다.
-import { guardAiResult, lineKey, buildPrompt, jobFlagCodes, ruleConfirmedFlags } from './aiClassifyGuard.ts'
+import { guardAiResult, lineKey, buildPrompt, jobFlagCodes, appliedFlags } from './aiClassifyGuard.ts'
 import { buildDescriptionFromSources } from './jobDescriptionBuild.ts'
 function assert(ok: boolean, name: string) { if (!ok) throw new Error(name) }
 
@@ -51,19 +51,29 @@ assert(jobFlagCodes(found, multiRole).join(',') === 'shuttle_bus', 'multi-role j
 assert(jobFlagCodes(found, 'Quyền lợi\nBao ăn 2 bữa').join(',') === 'shuttle_bus,meal_provided', 'single-role job keeps meal flag')
 assert(jobFlagCodes(found, 'CÔ RỬA BÁT FULL TIME — Bao ăn 2 bữa\nCÔ RỬA BÁT FULL TIME — Tháng nghỉ 4 ngày').join(',') === 'shuttle_bus,meal_provided', 'one role repeated is not multi-role')
 
-// Lee 2026-10-28 ②: AI는 제안만 — 원문 단어 규칙도 같은 뜻일 때만 공고 칸을 켠다.
+// Lee 2026-12-07 방법 변경: 낱말표에 없다는 이유만으로 AI 판정을 거부하지 않는다(검사를 통과한 판정은 공고 칸을 켠다).
+// 예전(2026-10-28 ②)에는 낱말표가 거부권을 가져 AI-only 셔틀 표현이 제안으로만 남았다 — 같은 실패가 5421·7485로 두 번 나와 방법을 바꿨다.
 const aiOnly = [{ code: 'shuttle_bus' as const, evidence: 'Công ty lo phương tiện đi lại hằng ngày' }, { code: 'meal_provided' as const, evidence: 'Bao ăn 2 bữa' }]
-assert(ruleConfirmedFlags(aiOnly, 'Quyền lợi\nBao ăn 2 bữa').join(',') === 'meal_provided', 'AI-only shuttle wording stays a suggestion; rule-confirmed meal is applied')
-assert(ruleConfirmedFlags(aiOnly, multiRole).length === 0, 'multi-role meal never becomes a global flag even when the rule agrees')
+assert(appliedFlags(aiOnly, 'Quyền lợi\nBao ăn 2 bữa').join(',') === 'shuttle_bus,meal_provided', 'AI wording outside the word list is applied when the AI guards pass')
+assert(appliedFlags(aiOnly, multiRole).join(',') === 'shuttle_bus', 'multi-role meal never becomes a global flag (shuttle still applies)')
+
+// 7485(2026-12-07): "Bao chỗ ăn, ở nếu muốn ở tại quán" — AI는 식사·숙소 제공으로 맞게 읽었는데 낱말표에 없어 칸이 꺼져 있던 사례. 조건부(희망자) 숙소도 숙소 제공이다.
+{
+  const t = 'Bao chỗ ăn, ở nếu muốn ở tại quán'
+  const r = guardAiResult({ benefits: [{ code: 'meal_provided', evidence: 'Bao chỗ ăn' }, { code: 'dormitory', evidence: t }] }, { lines: [], source: `Nhà hàng Bún Chả cần tuyển 2 nhân viên nướng chả\n${t}\nLiên hệ: 0912345678` })
+  assert(r.benefits.length === 2, '7485 AI evidence is in the source and not negated')
+  assert(appliedFlags(r.benefits, `Nhà hàng Bún Chả cần tuyển 2 nhân viên nướng chả\n${t}`).join(',') === 'dormitory,meal_provided', '7485 "Bao chỗ ăn, ở nếu muốn ở tại quán" turns dormitory and meal on')
+  console.log('aiClassifyGuard.test.ts: 7485 식사·숙소 제공 통과')
+}
 
 // #728 S7(5421): "Bao ăn ở"(숙식 제공)는 기숙사 — AI가 맞게 읽었는데 낱말표에 없어 버려지던 사례. 부정문은 여전히 버린다.
 {
   const dorm = [{ code: 'dormitory' as const, evidence: 'Bao ăn ở' }, { code: 'meal_provided' as const, evidence: 'Bao ăn ở' }]
-  assert(ruleConfirmedFlags(dorm, 'Tuyển phụ bếp\nBao ăn ở\nLương thoả thuận').includes('dormitory'), '5421 "Bao ăn ở" turns the dormitory flag on')
-  assert(!ruleConfirmedFlags([{ code: 'dormitory' as const, evidence: 'Hỗ trợ ăn ở' }], 'Hỗ trợ ăn ở').includes('dormitory'), '"Hỗ trợ ăn ở"(지원)는 모호해 규칙이 확정하지 않음 — AI 제안으로만 남음')
-  assert(!ruleConfirmedFlags([{ code: 'dormitory' as const, evidence: 'Hỗ trợ ăn ở: 1.000.000đ/tháng (trả tiền mặt)' }], 'Hỗ trợ ăn ở: 1.000.000đ/tháng (trả tiền mặt)').includes('dormitory'), 'cash "Hỗ trợ ăn ở: 1.000.000đ" is an allowance, not dormitory')
+  assert(appliedFlags(dorm, 'Tuyển phụ bếp\nBao ăn ở\nLương thoả thuận').includes('dormitory'), '5421 "Bao ăn ở" turns the dormitory flag on')
+  assert(!appliedFlags([{ code: 'dormitory' as const, evidence: 'Hỗ trợ ăn ở' }], 'Hỗ trợ ăn ở').includes('dormitory'), '"Hỗ trợ ăn ở"(지원)는 모호해 확정하지 않음 — AI 제안으로만 남음')
+  assert(!appliedFlags([{ code: 'dormitory' as const, evidence: 'Hỗ trợ ăn ở: 1.000.000đ/tháng (trả tiền mặt)' }], 'Hỗ trợ ăn ở: 1.000.000đ/tháng (trả tiền mặt)').includes('dormitory'), 'cash "Hỗ trợ ăn ở: 1.000.000đ" is an allowance, not dormitory')
   for (const t of ['Bao ăn ở, 2 bữa/ngày', 'Bao ăn ở (phòng 2 người)']) {
-    assert(ruleConfirmedFlags([{ code: 'dormitory' as const, evidence: t }], t).includes('dormitory'), `"${t}" is dormitory (number is not an amount)`)
+    assert(appliedFlags([{ code: 'dormitory' as const, evidence: t }], t).includes('dormitory'), `"${t}" is dormitory (number is not an amount)`)
   }
   const neg = guardAiResult({ benefits: [{ code: 'dormitory', evidence: 'bao ăn ở' }] }, { lines: [], source: 'Không bao ăn ở' })
   assert(neg.benefits.length === 0, 'negated "Không bao ăn ở" is still rejected')

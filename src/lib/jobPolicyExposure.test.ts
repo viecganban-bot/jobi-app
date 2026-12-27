@@ -25,7 +25,12 @@ for (const role of ['anonymous', 'employer-owner', 'admin']) {
       }),
     }
     return chain
-  } } as unknown as SupabaseClient
+  }, rpc: async (_fn: string, args: { p_ids: number[] }) => ({
+    // public_job_texts gives text only for public rows (security definer, active and not hidden).
+    data: rows.filter(row => args.p_ids.includes(row.id) && row.active && !row.admin_hidden)
+      .map(row => ({ id: row.id, description: row.description, description_html: null, has_contact: false })),
+    error: null,
+  }) } as unknown as SupabaseClient
   // RLS may return owner/admin hidden rows; public query must constrain them.
   const result = await fetchJobsData(client)
   if (result.jobsError || result.jobs.length !== 1 || result.jobs[0].id !== 'sb-1')

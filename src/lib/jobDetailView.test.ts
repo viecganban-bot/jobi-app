@@ -55,7 +55,7 @@ assert(same(contactOf({ employerPhone: '', zalo: undefined }), { phone: undefine
 assert(same(contactOf({ employerPhone: '0901 234 567', zalo: undefined }), { phone: '0901 234 567', zalo: '0901 234 567' }), 'zalo falls back to phone')
 assert(contactOf({ employerPhone: '0901', zalo: '0902' }).zalo === '0902', 'own zalo wins')
 
-assert(isGenericCompanyName('Nhà tuyển dụng Facebook') && isGenericCompanyName('') && isGenericCompanyName('Nhà Tuyển Dụng Ẩn Danh'), 'placeholder company names')
+assert(isGenericCompanyName('Nhà tuyển dụng Facebook') && isGenericCompanyName('') && isGenericCompanyName('Nhà Tuyển Dụng Ẩn Danh') && isGenericCompanyName('Chưa cung cấp tên công ty'), 'placeholder company names')
 assert(!isGenericCompanyName('Công ty TNHH Samsung') && !isGenericCompanyName('Nhà hàng Hoa Sen'), 'real company names are not generic')
 
 // 모집 중 기준(공개 조회·목록 공통): 상시·마감 당일은 열림, 하루라도 지나면 닫힘

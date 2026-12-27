@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { NavLink, useNavigate, useSearchParams } from 'react-router-dom'
+import { X } from 'lucide-react'
 import ApplyModal from '../components/ApplyModal'
 import JobCard from '../components/JobCard'
 import { NoPublicJobs } from '../components/NoPublicJobs'
@@ -15,8 +16,19 @@ import { buildRepresentativePageCopy, isRepresentativeCandidate, normalizeSearch
 import { loadApplications } from '../lib/applicationsStorage'
 import { loadSavedJobIds, toggleSavedJobId } from '../lib/storage'
 import type { Job, JobCategory } from '../types/job'
+import { T, useT } from '../lib/i18n'
+import { applyNear, distanceBand, formatDistance, nearConditions, parseNear, writeNear, type NearQuery } from '../lib/nearSearch'
+import '../components/home/nearHome.css'
+import './jobSearch.css'
+import { MapPin } from 'lucide-react'
+import { mapVisit, type MapVisit } from '../lib/mapOrigin'
+import { useFirstPublished } from '../lib/useFirstPublished'
 
 const PAGE_SIZE_OPTIONS = [20, 50, 100] as const
+const noPlace: MapVisit = { origin: null, viewport: null, bounds: null }
+const noSubscribe = () => () => {}
+const thisPlace = () => mapVisit
+const serverPlace = () => noPlace
 const ALL_REGIONS = REGION_MACRO_TABS.flatMap((t) => t.provinces)
 
 /**
@@ -32,6 +44,7 @@ const ALL_REGIONS = REGION_MACRO_TABS.flatMap((t) => t.provinces)
  * 링크 등 기존 딥링크와 어휘를 맞추기 위함).
  */
 export function JobSearchPage() {
+  const tr = useT()
   const { jobs } = useJobs()
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -68,6 +81,10 @@ export function JobSearchPage() {
     return Number.isInteger(n) && n > 0 ? n : 1
   })
 
+  // 메인 '내 주변 일자리'의 전체 보기에서 넘어온 위치·반경·조건(대표 2026-12-23). 메인과 같은 함수로 거른다.
+  const [near, setNear] = useState<NearQuery | null>(() => parseNear(queryString))
+  const published = useFirstPublished()
+
   const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set(loadSavedJobIds(user?.id)))
   const [appliedIds, setAppliedIds] = useState<Set<string>>(new Set())
   useEffect(() => {
@@ -103,8 +120,9 @@ export function JobSearchPage() {
     if (sortMode !== 'none') params.set('sort', sortMode)
     if (pageSize !== 20) params.set('pageSize', String(pageSize))
     if (page !== 1) params.set('page', String(page))
+    if (near) writeNear(params, near)
     return params.toString()
-  }, [search, category, subcategory, selectedCity, brandFilter, urgentOnly, todayOnly, jobDurations, pledgeOnly, sortMode, pageSize, page])
+  }, [search, category, subcategory, selectedCity, brandFilter, urgentOnly, todayOnly, jobDurations, pledgeOnly, sortMode, pageSize, page, near])
 
   // Header navigation/back may change the query while this page stays mounted.
   // Apply external URLs first; never overwrite them with the previous filter state.
@@ -116,6 +134,7 @@ export function JobSearchPage() {
     setSearch(next.search); setCategory(next.category); setSubcategory(next.subcategory)
     setSelectedCity(next.selectedCity); setBrandFilter(next.brandFilter)
     setUrgentOnly(next.urgentOnly); setTodayOnly(next.todayOnly); setSortMode(next.sortMode)
+    setNear(parseNear(queryString))
     setJobDurations(next.jobDurations ?? []); setPledgeOnly(next.pledgeOnly ?? false)
     const n = Number(searchParams.get('pageSize'))
     setPageSize(PAGE_SIZE_OPTIONS.includes(n as 20 | 50 | 100) ? n : 20)
@@ -142,12 +161,22 @@ export function JobSearchPage() {
   const preferredCategories = useMemo(() => computePreferredCategories(jobs, savedIds, appliedIds), [jobs, savedIds, appliedIds])
 
   const searchParamsObj: JobSearchParams = { search, category, subcategory, urgentOnly, todayOnly, selectedCity, brandFilter, sortMode, jobDurations, pledgeOnly }
+  // 서버는 고른 위치를 모른다: 서버가 그린 화면을 이어받는 첫 순간만 빈 값, 바로 이 창에 기억한 위치로 다시 그린다.
+  const place = useSyncExternalStore(noSubscribe, thisPlace, serverPlace)
+  const nearResult = useMemo(() => near ? applyNear(jobs, near, place, published) : null, [jobs, near, place, published])
   const filtered = useMemo(
-    () => filterAndSortJobs(jobs, searchParamsObj, preferredCategories),
+    () => {
+      const list = filterAndSortJobs(nearResult ? nearResult.entries.map((e) => e.job) : jobs, searchParamsObj, preferredCategories)
+      if (!nearResult || !near?.byDistance || sortMode !== 'none') return list
+      const km = new Map(nearResult.entries.map((e) => [e.job.id, e.distanceKm ?? Number.POSITIVE_INFINITY]))
+      return [...list].sort((a, b) => km.get(a.id)! - km.get(b.id)!)
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [jobs, search, category, subcategory, urgentOnly, todayOnly, selectedCity, brandFilter, sortMode, jobDurations, pledgeOnly, preferredCategories],
+    [jobs, nearResult, near, search, category, subcategory, urgentOnly, todayOnly, selectedCity, brandFilter, sortMode, jobDurations, pledgeOnly, preferredCategories],
   )
 
+  // 메인에서 위치(반경·지도 화면)를 정하고 온 목록에는 지역 칸이 필요 없다. 위치 조건을 지우면 다시 나온다
+  const placeChosen = !!near && near.scope !== 'all' && !nearResult?.lost && !selectedCity
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const clampedPage = Math.min(page, totalPages)
   const visible = useMemo(
@@ -155,11 +184,22 @@ export function JobSearchPage() {
     [filtered, clampedPage, pageSize],
   )
 
+  // 가까운 순(대표 2026-12-25): 공고마다 거리를 적고, 1km 안 · 1~2km … 구간으로 나눈다. 기준 위치가 있을 때만
+  const kmOf = useMemo(() => new Map((nearResult?.origin ? nearResult.entries : []).flatMap((e) => e.distanceKm === null ? [] : [[e.job.id, e.distanceKm] as const])), [nearResult])
+  const byDistance = !!near?.byDistance && sortMode === 'none' && kmOf.size > 0
+  const bandOf = (id: string) => {
+    const km = kmOf.get(id)
+    if (!byDistance || km === undefined) return ''
+    const { from, to } = distanceBand(km, near?.filters.radiusKm ?? null)
+    return from === 0 ? tr('Trong # km').replace('#', String(to)) : to === null ? tr('Trên # km').replace('#', String(from)) : `${from} – ${to} km`
+  }
+
   const clearFilters = () => {
+    setNear(null)
     setSearch(''); setCategory('all'); setSubcategory(''); setSelectedCity(null)
     setJobDurations([]); setPledgeOnly(false); setBrandFilter(null); setUrgentOnly(false); setTodayOnly(false); setSortMode('none'); setPage(1)
   }
-  const activeFilterCount = (search ? 1 : 0) + (category !== 'all' ? 1 : 0) + (subcategory ? 1 : 0)
+  const activeFilterCount = (near ? 1 : 0) + (search ? 1 : 0) + (category !== 'all' ? 1 : 0) + (subcategory ? 1 : 0)
     + (selectedCity ? 1 : 0) + (brandFilter ? 1 : 0) + (urgentOnly ? 1 : 0) + (todayOnly ? 1 : 0) + (sortMode !== 'none' ? 1 : 0) + (jobDurations.length ? 1 : 0) + (pledgeOnly ? 1 : 0)
 
   // 2026-09-22 지시 — 대표 업직종/지역 페이지는 H1을 실제 필터명+실제
@@ -174,11 +214,11 @@ export function JobSearchPage() {
     : null
 
   return (
-    <div className="page jobs-menu-page">
+    <div className="page jobs-menu-page job-search-page">
       <header className="page-header">
         <h1 className="page-header__title">{representativeCopy?.h1 ?? 'Tìm việc làm'}</h1>
         <p className="page-header__lead">
-          Tìm kiếm và lọc toàn bộ tin tuyển dụng đang hoạt động trên Việc gần Bạn.
+          Tìm kiếm và lọc toàn bộ tin tuyển dụng đang hoạt động trên Việc gần tôi.
         </p>
       </header>
 
@@ -201,7 +241,7 @@ export function JobSearchPage() {
           aria-label="Ngành nghề"
         >
           <option value="all">Tất cả ngành nghề</option>
-          {ALL_CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}
+          {ALL_CATEGORIES.map((c) => <option key={c} value={c}>{tr(CATEGORY_LABELS[c])}</option>)}
         </select>
         {category !== 'all' && SUBCATEGORY_LABELS[category] && (
           <select
@@ -214,7 +254,7 @@ export function JobSearchPage() {
             {Object.entries(SUBCATEGORY_LABELS[category]!).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         )}
-        <select
+        {!placeChosen && <select
           className="home-category-panel__select"
           value={selectedCity ?? ''}
           onChange={(e) => updateFilter(setSelectedCity)((e.target.value || null) as JobRegionId | null)}
@@ -222,13 +262,18 @@ export function JobSearchPage() {
         >
           <option value="">Tất cả khu vực</option>
           {ALL_REGIONS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-        </select>
+        </select>}
         <select
           className="home-category-panel__select"
-          value={sortMode}
-          onChange={(e) => updateFilter(setSortMode)(e.target.value as 'none' | 'salary' | 'recommended')}
+          value={sortMode === 'none' && near?.byDistance ? 'distance' : sortMode}
+          onChange={(e) => {
+            const v = e.target.value as 'none' | 'salary' | 'recommended' | 'distance'
+            if (near) setNear({ ...near, byDistance: v === 'distance' })
+            updateFilter(setSortMode)(v === 'distance' ? 'none' : v)
+          }}
           aria-label="Sắp xếp"
         >
+          {near?.scope === 'radius' && <option value="distance">Gần bạn nhất</option>}
           <option value="none">Mới nhất</option>
           <option value="salary">Lương cao</option>
           <option value="recommended">Gợi ý cho bạn</option>
@@ -252,6 +297,15 @@ export function JobSearchPage() {
         </label>
       </div>
 
+      {near && (
+        <div className="near-conditions" aria-label="Điều kiện từ bản đồ">
+          {nearConditions(near).map((c) => (
+            <button key={c.key} type="button" onClick={() => { setNear(c.without); setPage(1) }}><T>{c.label}</T><X size={13} aria-label="Bỏ điều kiện" /></button>
+          ))}
+          {nearResult?.lost && place === mapVisit && <p role="status"><T>Vị trí đã chọn không còn được lưu sau khi tải lại trang — đang hiển thị mọi khu vực.</T> <NavLink to="/" className="near-link"><T>Chọn lại vị trí</T></NavLink></p>}
+        </div>
+      )}
+
       <div className="jm-urgent-toolbar">
         <p className="jm-result-count">
           Tổng {filtered.length} việc làm
@@ -266,7 +320,7 @@ export function JobSearchPage() {
             onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1) }}
             aria-label="Số lượng hiển thị"
           >
-            {PAGE_SIZE_OPTIONS.map((n) => <option key={n} value={n}>{n} tin/trang</option>)}
+            {PAGE_SIZE_OPTIONS.map((n) => <option key={n} value={n}>{n}{tr(' tin/trang')}</option>)}
           </select>
         </div>
       </div>
@@ -282,17 +336,22 @@ export function JobSearchPage() {
       ) : (
         <>
           <div className="home-jobs-grid">
-            {visible.map((job) => (
-              <NavLink key={job.id} className="home-card-wrap" to={`/viec-lam/${job.id}`}>
-                <JobCard job={job} isApplied={isApplied(job.id)} onApply={handleApply} isSaved={savedIds.has(job.id)} onToggleSave={handleToggleSave} />
+            {visible.map((job, i) => (
+              <Fragment key={job.id}>
+              {bandOf(job.id) && (i === 0 || bandOf(visible[i - 1].id) !== bandOf(job.id)) && (
+                <h2 className="job-search-band"><MapPin size={18} aria-hidden />{bandOf(job.id)} <span>{filtered.filter((j) => bandOf(j.id) === bandOf(job.id)).length}{tr(' việc')}</span></h2>
+              )}
+              <NavLink className="home-card-wrap" to={`/viec-lam/${job.id}`}>
+                <JobCard job={job} distance={kmOf.has(job.id) ? formatDistance(kmOf.get(job.id)!) : undefined} isApplied={isApplied(job.id)} onApply={handleApply} isSaved={savedIds.has(job.id)} onToggleSave={handleToggleSave} />
               </NavLink>
+              </Fragment>
             ))}
           </div>
           {totalPages > 1 && (
-            <nav className="jm-urgent-toolbar" aria-label="Phân trang" style={{ justifyContent: 'center', gap: 8 }}>
+            <nav className="jm-urgent-toolbar job-search-pages" aria-label="Phân trang" style={{ justifyContent: 'center', gap: 8 }}>
               <button type="button" className="btn btn--sm btn--ghost" disabled={clampedPage <= 1} onClick={() => setPage(clampedPage - 1)}>← Trước</button>
-              <span>Trang {clampedPage} / {totalPages}</span>
-              <button type="button" className="btn btn--sm btn--ghost" disabled={clampedPage >= totalPages} onClick={() => setPage(clampedPage + 1)}>Sau →</button>
+              <span>{tr('Trang')} {clampedPage} / {totalPages}</span>
+              <button type="button" className="btn btn--sm btn--ghost" disabled={clampedPage >= totalPages} onClick={() => setPage(clampedPage + 1)}>{tr('Sau →')}</button>
             </nav>
           )}
         </>

@@ -1,0 +1,75 @@
+/* 단계 마법사(V3 시안 d11 CV 3단계·d13 공고 등록 6단계) — 클래스는 모두 app- 로 시작한다(boundary.test.ts).
+   수치는 docs/design/app-v3.html 원본: .hd2(56px 상단바)·.stp(막대 4px)·.stl(단계 글자 13px)·.fld/.inp(라벨 13px 700, 입력 12px 둥근 테두리 #d9dde3, 패딩 13px 14px)·.chk(22px 상자)·.chip.red·.cta(14px 둥근 빨강, 15px 패딩, 16px 700). */
+.app-shell--wizard .app-screen { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+
+.app-wz__head { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px 0 8px; background: #fff; }
+.app-wz__title { flex: 1; margin: 0; font-size: 18px; font-weight: 700; }
+.app-wz__count { font-size: 13px; color: #6b7280; }
+.app-wz__bars { display: flex; align-items: center; gap: 6px; padding: 4px 16px 12px; }
+.app-wz__bars i { flex: 1; height: 4px; border-radius: 2px; background: #e5e7eb; }
+.app-wz__bars i.app-on { background: #e53935; }
+.app-wz__label { margin: 0; padding: 0 16px 10px; font-size: 13px; color: #6b7280; }
+.app-wz__label b { color: #e53935; font-weight: 700; }
+
+/* 입력 칸: 라벨 13px 700, 필수 * 빨강, 둥근 12px 테두리 */
+.app-wz .app-form { gap: 0; padding: 0 16px 8px; }
+.app-wz .app-field { gap: 7px; margin-bottom: 16px; font-size: 13px; font-weight: 700; }
+.app-wz .app-field > span { font-size: 13px; font-weight: 700; }
+.app-wz .app-pj__req { color: #e53935; font-weight: 400; }
+.app-wz .app-field input:not([type='checkbox']):not([type='file']), .app-wz .app-field select, .app-wz .app-field textarea {
+  min-height: 0; padding: 13px 14px; border: 1px solid #d9dde3; border-radius: 12px; font: inherit; font-size: 14.5px; font-weight: 400; color: #111827; background: #fff; width: 100%;
+}
+.app-wz .app-field textarea { min-height: 112px; }
+.app-wz .app-field input::placeholder, .app-wz .app-field textarea::placeholder { color: #9ca3af; }
+.app-wz .app-field input[type='file'] { font-size: 13px; font-weight: 400; }
+.app-wz .app-cv__sec { padding: 0; border: 0; border-radius: 0; background: none; gap: 0; margin-bottom: 8px; }
+.app-wz .app-cv__sec h2 { margin: 0 0 8px; font-size: 13px; font-weight: 700; }
+.app-wz .app-cv__item { background: none; border-radius: 12px; margin-bottom: 8px; }
+.app-wz .app-cv__tags { margin-bottom: 8px; }
+.app-wz .app-cv__addrow input { flex: 1; padding: 13px 14px; border: 1px solid #d9dde3; border-radius: 12px; font: inherit; font-size: 14.5px; }
+.app-wz .app-btn--ghost { border-radius: 12px; }
+.app-wz .app-cv__photo-box { border: 1.5px dashed #c2c7d0; background: #fff; border-radius: 14px; }
+
+/* 선택 알약(V3 .chip.red): 켜진 것은 빨간 테두리·연한 빨강 배경 */
+.app-wz .app-chip-row--wrap { gap: 8px; }
+.app-wz .app-chip { padding: 9px 14px; font-size: 13.5px; border-radius: 12px; }
+.app-wz .app-chip.app-on { background: #fff1f0; border-color: #e53935; color: #d32f2f; font-weight: 600; }
+
+/* 확인 상자(V3 .chk): 22px, 켜면 빨강 */
+.app-wz .app-pj__check { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 14.5px; font-weight: 400; }
+.app-wz .app-pj__check input[type='checkbox'] { appearance: none; -webkit-appearance: none; flex: none; width: 22px; height: 22px; min-height: 0; padding: 0; margin: 0; border: 2px solid #cfd4dc; border-radius: 6px; background: #fff center / 14px no-repeat; }
+.app-wz .app-pj__check input[type='checkbox']:checked { background-color: #e53935; border-color: #e53935; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E"); }
+.app-wz .app-pj__check input[type='checkbox']:disabled { opacity: .5; }
+.app-wz .app-pj { gap: 0; }
+.app-wz .app-pj__sec { gap: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.app-wz .app-pj__pair { display: flex; gap: 8px; }
+.app-wz .app-pj__pair > * { flex: 1; min-width: 0; }
+.app-wz .app-pj__count { align-self: flex-end; font-size: 11.5px; font-weight: 400; color: #9ca3af; }
+.app-wz .app-cv__hint { margin: 0 16px 12px; padding: 0; }
+
+/* 하단 고정 바(V3 .barc/.cta) */
+.app-wz__bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; display: flex; gap: 8px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: #fff; border-top: 1px solid #e8ebf0; }
+.app-wz__bar .app-btn { flex: 1; min-height: 0; padding: 15px 4px; border-radius: 14px; font-size: 16px; font-weight: 700; }
+.app-wz__bar .app-btn--primary { flex: 1.3; }
+.app-wz__bar .app-btn--ghost { background: #fff; border: 1px solid #d9dde3; color: #111827; }
+
+/* CV 완료(V3 d11_4): 초록 원 + 체크, 굵은 제목, 설명, 하단 두 버튼 */
+.app-wz__done { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 24px 0; text-align: center; }
+.app-wz__done-icon { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: #e6f7ee; color: #12805c; }
+.app-wz__done h2 { margin: 6px 0 0; font-size: 22px; font-weight: 800; }
+.app-wz__done p { margin: 0; font-size: 14px; color: #6b7280; line-height: 1.5; }
+
+/* 공고 등록 3단계 지도 핀(작성자가 직접 누른 곳만) */
+.app-wz .app-pj__map { display: flex; flex-direction: column; gap: 8px; }
+.app-wz .app-pj__map-hint { margin: 0; font-size: 12.5px; color: #6b7280; }
+.app-wz .app-pj__map-reset { border: 0; background: none; padding: 0; color: #d32f2f; font-weight: 600; font-size: 12.5px; }
+.app-wz .app-pj__map-box { width: 100%; border-radius: 12px; overflow: hidden; }
+
+/* 공고 등록 6단계 사진 칸(V3 d13: 점선 상자 + 아이콘 + 안내 글). 기본 파일 입력("Choose Files")은 화면 밖으로 두고 상자 전체를 누르게 한다. */
+.app-field .app-upload { position: relative; display: flex; text-align: center; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 96px; border: 1.5px dashed #c5cbd3; border-radius: 14px; background: #fff; color: #6b7280; font-size: 13px; font-weight: 400; cursor: pointer; }
+.app-field .app-upload input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.app-field .app-upload:focus-within { outline: 2px solid #e53935; outline-offset: 2px; }
+.app-field .app-upload--off { opacity: .6; cursor: not-allowed; }
+.app-field .app-upload--off input[type="file"] { cursor: not-allowed; }
+/* 'làm poster' 링크(V3 d13, 웹 기존 /lam-poster): 업로드 입력이 상자 전체를 덮으므로 링크만 그 위로 올려 눌리게 한다. 새 탭으로 열어 쓰던 폼을 잃지 않는다. */
+.app-field .app-upload__poster { position: relative; z-index: 1; cursor: pointer; color: #e53935; text-decoration: underline; }

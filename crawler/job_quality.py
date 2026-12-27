@@ -8,93 +8,16 @@ from datetime import date
 
 import classifier
 from job_posting_policy import evaluate_job_posting_policy, has_excluded_money_role, crawler_policy_errors
+from job_criteria import EMAIL_RE, has_email_contact, has_enough_contact
 
 
-# Pure mirror of crawl_category()'s in-browser line-parsing JS in
-# crawl_topcv.py — kept here ONLY so that logic can be unit tested without a
-# real browser (the actual crawl always runs the JS version in-page, this
-# never executes during a real crawl). If either side changes, update both —
-# they must stay behaviorally identical.
-TITLE_BADGE_LINES = {'Không cần CV', 'HOT', 'Tin ưu tiên'}
 # 전체 지역 목록 — src/data/jobRegions.ts의 REGION_MACRO_TABS province label과
 # 동기화. 예전엔 8개 대도시만 있어서 그 외 지역(예: Hưng Yên)은 매칭에 실패해
 # normalize_location()의 fallback("Hồ Chí Minh")으로 잘못 대체되는 버그가 있었음
 # (sb-4312에서 실제 발생 확인). 이 리스트가 바뀌면 jobRegions.ts와 crawl_topcv.py의
 # JS 버전(crawl_category() 내부)도 함께 갱신할 것.
-LISTING_CITY_KEYWORDS = [
-    'Hồ Chí Minh', 'Hà Nội', 'Hải Phòng', 'Quảng Ninh', 'Bắc Ninh', 'Bắc Giang',
-    'Hưng Yên', 'Thái Nguyên', 'Phú Thọ', 'Ninh Bình', 'Thanh Hóa', 'Nghệ An',
-    'Hà Tĩnh', 'Quảng Trị', 'Huế', 'Đà Nẵng', 'Quảng Ngãi', 'Gia Lai', 'Đắk Lắk',
-    'Khánh Hòa', 'Lâm Đồng', 'Đồng Nai', 'Tây Ninh', 'Long An', 'Đồng Tháp',
-    'An Giang', 'Vĩnh Long', 'Cần Thơ', 'Cà Mau',
-]
-
-
-def parse_listing_card_lines(lines: list[str]) -> dict[str, str | None]:
-    """title/company/location extraction from one job card's text lines —
-    see crawl_category() in crawl_topcv.py for the real (JS) version this
-    mirrors."""
-    if not lines:
-        return {"title": None, "company": None, "location": None}
-    title = next((l for l in lines if l not in TITLE_BADGE_LINES), lines[0])
-    # Length sanity check runs on the resolved title, not lines[0] — a short
-    # badge as lines[0] (e.g. "HOT", 3 chars) must not disqualify an
-    # otherwise-valid card whose real title is further down.
-    if len(title) < 5:
-        return {"title": None, "company": None, "location": None}
-    company = next(
-        (l for l in lines if len(l) > 2 and l != title and l not in TITLE_BADGE_LINES),
-        "",
-    )
-    location = next(
-        (l for l in lines if l != title and any(c in l for c in LISTING_CITY_KEYWORDS)),
-        "",
-    )
-    return {"title": title, "company": company, "location": location}
-
-
-def pick_detail_company_name(candidates: list[str]) -> str:
-    """Pure mirror of fetch_job_detail()'s in-page company-name selection in
-    crawl_topcv.py — kept here ONLY so that logic can be unit tested without a
-    real browser (the actual crawl always runs the JS version in-page, this
-    never executes during a real crawl). If either side changes, update both.
-
-    candidates: text of every "-ntd..." anchor on the detail page, in DOM
-    order. The first such anchor (near the job title) is server-truncated by
-    the source site itself (confirmed live on a real posting: "Công Ty Cổ
-    Phần Dịch ..."), while a later one in the company-info block near the
-    bottom of the page carries the full name — picking the first candidate
-    blindly (the original bug) truncates the company name on almost every
-    real listing. Prefers the first candidate that isn't ellipsis-truncated;
-    falls back to the first candidate if every one is."""
-    cleaned = [c for c in candidates if c and c != "Xem trang công ty"]
-    for c in cleaned:
-        if not c.endswith("..."):
-            return c
-    return cleaned[0] if cleaned else ""
-
-
-def strip_salary_badge_label(raw: object) -> str:
-    """Pure mirror of fetch_job_detail()'s salary-badge extraction — the
-    badge row's first child concatenates the "Mức lương" label directly onto
-    the value with no separator (e.g. "Mức lương7.5 - 9 triệu", confirmed
-    live) — strips the label. See pick_detail_company_name()'s docstring for
-    why this Python copy exists."""
-    text = normalize_whitespace(raw)
-    return re.sub(r"^Mức lương", "", text).strip()
-
-
-def find_education_badge(badge_texts: list[str]) -> str:
-    """Pure mirror of fetch_job_detail()'s "Trình độ" (education) badge
-    extraction — that badge lives ONLY in the title-badge row, never in the
-    'Thông tin chung' table (confirmed live), and not every posting has one
-    at all (no education requirement stated -> genuinely absent from the
-    source, not a parser miss). See pick_detail_company_name()'s docstring
-    for why this Python copy exists."""
-    badge = next((t for t in badge_texts if t.startswith("Trình độ")), None)
-    if badge is None:
-        return ""
-    return re.sub(r"^Trình độ", "", badge).strip()
+# 값은 policy/province-names.json 한 곳(화면 administrativeArea.ts와 공유, #1380 C·#1388) — crawler/province_names.py가 읽는다.
+from province_names import LISTING_CITY_KEYWORDS, PROVINCE_COORDS, PROVINCE_ALIAS_PATTERNS
 
 
 _DAY_TERM_RE = r"(?:Thứ\s*(?:Hai|Ba|Tư|Năm|Sáu|Bảy|[2-7])|Chủ\s*[Nn]hật)"
@@ -130,14 +53,6 @@ def _is_break_time_prefix(text: str, match_start: int) -> bool:
     window = text[max(0, match_start - 40):match_start]
     return bool(_BREAK_TIME_PREFIX_RE.search(window))
 
-# 근무일(work_days) — 요일(범위) 언급 + "nghỉ ngày/nghỉ chiều/..." 같은 휴무
-# 언급을 찾는다. hours와 별개 필드이므로 시간 부분은 여기서 다시 캡처하지
-# 않는다(같은 문장에 요일+시간이 같이 있어도 work_days는 요일 부분만).
-_WORK_DAYS_RE = re.compile(
-    rf"(?:nghỉ\s+(?:ngày|chiều|sáng|trưa)\s*)?{_DAY_TERM_RE}(?:\s*(?:đến|-|–)\s*{_DAY_TERM_RE})?",
-    re.IGNORECASE,
-)
-
 
 def _dedupe_join(items: list[str], sep: str = ", ") -> str:
     seen: set[str] = set()
@@ -154,8 +69,8 @@ def _dedupe_join(items: list[str], sep: str = ", ") -> str:
 
 def extract_work_hours_free_text(desc_text: object) -> str:
     """Pure mirror of fetch_job_detail()'s in-page "근무시간"(work hours)
-    free-text extraction — see pick_detail_company_name()'s docstring for why
-    this Python copy exists.
+    free-text extraction — kept as a pure Python copy so the logic can be unit
+    tested without a real browser (the real crawl runs the JS version in-page).
 
     Real postings often split morning/afternoon shifts into 2+ time ranges
     in one sentence (e.g. "Sáng: 7h - 11h, Chiều: 12h - 16h", confirmed live
@@ -180,26 +95,6 @@ def extract_work_hours_free_text(desc_text: object) -> str:
     return ""
 
 
-def extract_work_days_free_text(desc_text: object) -> str:
-    """근무일/휴무 정보 자유 텍스트 추출 — extract_work_hours_free_text()와
-    같은 이유(pick_detail_company_name() 참고)로 JS 버전의 순수 Python
-    거울이다. 2026-09-05 사용자 지시로 신설(vieclam24h-blind-10 독립검증
-    표본 4/8/9에서 work_days=null 발견 — 예전 정규식은 숫자 요일("thứ 2")
-    과 "ngày làm việc"/"từ thứ N đến..." 형태만 인식해, 실제로 훨씬 흔한
-    단어 요일("Thứ Hai/Ba/Tư/Năm/Sáu/Bảy", "Chủ nhật")과 "Nghỉ chiều Thứ 7
-    & Chủ nhật" 같은 자유 문장을 전부 놓쳤다). 적혀 있지 않은 정보(휴무일
-    개수, 주당 근무일 수, 교대조 의미)는 추측하지 않고, 실제 언급된 요일/
-    휴무 문구만 원문 그대로(중복 제거, 원문 등장 순서 유지) 모은다."""
-    text = str(desc_text or "")
-    matches = [m.group(0).strip() for m in _WORK_DAYS_RE.finditer(text)]
-    if matches:
-        return _dedupe_join(matches)
-    label_match = re.search(r"(?:ngày làm việc)\s*[:：]?\s*([^\n]{3,60})", text, re.IGNORECASE)
-    if label_match:
-        return (label_match.group(1) or label_match.group(0)).strip()
-    return ""
-
-
 # 2026-09-17 도입된 새 13분류(classifier.MAJOR_LABELS)를 유일한 출처로
 # 삼는다. 이전엔 여기가 옛 7분류를 그대로 하드코딩하고 있어서, classify()가
 # 이미 새 대분류 id(예: "am_thuc_do_uong")를 반환하는데도
@@ -212,12 +107,42 @@ def normalize_whitespace(value: object) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip()
 
 
+_SEP = r"[\s.\-]?"
+# 번호 하나 = 휴대폰(03·05·07·08·09 + 8자리) 또는 유선(02 + 지역 2~9 + 8자리, 11자리: 024·028·0236…). 숫자 사이에는 띄어쓰기·점·대시가 하나씩 올 수 있다.
+_PHONE_RE = re.compile(rf"(?<!\d)(0[35789](?:{_SEP}\d){{8}}|02[2-9](?:{_SEP}\d){{8}})(?![\s.\-]?\d)")
+
+
 def extract_phones(text: str) -> list[str]:
-    """원문 글의 휴대폰 번호들(띄어쓰기·점·대시 무시), 나온 순서대로.
+    """원문 글의 전화번호들(휴대폰·유선, 띄어쓰기·점·대시 무시), 나온 순서대로.
     Facebook 수집기에서 옮김(2026-11-18 — vieclam24h 연락처 버튼도 같은 읽기를 쓴다).
-    베트남 10자리 휴대폰은 03·05·07·08·09로 시작한다(2018 번호 전환 뒤) — 0111111111 같은 자리 채움 값은 번호가 아니다(#6255, Lee 2026-11-18)."""
-    cleaned = re.sub(r"[\s\.\-]", "", text or "")
-    return re.findall(r"(?<!\d)(0[35789][0-9]{8})(?!\d)", cleaned)
+    베트남 10자리 휴대폰은 03·05·07·08·09로 시작한다(2018 번호 전환 뒤) — 0111111111 같은 자리 채움 값은 번호가 아니다(#6255, Lee 2026-11-18).
+    유선(예: 023.636.56136)은 11자리 02x…라 예전엔 읽히지 않았다. 번호 사이 " - "·띄어쓰기를 먼저 지우면 이웃한 번호가 한 덩어리 숫자가 되어
+    둘 다 버려졌다 — 지금은 원문에서 번호 단위로 찾는다(Lee 2026-11-29).
+    뒤 6자리가 모두 0인 값('0972 000000')은 번호를 0으로 가린 화면 값이다 — 0111111111과 같은 자리 채움(#6255). Việc Làm Nhà Máy가 로그인 전
+    담당자 전화·이메일을 0으로 채워 보여 줌(#872 기존 39건 재추출 47470570246: 'Điện thoại: 0972 000000', 'Email: hr@t 000000000000')."""
+    return [d for d in (re.sub(r"\D", "", m) for m in _PHONE_RE.findall(text or "")) if not d.endswith("000000")]
+
+
+# 번호 보기 버튼 주변 연락처 칸(브라우저 스크립트, vieclam24h·Muaban 공통): 버튼에서 위로 올라가며 글자가 짧은(300자 이하) 가장 큰 칸 — 광고·추천 공고 등 다른 칸의 번호를 읽지 않게.
+MARK_CONTACT_BOX = """(btn) => {
+  let box = btn.parentElement, el = box
+  for (let i = 0; i < 5 && el; i++, el = el.parentElement) {
+    if ((el.innerText || '').length > 300) break
+    box = el
+  }
+  if (box) box.setAttribute('data-jobi-contact', '1')
+  return !!box
+}"""
+
+
+# 마감일 이름표 한 곳(사이트 화면 글 sites_extract·Facebook 원문 crawl_facebook 공통). 이 이름표가 붙은 날짜만 마감일이다 —
+# 면접일·근무 시작일·급여일·상여 날짜 같은 다른 날짜는 마감이 아니다(원문에 그대로 남는다).
+DEADLINE_LABEL = r"hạn (?:nộp|chót|cuối|ứng tuyển|nhận)(?: hồ sơ)?|(?:ngày )?hết hạn|(?:nhận|nộp) hồ sơ (?:đến|trước)(?: ngày)?|deadline"
+
+
+def mask_contacts(text: object) -> str:
+    """실행 기록(공개 저장소의 GitHub Actions 기록)에 찍는 글에서 전화번호·이메일을 가린다 — 번호 읽기는 extract_phones와 같은 정규식."""
+    return EMAIL_RE.sub("[email]", _PHONE_RE.sub("[số]", str(text or "")))
 
 
 def extract_phone(text: str) -> str:
@@ -300,28 +225,11 @@ def extract_salary_from_text(*parts: object) -> str:
     return "Thỏa thuận"
 
 
-# Province-center coordinates for LISTING_CITY_KEYWORDS — used only as an
-# approximate fallback marker when a job mentions multiple provinces in free
-# text (title/description) but has no structured per-address "Địa điểm làm
-# việc" section to geocode exactly (see guess_all_provinces_from_text() and
-# its use in crawl_topcv.py). Never presented as an exact work address.
-PROVINCE_COORDS: dict[str, tuple[float, float]] = {
-    'Hà Nội': (21.0285, 105.8542), 'Hải Phòng': (20.8449, 106.6881),
-    'Quảng Ninh': (20.9515, 107.0797), 'Bắc Ninh': (21.1861, 106.0763),
-    'Bắc Giang': (21.2731, 106.1946), 'Hưng Yên': (20.6567, 106.0511),
-    'Thái Nguyên': (21.5928, 105.8442), 'Phú Thọ': (21.4208, 105.2306),
-    'Ninh Bình': (20.2506, 105.9744), 'Thanh Hóa': (19.8067, 105.7852),
-    'Nghệ An': (18.6796, 105.6813), 'Hà Tĩnh': (18.3428, 105.9057),
-    'Quảng Trị': (16.7404, 107.1854), 'Huế': (16.4637, 107.5909),
-    'Đà Nẵng': (16.0471, 108.2068), 'Quảng Ngãi': (15.1214, 108.8044),
-    'Gia Lai': (13.9833, 108.0000), 'Đắk Lắk': (12.6667, 108.0500),
-    'Khánh Hòa': (12.2388, 109.1967), 'Lâm Đồng': (11.9404, 108.4583),
-    'Hồ Chí Minh': (10.7769, 106.7009), 'Đồng Nai': (10.9453, 106.8243),
-    'Tây Ninh': (11.3100, 106.0989), 'Long An': (10.5333, 106.4167),
-    'Đồng Tháp': (10.4938, 105.6881), 'An Giang': (10.3833, 105.4333),
-    'Vĩnh Long': (10.2537, 105.9722), 'Cần Thơ': (10.0452, 105.7469),
-    'Cà Mau': (9.1769, 105.1500),
-}
+# Province-center coordinates for LISTING_CITY_KEYWORDS — used only as the
+# search bias center / bounding box for geocoding (geocode.REGION_BIAS_CENTERS,
+# _bbox_for_province). Never used as a map pin: approximate province/city
+# centers are not pins (CLAUDE.md 지도 위치 절대 원칙, Lee 2026-11-23; #1380 묶음 4).
+# 좌표 표는 위 import(policy/province-names.json의 listing)로 받는다 — 성 목록과 같은 항목이라 어긋날 수 없다.
 
 # Common abbreviations that guess_all_provinces_from_text() should still
 # recognize even though they don't contain the full province name as a
@@ -342,36 +250,7 @@ PROVINCE_COORDS: dict[str, tuple[float, float]] = {
 # 인식시킬 뿐, 새로운 성·시를 만들어내지 않는다(2025년 성급 통합 여부가
 # 불분명한 지명은 추가하지 않음 — 예: "Bình Dương"는 이 목록에 아예 없어
 # 임의로 추가하지 않았다).
-_PROVINCE_ALIASES: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"\btp\.?\s*hcm\b", re.IGNORECASE), 'Hồ Chí Minh'),
-    (re.compile(r"\bhcm\b", re.IGNORECASE), 'Hồ Chí Minh'),
-    (re.compile(r"\bho chi minh(?:\s*city)?\b", re.IGNORECASE), 'Hồ Chí Minh'),
-    (re.compile(r"\bhanoi\b", re.IGNORECASE), 'Hà Nội'),
-    (re.compile(r"\bhai phong\b", re.IGNORECASE), 'Hải Phòng'),
-    (re.compile(r"\bquang ninh\b", re.IGNORECASE), 'Quảng Ninh'),
-    (re.compile(r"\bbac ninh\b", re.IGNORECASE), 'Bắc Ninh'),
-    (re.compile(r"\bbac giang\b", re.IGNORECASE), 'Bắc Giang'),
-    (re.compile(r"\bhung yen\b", re.IGNORECASE), 'Hưng Yên'),
-    (re.compile(r"\bthai nguyen\b", re.IGNORECASE), 'Thái Nguyên'),
-    (re.compile(r"\bphu tho\b", re.IGNORECASE), 'Phú Thọ'),
-    (re.compile(r"\bninh binh\b", re.IGNORECASE), 'Ninh Bình'),
-    (re.compile(r"\bthanh hoa\b", re.IGNORECASE), 'Thanh Hóa'),
-    (re.compile(r"\bnghe an\b", re.IGNORECASE), 'Nghệ An'),
-    (re.compile(r"\bha tinh\b", re.IGNORECASE), 'Hà Tĩnh'),
-    (re.compile(r"\bquang tri\b", re.IGNORECASE), 'Quảng Trị'),
-    (re.compile(r"\bhue\b", re.IGNORECASE), 'Huế'),
-    (re.compile(r"\bda nang\b", re.IGNORECASE), 'Đà Nẵng'),
-    (re.compile(r"\bquang ngai\b", re.IGNORECASE), 'Quảng Ngãi'),
-    (re.compile(r"\bdak lak\b", re.IGNORECASE), 'Đắk Lắk'),
-    (re.compile(r"\bkhanh hoa\b", re.IGNORECASE), 'Khánh Hòa'),
-    (re.compile(r"\blam dong\b", re.IGNORECASE), 'Lâm Đồng'),
-    (re.compile(r"\bdong nai\b", re.IGNORECASE), 'Đồng Nai'),
-    (re.compile(r"\btay ninh\b", re.IGNORECASE), 'Tây Ninh'),
-    (re.compile(r"\bdong thap\b", re.IGNORECASE), 'Đồng Tháp'),
-    (re.compile(r"\bvinh long\b", re.IGNORECASE), 'Vĩnh Long'),
-    (re.compile(r"\bcan tho\b", re.IGNORECASE), 'Cần Thơ'),
-    (re.compile(r"\bca mau\b", re.IGNORECASE), 'Cà Mau'),
-]
+_PROVINCE_ALIASES: list[tuple[re.Pattern[str], str]] = PROVINCE_ALIAS_PATTERNS  # 정규식도 policy/province-names.json의 listing[].patterns
 
 
 def guess_province_from_text(text: object) -> str | None:
@@ -609,7 +488,7 @@ CRAWLER_VERSION = "2026-09-03.address-pipeline-v1"
 _SPECIFIC_PLACE_SIGNAL_RE = re.compile(
     r"\d"
     r"|\bkcn\b|\bccn\b|\bkhu công nghiệp\b|\bcụm công nghiệp\b|\bcụm\s+cn\b"
-    r"|\bđường\b|\bphố\b|\bngõ\b|\bhẻm\b|\bngách\b"
+    r"|\bđường\b|(?<!thành )\bphố\b|\bngõ\b|\bhẻm\b|\bngách\b"
     r"|\btòa nhà\b|\bplaza\b|\btower\b|\bbuilding\b|\bcao ốc\b"
     r"|\blô\b|\bkhu đô thị\b|\bkđt\b|\btrung tâm\b|\bcenter\b",
     re.IGNORECASE,
@@ -676,11 +555,13 @@ def has_application_path(
     *,
     source_page_valid: bool = True,
     has_apply_affordance: bool = True,
+    contact_text: object = "",
 ) -> bool:
     """True if a job seeker has at least one real way to act on this listing.
 
-    A phone number or Zalo contact is always sufficient on its own — those
-    are direct, not affected by whether the original page still exists.
+    A phone number or Zalo contact (8+ digits, the DB publish-gate rule) is
+    always sufficient on its own — those are direct, not affected by whether
+    the original page still exists.
 
     A bare source_url is NOT automatically sufficient — confirmed the naive
     version of this check would count it even for a since-expired/removed/
@@ -696,7 +577,10 @@ def has_application_path(
     (unit tests, callers that only know phone/zalo/url) keep their old
     behavior — only crawl_topcv.py's real crawl passes the checked values.
     """
-    if normalize_whitespace(employer_phone) or normalize_whitespace(zalo):
+    # 1-B(F3): '연락처 있음'은 숫자 8자리 이상(DB 공개 게이트와 같은 기준) — 값이 비어 있지 않다는 것만으로는 부족하다.
+    if has_enough_contact(employer_phone, zalo):
+        return True
+    if has_email_contact(contact_text):  # 이메일도 연락처(CLAUDE.md 공고 수집 소스 규칙 1, DB 공개 게이트와 같은 기준)
         return True
     if not normalize_whitespace(source_url):
         return False
@@ -793,21 +677,40 @@ UPDATE_TRACKED_FIELDS = (
 )
 
 
+def _blank(value: object) -> bool:
+    return value is None or (isinstance(value, str) and not value.strip()) or (isinstance(value, (list, tuple)) and not value)
+
+
 def compute_job_updates(existing_row: dict, new_job: dict) -> dict:
     """Pure diff: given an existing local_jobs row and a freshly-scraped job
     payload matched to it by canonical_job_key, return only the tracked
-    fields whose value actually changed. Empty dict means "skip, no update".
+    fields the new post adds. Empty dict means "skip, no update".
+
+    같은 공고 다시 수집 보완 규칙(Lee 2026-12-09) — 받는 곳(api/_lib/intake-store.ts supplementUpdates)과 같다:
+    빈 칸 채우기(급여 등은 값이 다르다는 것만으로 바꾸지 않음) / 마감은 날짜 모양이고 기존보다 늦을 때(연장)만 / 설명은 더 충분할 때만 /
+    빈 값으로 지우지 않음 / 조회하지 않은 칸(existing_row에 없는 칸)은 모르는 값이라 건드리지 않음.
+    위치 글자는 다시 수집의 위치 판정(_keep_confirmed_location_text)이 따로 정한다(바뀐 값을 넘긴다).
 
     Never touches the DB — callers decide whether/how to apply the result.
     """
     updates: dict = {}
     for field in UPDATE_TRACKED_FIELDS:
         new_val = new_job.get(field)
-        if new_val is None:
-            continue
+        if _blank(new_val) or field not in existing_row:
+            continue  # 빈 값으로 기존 정보를 지우지 않는다(Lee 2026-12-09 — 좋은 정보를 빈 칸·불확실한 값으로 덮지 않음)
         old_val = existing_row.get(field)
-        if new_val != old_val:
-            updates[field] = new_val
+        if field == "description":
+            if len(str(new_val)) > len(str(old_val or "")):
+                updates[field] = new_val  # 더 충분한 설명만 반영 — 짧아진 글로 덮지 않는다
+        elif field == "application_deadline":
+            new_day, old_day = str(new_val)[:10], str(old_val or "")[:10]
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", new_day) and (not re.fullmatch(r"\d{4}-\d{2}-\d{2}", old_day) or new_day > old_day):
+                updates[field] = new_val  # 날짜 모양이고 연장된 마감만
+        elif field == "location":
+            if new_val != old_val:
+                updates[field] = new_val  # 위치 판정(_keep_confirmed_location_text)이 쓸지 정한다
+        elif _blank(old_val):
+            updates[field] = new_val  # 빈 칸만 채운다
     return updates
 
 
@@ -825,14 +728,6 @@ def classify_money_job_exclusion(title="", company="", description="", category=
 
 def has_excluded_money_terms(title="", company="", description="", category=""):
     return classify_money_job_exclusion(title, company, description, category)[0]
-
-
-def is_expired(deadline: object, today: str | None = None) -> bool:
-    deadline_text = normalize_whitespace(deadline)
-    if not deadline_text:
-        return False
-    today_text = today or date.today().isoformat()
-    return bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", deadline_text)) and deadline_text <= today_text
 
 
 def validate_job_payload(job: dict, source: str = "vieclam24h", today: str | None = None) -> list[str]:
@@ -868,11 +763,7 @@ def validate_job_payload(job: dict, source: str = "vieclam24h", today: str | Non
     # 재판정은 반대로 active=false로 정상 강등돼야 하는데 이 검사 때문에
     # build_job_record()가 그 결과를 "quality_invalid"로 스킵해버려 강등
     # 자체가 조용히 실패하는 버그가 됐었다(단일 파이프라인 통합 중 발견).
-    if is_expired(job.get("application_deadline"), today=today):
-        errors.append("deadline is expired")
+    # 마감 지남은 품질 오류가 아니다(#973): 새 공고는 등록 입구가 원문과 함께 보류함(rejected·deadline_expired)에 남기고,
+    # 기존 공고 다시 수집은 upsert_job_record가 갱신하지 않는다 — 여기서 버리면 원문이 남지 않는다.
 
     return errors
-
-
-def is_quality_job(job: dict, source: str = "vieclam24h", today: str | None = None) -> bool:
-    return not validate_job_payload(job, source=source, today=today)

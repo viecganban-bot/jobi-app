@@ -1,0 +1,106 @@
+{
+  "_doc": "전달받은 이미지 묶음의 role·environment 이름을 목록(manifest.json)의 공식 직업코드(roles, 34-2020 직업분류 코드)·근무환경 키(env, cardPhoto.ENV_KEYS)로 옮기는 표. 새 직무·환경 이름이 오면 여기 한 줄만 더한다(코드 수정 없음). 업종(group)은 공식 코드에서 category_rules.json으로 계산하므로 적지 않는다. 직무 이름 general은 '환경 일반' 사진(직무 미지정, roles 빈 목록) — 업종은 목록(manifest.json)의 environment_groups에서 환경으로 정한다(대표 2026-12-02 A-2: 직무가 맞지 않는 공고에 쓰는 같은 근무환경의 일반 사진).",
+  "roles": {
+    "serving": [
+      "5131"
+    ],
+    "ordering": [
+      "5131"
+    ],
+    "ordering_noodle": [
+      "5131"
+    ],
+    "cashier": [
+      "5230"
+    ],
+    "cooking": [
+      "5120"
+    ],
+    "kitchen_assistant": [
+      "9402"
+    ],
+    "dishwashing": [
+      "9402"
+    ],
+    "cleaning": [
+      "9112"
+    ],
+    "barista": [
+      "5132"
+    ],
+    "delivery": [
+      "9621"
+    ],
+    "forklift": [
+      "8344"
+    ],
+    "inventory": [
+      "4321"
+    ],
+    "packing": [
+      "9321"
+    ],
+    "quality_inspection": [
+      "7543"
+    ],
+    "sorting": [
+      "9329"
+    ],
+    "beverage_preparation": [
+      "5132"
+    ],
+    "security": [
+      "540"
+    ],
+    "sales": [
+      "5223"
+    ],
+    "general": [],
+    "fast_food_prep": [
+      "9401"
+    ],
+    "call_center": [
+      "4222"
+    ],
+    "engineer": [
+      "214"
+    ],
+    "technician": [
+      "311"
+    ],
+    "production_supervisor": [
+      "3122"
+    ],
+    "production_planning": [
+      "4322"
+    ],
+    "software_developer": [
+      "251"
+    ],
+    "sales_b2b": [
+      "2433",
+      "3322"
+    ]
+  },
+  "environments": {
+    "restaurant": "nha_hang",
+    "pho": "nha_hang_pho",
+    "cafe": "cafe",
+    "appliances": "ban_hang_dien_may",
+    "electronics": "nha_may_dien_tu",
+    "plastics": "nha_may_nhua",
+    "warehouse": "kho_hang",
+    "bun_cha": "nha_hang_pho",
+    "bbq_restaurant": "nha_hang_nuong",
+    "hotpot": "nha_hang_lau",
+    "fast_food": "nha_hang",
+    "korean_restaurant": "nha_hang",
+    "factory": "nha_may",
+    "phone_store": "ban_hang_dien_thoai",
+    "furniture_store": "ban_hang_noi_that",
+    "fashion_store": "ban_hang_thoi_trang",
+    "convenience_store": "ban_hang_tien_loi",
+    "hotel": "khach_san",
+    "office": null
+  }
+}

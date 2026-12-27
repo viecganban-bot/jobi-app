@@ -1,14 +1,11 @@
-import { FormEvent, forwardRef, useEffect, useRef, useState } from 'react'
+import { FormEvent, forwardRef, useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { markGuestCvEdited } from '../lib/accountMigrationStorage'
+import '../pages/profile.css'
 import type { CvData, CvEducation, CvExperience, CvReference } from '../lib/cvStorage'
 import { createEmptyCv, loadCv, saveCv } from '../lib/cvStorage'
 import { loadProfile } from '../lib/storage'
-import {
-  deleteCvPhoto,
-  loadAccountCv,
-  loadCvPhoto,
-  saveAccountCv,
-  uploadCvPhoto,
-} from '../lib/accountCvStorage'
+import { loadHydratedAccountCv, saveAccountCvWithPhoto } from '../lib/cvAccountSync'
 
 const OBJECTIVE_MAX = 200
 const PHOTO_MAX_BYTES = 1.5 * 1024 * 1024
@@ -114,13 +111,33 @@ const CvA4Preview = forwardRef<HTMLDivElement, { data: CvData }>(function CvA4Pr
         </section>
       ) : null}
 
-      <p className="cv-a4__footer">Tạo bằng Việc gần Bạn</p>
+      <p className="cv-a4__footer">Tạo bằng Việc gần tôi</p>
     </article>
   )
 })
 
 export function CvBuilder({ userId }: { userId?: string }) {
-  const [data, setData] = useState<CvData>(() => userId ? createEmptyCv() : loadCv())
+  const [data, setLoaded] = useState<CvData>(() => userId ? createEmptyCv() : loadCv())
+  // 로그인하지 않고 쓰는 이력서는 고치는 대로 이 기기에 저장한다 — 저장을 누르지 않고 로그인하러 가도 남게. 화면을 떠나거나 창을 닫으면 바로 저장.
+  const draft = useRef<CvData | null>(null)
+  const [autoSaved, setAutoSaved] = useState(false)
+  const edited = useRef(false)
+  const setData = (next: (d: CvData) => CvData) => { edited.current = true; setLoaded(next) }
+  const flushDraft = useCallback(() => {
+    if (!draft.current) return
+    try { saveCv(draft.current); markGuestCvEdited(); setAutoSaved(true) } catch { setAutoSaved(false) }
+    draft.current = null
+  }, [])
+  useEffect(() => {
+    if (userId || !edited.current) return
+    draft.current = data
+    const timer = window.setTimeout(flushDraft, 500)
+    return () => window.clearTimeout(timer)
+  }, [data, userId, flushDraft])
+  useEffect(() => {
+    window.addEventListener('pagehide', flushDraft)
+    return () => { window.removeEventListener('pagehide', flushDraft); flushDraft() }
+  }, [userId, flushDraft])
   const [saved, setSaved] = useState(false)
   const [skillInput, setSkillInput] = useState('')
   const [pdfLoading, setPdfLoading] = useState(false)
@@ -135,22 +152,18 @@ export function CvBuilder({ userId }: { userId?: string }) {
       setServerError('')
       if (!userId) {
         setPhotoPath(null)
-        setData(loadCv())
+        setLoaded(loadCv())
         return
       }
 
-      setData(createEmptyCv())
+      edited.current = false
+      setLoaded(createEmptyCv())
       setPhotoPath(null)
       try {
-        const remote = await loadAccountCv(userId)
+        const remote = await loadHydratedAccountCv(userId)
         if (cancelled || !remote) return
-        let photoDataUrl: string | null = null
-        if (remote.photoPath) photoDataUrl = await loadCvPhoto(userId, remote.photoPath)
-        if (cancelled) return
-        const hydrated = { ...remote.cv, profilePhotoDataUrl: photoDataUrl }
         setPhotoPath(remote.photoPath)
-        setData(hydrated)
-        saveCv(hydrated, userId)
+        setLoaded(remote.cv)
       } catch {
         if (!cancelled) setServerError('Không tải được CV từ tài khoản. Dữ liệu trên thiết bị vẫn được giữ nguyên.')
       }
@@ -169,17 +182,12 @@ export function CvBuilder({ userId }: { userId?: string }) {
     setServerError('')
     try {
       if (userId) {
-        const previousPhotoPath = photoPath
-        const nextPhotoPath = data.profilePhotoDataUrl
-          ? await uploadCvPhoto(userId, data.profilePhotoDataUrl)
-          : null
-        await saveAccountCv(userId, data, nextPhotoPath)
-        setPhotoPath(nextPhotoPath)
-        if (!nextPhotoPath && previousPhotoPath) {
-          deleteCvPhoto(userId, previousPhotoPath).catch(() => undefined)
-        }
+        setPhotoPath(await saveAccountCvWithPhoto(userId, data, photoPath))
+      } else {
+        draft.current = null
+        saveCv(data)
+        markGuestCvEdited()
       }
-      saveCv(data, userId)
       setSaved(true)
       window.setTimeout(() => setSaved(false), 2800)
     } catch {
@@ -191,10 +199,10 @@ export function CvBuilder({ userId }: { userId?: string }) {
     const p = loadProfile(userId)
     setData((d) => ({
       ...d,
-      fullName: p.fullName,
-      phone: p.phone,
-      email: p.email,
-      city: p.city,
+      fullName: p.fullName || d.fullName,
+      phone: p.phone || d.phone,
+      email: p.email || d.email,
+      city: p.city || d.city,
       objective: p.bio ? p.bio.slice(0, OBJECTIVE_MAX) : d.objective,
     }))
   }
@@ -317,11 +325,12 @@ export function CvBuilder({ userId }: { userId?: string }) {
 
   return (
     <div className="cv-builder">
-      <div className="cv-builder__toolbar">
+      {/* 로그인 전에는 가져올 프로필이 없다 */}
+      {userId ? <div className="cv-builder__toolbar">
         <button type="button" className="btn btn--ghost btn--sm" onClick={syncFromProfile}>
           Đồng bộ từ hồ sơ
         </button>
-      </div>
+      </div> : null}
       <div className="cv-builder__split">
         <form className="cv-builder__form profile-card" onSubmit={onSubmit} noValidate>
           <h2 className="cv-builder__form-title">Thông tin cá nhân</h2>
@@ -610,7 +619,13 @@ export function CvBuilder({ userId }: { userId?: string }) {
             ) : null}
           </div>
           {serverError ? <p className="form-error" role="alert">{serverError}</p> : null}
-          <p className="hint">CV đã lưu được dùng tự động cho Ứng tuyển ngay.</p>
+          {userId ? <p className="hint">CV đã lưu được dùng tự động cho Ứng tuyển ngay.</p> : (
+            <div className="cv-builder__guest" role="note">
+              <p>{autoSaved ? <strong>Đã tự động lưu trên thiết bị này ✓</strong> : <strong>CV được tự động lưu trên thiết bị này.</strong>}</p>
+              <p>Đăng nhập để lưu CV vào tài khoản và dùng trên thiết bị khác.</p>
+              <Link to="/dang-nhap?redirect=%2Fho-so" className="btn btn--ghost btn--sm">Đăng nhập</Link>
+            </div>
+          )}
         </form>
 
         <div className="cv-builder__preview-wrap">

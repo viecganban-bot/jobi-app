@@ -41,6 +41,7 @@ function ok(c: string): string {
   if (!v || v.length > MAX || /[!?]$/.test(v) || !hasNameWord(v) || /^(?:cong ty|cty)(?: (?:tnhh|cp|co phan))?$/.test(fold(v))) return '' // "Công ty"만은 이름이 아니다
   // "CÔNG TY MÌNH"(자기 회사를 부르는 말, #633): 성조 붙은 'mình'만 — 접기 전에 봐야 이름 "Công ty Minh Anh"를 살린다(Codex #663)
   if (/^(?:công ty|cty)\s+mình(?=\s|$)/iu.test(v)) return ''
+  if (isPersonName(v)) return '' // 호칭 + 사람 이름은 담당자(2026-12-03)
   return v
 }
 
@@ -48,6 +49,13 @@ function ok(c: string): string {
 const LABEL_LINE = /^(?:khu vực(?: làm việc)?|cửa hàng làm việc|gửi thông tin|cú pháp|địa điểm(?: làm việc)?|địa chỉ|vị trí(?: tuyển dụng)?|công việc|mô tả|yêu cầu|quyền lợi|thời gian|liên hệ)(?:\s*\([^)]*\))?\s*[:：]/iu
 const EMOJI = /[\u{1F000}-\u{1FAFF}☀-➿️‍]+/gu
 export const KIND = '(?:cửa hàng|quán|nhà hàng|shop|siêu thị|spa|tiệm|salon|trung tâm|khách sạn|hotel|xưởng)'
+/** 호칭 + 사람 이름("Chị Cindy", "Ms Hương")은 연락 담당자이지 회사 이름이 아니다(2026-12-03 Vieclam.net 회사 칸, 실행 47127143947).
+ *  'anh'·'em'은 상호(예: "Anh Đức")와 겹쳐 넣지 않는다. 가게 종류 낱말이 붙으면("Cô Ba Bakery"처럼 가게 낱말·영문 상호) 사람 이름으로 보지 않는다. */
+const PERSON = /^(?:chị|cô|chú|bà|ông|mr|mrs|ms|miss)\.?\s+\p{L}+(?:\s+\p{L}+){0,2}$/iu
+export function isPersonName(candidate: string): boolean {
+  const v = String(candidate ?? '').trim()
+  return PERSON.test(v) && !new RegExp(KIND, 'iu').test(v) && !/\b(?:bakery|coffee|cafe|tea|food|store|mart)\b/i.test(v)
+}
 const AGENCY = /nhan luc|cung ung|tuyen dung ho|xuat khau lao dong|viec lam|manpower|\bhr\b|headhunt/
 const WORKPLACE = /nha may|xuong|kcn|ccn|khu cong nghiep|cum cong nghiep|cong ty [a-z]/
 // 다른 회사를 위해 뽑는 문구(Lee 2026-11-07 5번 A): 이름에 인력 낱말이 없어도 소개소로 본다.
@@ -92,7 +100,7 @@ export function readCompany(text: string): CompanyRead {
       if (!/^(?:công ty|cty)\b/iu.test(l) || /^(?:công ty|cty)\s+(?:có|hỗ trợ|được|sẽ|luôn|cam kết)(?=\s|$)/iu.test(l)) continue
       // "CTY - FUSHAN THƯỞNG 14.000.000Đ", "CTY ChunQiu khu cn hoà phú": 상호 뒤 상여·급여·공단·장소 말은 뗀다(#560).
       const c = l.replace(/^((?:công ty|cty))\s*[-–:]\s*/iu, '$1 ')
-        .replace(/\s*[-–|]?\s*(?:đang\s+)?(?:cần tuyển|tuyển dụng|tuyển gấp|tuyển|tuyen)\b.*$/iu, '')
+        .replace(/\s*[-–|]?\s*(?:(?:đang|vẫn|liên tục|luôn|thường xuyên)\s+)*(?:cần tuyển|tuyển dụng|tuyển gấp|tuyển|tuyen)\b.*$/iu, '') // "Cty JMT QV2 vẫn liên tục tuyển …": 구인 앞 부사도 뗀다(#872 39건 Muaban)
         .replace(/\s*[-–]\s*(?:số|sn)?\s*\d.*$/iu, '')
         .replace(/\s+(?:thưởng|lương|thu nhập)\s*[:：]?\s*\d.*$/iu, '') // 금액이 바로 따라올 때만(“Công ty Lương thực …”은 이름, Codex #616)
         .replace(/\s+(?:khu cn|khu công nghiệp|cụm cn|cụm công nghiệp|kcn|ccn|tại|ở)(?=\s|$).*$/iu, '')
@@ -107,6 +115,8 @@ export function readCompany(text: string): CompanyRead {
       if (value !== undefined && !new RegExp(`^${KIND}\\s`, 'iu').test(value.trim())) continue
       const m = (value ?? l).match(new RegExp(`(${KIND})\\s+([^,.!?:\\n]{2,60})`, 'iu'))
       if (!m || NOT_NAME_START.test(m[2].trim()) || isAddressAfter((value ?? l).slice((m.index ?? 0) + m[1].length).trim())) continue
+      // "tại các cửa hàng ăn nhanh tại Bắc Ninh": 여러 가게를 묶어 부르는 말 뒤는 이름이 아니라 업종 설명(#872 39건 Muaban)
+      if (/(?:^|\s)(?:các|những|nhiều|chuỗi)\s*$/iu.test((value ?? l).slice(0, m.index ?? 0))) continue
       const c = m[2].replace(/\s*[-–]?\s*(?:đang\s+)?(?:cần tuyển|cần|tuyển dụng|tuyển|tìm|mới khai trương)(?=\s|[:：!–-]|$).*$/iu, '')
         .replace(/\s+khu vực(?=\s|$).*$/iu, '') // "cửa hàng WinMart+ khu vực Bắc Ninh": 뒤 지역 말은 이름이 아니다(②의 공단·장소 말 떼기와 같은 규칙, #633)
         .replace(/\s+\d{1,4}\p{L}?(?:\/\d+)*\s+\p{Lu}\p{Ll}*\s+\p{Lu}.*$/u, '') // "Jollibee 393 Trần Hưng Đạo": 상호 뒤 번지·거리는 주소(#633)
@@ -117,6 +127,7 @@ export function readCompany(text: string): CompanyRead {
       const m = l.match(/(?:việc làm|làm việc|tuyển dụng|cơ hội)\s+tại\s+([^,.!?\n]{2,60})/iu)
       if (!m) continue
       const c = m[1].replace(new RegExp(`^${KIND}\\s*[:：]\\s*`, 'iu'), '').replace(/\s*[-–]\s*.*$/u, '')
+      if (/^(?:các|những|nhiều|chuỗi)\s/iu.test(c)) continue // ③과 같은 규칙: 여러 가게를 묶어 부르는 말은 이름이 아니다
       if (ok(c)) return ok(c)
     }
     // ⑤ 제목 대시 뒤("TUYỂN NHÂN VIÊN PHỤC VỤ – TRUNG NGUYÊN LEGEND BẮC NINH", "BẢNG TIN TUYỂN DỤNG THÁNG 11 – HIGHLANDS COFFEE")
@@ -165,50 +176,27 @@ export function readWorkplace(text: string): string {
   return ''
 }
 
-// ── 회사 이름 동의 확정(Lee 2026-11-17 #872 R 트랙, #887 평가 결과) ──────────────────────────────
-// #887 3차 평가: AI 혼자는 쓸 수 없다(공단 이름 오인식 "Công ty KCN ĐÌNH TRÁM" 3/3, 같은 글에 답이 매번 다름).
-// 그래서 AI는 이름을 '정하지' 않고 규칙(readCompany) 결과를 '확인'만 한다. 원문에서 회사 이름을 읽는 곳은 여전히 이 파일 한 곳.
-// 확정 = 규칙 이름과 AI 3회 답(모두 오류 없이 같은 답)이 ① 정확히 같거나 ② 한쪽이 다른 쪽을 품고, 짧은 이름이 원문에서 따로 쓰였고
-//        규칙의 이름 조건(ok)을 통과할 때(그때는 짧은 이름으로 확정). 그 밖은 확정하지 않는다 → 수집기는 기존 보류·재시도 경로로.
-// 낱말 목록·사례별 예외는 두지 않는다(이름 조건은 기존 ok 그대로).
-export type CompanyAgreeReason = 'exact' | 'contained' | 'ai_incomplete' | 'ai_split' | 'no_rule' | 'ai_none' | 'ai_not_in_source' | 'short_not_standalone' | 'disagree'
-export interface CompanyAgreement { name: string; agreed: boolean; reason: CompanyAgreeReason }
 
-// 비교는 대소문자·공백·구분 기호(- – — : | • *)만 무시한다("CTY - FUSHAN" = "CTY FUSHAN": 규칙의 ② 단계가 지우는 그 기호). 글자는 그대로.
+// ── AI가 읽은 회사 이름 확인(Lee 2026-12-07 "회사 이름은 AI가 읽는다") ──────────────────────────────
+// 이름을 정하는 것은 AI(scripts/ocr/read-company-ai.mjs)다. 낱말 순서·규칙으로 AI를 이끌지 않는다. 여기서는 AI가 지어낸 이름만 막는다:
+// 이름이 원문 글자 그대로(대소문자·공백·구분 기호만 무시, 낱말 경계 존중) 쓰여 있어야 인정한다. 규칙(readCompany)은 AI를 거치지 않는 경로(관리자·사이트 칸 없는 곳)의 읽기로 남는다.
+
+// 비교는 대소문자·공백·구분 기호(- – — : | • *)만 무시한다. 글자는 그대로.
 const SEP = /[\s\-–—:|•*]+/g
 const flat = (s: string) => String(s ?? '').normalize('NFC').replace(/\s+/g, ' ').trim()
 const key = (s: string) => flat(s).toLowerCase().replace(SEP, ' ').trim()
-const same = (a: string, b: string) => key(a) === key(b)
 const escapeRx = (s: string) => key(s).split(' ').map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\-–—:|•*]+')
 // 낱말 경계: 앞뒤가 글자·숫자가 아니어야 한다("AN" ⊂ "BAN" 같은 낱말 속 일치는 이름이 아님).
-const wordRx = (s: string) => new RegExp(`(?<![\\p{L}\\p{N}\\p{M}])${escapeRx(s)}(?![\\p{L}\\p{N}\\p{M}])`, 'giu')
+// 이름의 끝이 괄호 같은 기호면 그 기호가 이미 경계다 — "CÔNG TY ABC (Việt Nam)Tuyển dụng"처럼 다음 글자가 붙어 있어도 같은 이름.
+const LETTER = '[\\p{L}\\p{N}\\p{M}]'
+const wordRx = (s: string) => new RegExp(`(?<!${LETTER}(?=${LETTER}))${escapeRx(s)}(?!(?<=${LETTER})${LETTER})`, 'iu')
 
-/** 원문에서 이름이 쓰인 자리(시작, 끝) 목록. 대소문자·공백·구분 기호만 무시, 글자는 그대로. */
-function spans(text: string, name: string): Array<[number, number]> {
-  const out: Array<[number, number]> = []
-  for (const m of text.matchAll(wordRx(name))) out.push([m.index ?? 0, (m.index ?? 0) + m[0].length])
-  return out
-}
+export type CompanyAiRead = { name: string; reason: 'ok' | 'ai_none' | 'ai_not_in_source' }
 
-/** 규칙 이름(rule)과 AI 3회 답(answers: 이름 또는 null — 오류 난 실행은 넣지 말고 호출하지 않는다)으로 회사 이름을 확정한다. */
-export function agreeCompany(rule: string, answers: Array<string | null>, text: string): CompanyAgreement {
-  const hold = (reason: CompanyAgreeReason): CompanyAgreement => ({ name: '', agreed: false, reason })
-  if (!Array.isArray(answers) || answers.length !== 3) return hold('ai_incomplete')
-  const ai = answers.map((a) => (typeof a === 'string' && key(a) && key(a) !== 'null' ? flat(a) : ''))
-  if (!ai.every((a) => same(a, ai[0]))) return hold('ai_split') // 3번 답이 하나라도 다르면 근거 부족
-  const ruleName = ok(rule)
-  if (!ruleName) return hold('no_rule')
-  if (!ai[0]) return hold('ai_none')
-  const src = flat(postBody(String(text ?? '').normalize('NFC')))
-  const aiSpans = spans(src, ai[0])
-  if (!aiSpans.length) return hold('ai_not_in_source') // 원문에 글자 그대로 없는 답(지어낸 이름)은 쓰지 않는다
-  if (same(ruleName, ai[0])) return { name: ruleName, agreed: true, reason: 'exact' }
-  const [short, long] = key(ruleName).length <= key(ai[0]).length ? [flat(ruleName), ai[0]] : [ai[0], flat(ruleName)]
-  if (!wordRx(short).test(key(long))) return hold('disagree')
-  // 짧은 이름이 긴 이름 안에서만 나오면(예: 'EAGLEON'은 'Công ty EAGLEON' 안에만) 따로 쓰인 회사 이름으로 확인되지 않는다.
-  const longSpans = spans(src, long)
-  const standalone = spans(src, short).find(([s, e]) => !longSpans.some(([ls, le]) => ls <= s && e <= le))
-  if (!standalone) return hold('short_not_standalone')
-  const name = ok(src.slice(standalone[0], standalone[1]))
-  return name ? { name, agreed: true, reason: 'contained' } : hold('short_not_standalone')
+/** AI가 답한 이름(null이면 없음)을 원문(게시글 본문, 댓글 제외)과 대조한다. 원문에 그대로 있으면 AI가 쓴 글자 그대로 돌려준다. */
+export function checkAiCompany(answer: string | null | undefined, text: string): CompanyAiRead {
+  const name = typeof answer === 'string' && key(answer) && key(answer) !== 'null' ? flat(answer).slice(0, 80) : ''
+  if (!name) return { name: '', reason: 'ai_none' }
+  if (!wordRx(name).test(flat(postBody(String(text ?? '').normalize('NFC'))))) return { name: '', reason: 'ai_not_in_source' }
+  return { name, reason: 'ok' }
 }

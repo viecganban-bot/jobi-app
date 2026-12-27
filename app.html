@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- 앱(/app)은 개발 중이라 검색에 노출하지 않는다(대표 지시 2026-11-25). robots.txt로 막으면 이 태그를 못 읽으므로 메타로만 둔다. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Việc gần tôi — Ứng dụng</title>
+    <meta name="theme-color" content="#e53935" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/app/main.tsx"></script>
+    <script>
+      // 서비스 워커(/sw.js): 네트워크 없이 열면 오프라인 안내 화면(HTTP 200)을 보여 준다 — Android TWA 품질 기준(오프라인 200). 웹 입구(index.html)와 같은 파일.
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js') })
+      }
+    </script>
+  </body>
+</html>

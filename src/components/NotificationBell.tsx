@@ -1,17 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useNotifications } from '../context/NotificationContext'
+import { timeAgo } from '../lib/timeAgo'
 
-function relativeTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime()
-  const m = Math.floor(diff / 60_000)
-  if (m < 1) return 'Vừa xong'
-  if (m < 60) return `${m} phút trước`
-  const h = Math.floor(m / 60)
-  if (h < 24) return `${h} giờ trước`
-  const d = Math.floor(h / 24)
-  return `${d} ngày trước`
-}
+// 알림은 날짜로 바꾸지 않고 계속 "N ngày trước"(예전 동작 그대로) — 공용 src/lib/timeAgo.ts(#1171)
+const relativeTime = (iso: string) => timeAgo(iso, { dateAfterDays: null })
 
 export function NotificationBell() {
   const { notifications, unreadCount, markRead, markAllRead, clearAll } = useNotifications()

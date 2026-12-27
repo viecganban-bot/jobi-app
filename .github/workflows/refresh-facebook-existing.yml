@@ -52,7 +52,7 @@ jobs:
       - name: Recalculate OCR and publish gate
         run: |
           npm i --no-save pg@8
-          node --experimental-strip-types scripts/ocr/ocr-check.mjs
+          node --experimental-strip-types --import ./scripts/ts-extensionless-register.mjs scripts/ocr/ocr-check.mjs
       - name: Final publication verification and queue result
         if: success()
         working-directory: crawler

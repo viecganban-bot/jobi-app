@@ -1,5 +1,6 @@
 import type { Job } from '../types/job'
 import { roleSalaryLines } from './jobRolePresentation.ts'
+import { occupationGroupsInJobs } from './occupationGroups.ts'
 
 export type PayKind = 'hour' | 'day' | 'month' | 'year' | 'other'
 export interface CardSalary { label: string; text: string; lines?: string[]; kind?: PayKind; lineKinds?: PayKind[] }
@@ -33,9 +34,21 @@ export function cardSalary(job: Pick<Job, 'salary' | 'salaryPeriod'> & Partial<P
   const text = (job.salary || '').trim()
   // 2026-11-01 #5231: "25.000 VNĐ/giờ"의 VNĐ도 돈 단위(전에는 vnd만 알아봐 메인 목록에서 빠짐).
   const amount = /(?:\d[\d.,]*\s*(?:triệu|tr\b|k\b|đồng|dong\b|vn[dđ](?!\p{L})|đ|usd\b)|\$\s*\d)/iu
+  // #1168 후속(sb-5942 운영 행): 직무마다 급여가 다른 공고의 위쪽 칸은 'Theo vị trí — xem chi tiết'(salaryReader MULTI_ROLE_SALARY)이고 직무별 급여 줄을 못 읽는 경우도 있다.
+  // 원문 급여 줄(lương·thu nhập)에 금액이 있으면 메인 목록에서 빼지 않고, 직무가 여럿일 때와 같은 'Xem lương theo vị trí' 표시(lines 빈 배열)로 보여 준다 — 숫자를 새로 만들지 않는다.
+  // 급여가 어디에도 없으면 기존대로 메인에서 뺀다(mainJobCards.test 'no salary anywhere').
+  if (/^theo vị trí(?!\p{L})/iu.test(text) && String(job.description ?? '').split(/\r?\n/).some(line => /lương|luong|thu nhập|thu nhap/iu.test(line) && amount.test(line))) return { label: 'Lương', text, lines: [], lineKinds: [] }
   if (!amount.test(text)) return null
-  const clauses = text.split(/\s*[,;|\n]\s*/).filter(clause => amount.test(clause)
-    && !/chuyên cần|chuyen can|phụ cấp|phu cap|thưởng|thuong/iu.test(clause))
+  // #1168: "Lương 30 – 40k/h + phụ cấp"처럼 월급·시급 뒤에 수당·상여 낱말이 붙은 한 줄은 통째로 빼지 않고 수당 낱말 앞의 금액만 남긴다
+  // (전에는 줄 전체가 빠져 메인 목록에서 공고가 사라졌다). 수당·상여 금액만 있는 줄은 그대로 뺀다.
+  const extra = /chuyên cần|chuyen can|phụ cấp|phu cap|thưởng|thuong/iu
+  const clauses = text.split(/\s*[,;|\n]\s*/).flatMap(clause => {
+    if (!amount.test(clause)) return []
+    const at = clause.search(extra)
+    if (at < 0) return [clause]
+    const head = clause.slice(0, at).replace(/[\s+\-–]+$/u, '')
+    return head && amount.test(head) ? [head] : []
+  })
   if (!clauses.length) return null
   for (const period of ['hour', 'day', 'month'] as const) {
     const matching = clauses.filter(clause => amount.test(clause) && units[period].test(clause))
@@ -53,6 +66,11 @@ export function mainCardJobs(jobs: Job[]): Job[] {
     seen.add(job.id)
     return true
   })
+}
+
+/** 모바일 직업 칩 숫자는 메인 목록이 실제로 보여 주는 카드(mainCardJobs)와 같은 집합으로 센다(#1168 — 급여를 못 읽어 메인에서 빠지는 공고는 칩에서도 뺀다). */
+export function mainCardOccupationGroups(jobs: Job[]) {
+  return occupationGroupsInJobs(mainCardJobs(jobs))
 }
 
 export function partitionMainCards(jobs: Job[], selected: Job[]): { featured: Job[]; remaining: Job[] } {

@@ -1,0 +1,33 @@
+{
+  "note": "사진만 있는 Zalo 글(대표 2026-12-23)의 기준 묶음. crawler/test_crawl_zalo.py가 가짜 채용 방 화면(주소 없는 blob 사진)에서 뜬 실제 묶음과 대조하고, api/_intake.test.ts가 이 묶음을 받는 곳 요청 처리에 그대로 보낸다. 사진은 실행마다 달라 머리만 같은 가짜 값, TODAY는 실행 날짜 자리.",
+  "job": {
+    "title": "Tuyển dụng",
+    "company": "",
+    "location": "",
+    "employer_phone": "",
+    "contact_zalo": "",
+    "description": "[source:zalo] ",
+    "source_text": null,
+    "contact_name": null,
+    "age_min": null,
+    "age_max": null,
+    "employment_type": null,
+    "employment_type_extra": null,
+    "urgent": false,
+    "category": "khac",
+    "posted_at": "TODAY",
+    "application_deadline": null,
+    "active": true,
+    "origin": "crawler",
+    "admin_hidden": false,
+    "image_url": "data:image/jpeg;base64,/9j/4HphbG8tcG9zdGVyLWZpeHR1cmU=",
+    "images": [
+      "data:image/jpeg;base64,/9j/4HphbG8tcG9zdGVyLWZpeHR1cmU="
+    ],
+    "source_posted_on": "2026-12-22",
+    "source": "zalo",
+    "_company_from_text": true,
+    "source_id": "45592084721da9d61c48cd0e26dbe0979866f60213feadd50a5327812c47eef6",
+    "source_url": "https://chat.zalo.me/?zg=aae9f37b5132b9b3&zm=45592084721da9d6"
+  }
+}

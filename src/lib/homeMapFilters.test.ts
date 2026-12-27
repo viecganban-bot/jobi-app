@@ -59,6 +59,15 @@ function testBadgesSkipUnknownValues(): void {
   assert(!labels.some((l) => /Xe đưa đón|Ký túc xá/.test(l)), 'false/null values are not shown as badges')
 }
 
-const tests = [testUnverifiedLocationIsNotOnMap, testRadiusUsesKilometersWithoutVisualScaling, testNullConditionNeverMatches, testRecruitmentTypeUsesExplicitValueOnly, testBadgesSkipUnknownValues]
+function testMaxSalaryAndWorkType() {
+  const base = { id: 'w', title: 'w', company: 'c', category: 'dich_vu', salary: '8 - 10 triệu/tháng' } as unknown as Job
+  if (!matchesFilters(base, { ...DEFAULT_FILTERS, maxSalary: 9_000_000 })) throw new Error('8M start is within max 9M')
+  if (matchesFilters(base, { ...DEFAULT_FILTERS, maxSalary: 7_000_000 })) throw new Error('8M start exceeds max 7M')
+  if (matchesFilters({ ...base, salary: 'Thỏa thuận' } as Job, { ...DEFAULT_FILTERS, maxSalary: 9_000_000 })) throw new Error('no monthly amount is excluded when max set')
+  if (!matchesFilters({ ...base, employmentType: 'part_time' } as Job, { ...DEFAULT_FILTERS, workType: 'part_time' })) throw new Error('part time matches')
+  if (matchesFilters(base, { ...DEFAULT_FILTERS, workType: 'part_time' })) throw new Error('unknown work type excluded when chosen')
+}
+
+const tests = [testMaxSalaryAndWorkType, testUnverifiedLocationIsNotOnMap, testRadiusUsesKilometersWithoutVisualScaling, testNullConditionNeverMatches, testRecruitmentTypeUsesExplicitValueOnly, testBadgesSkipUnknownValues]
 for (const t of tests) { t(); console.log(`✅ ${t.name}`) }
 console.log(`\n결과: ${tests.length}/${tests.length} homeMapFilters tests passed`)

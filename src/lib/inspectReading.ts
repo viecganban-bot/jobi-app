@@ -17,7 +17,7 @@ const MASKED_PHONE = /\d[\d .]{2,}\*{2,}/
 // 그 줄들은 원문 글이 아니라 이미 칸에 들어 있는 입력값이라 '원문 줄이 빠졌는가' 대조 대상이 아니다(#797 Codex). 붙여 넣은 진짜 원문에는 적용하지 않는다(첫 줄 조건).
 const FORM_LABEL = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*:\s/
 export function sourceLines(text: string | null | undefined): string[] {
-  const lines = String(text ?? '').split(/\r\n|\n|\r/).map((l) => l.trim()).filter((l) => l && !MASKED_PHONE.test(l) && !SITE_CHROME.test(fold(l)))
+  const lines = String(text ?? '').split(/\r\n|\n|\r/).map((l) => l.trim()).filter((l) => l && l !== '[?]' && !MASKED_PHONE.test(l) && !SITE_CHROME.test(fold(l)))
   return /^title:\s/.test(lines[0] ?? '') ? lines.filter((l) => !FORM_LABEL.test(l)) : lines
 }
 
@@ -34,15 +34,17 @@ export function timeRanges(line: string): string[] {
   return [...low.matchAll(/(\d{1,2}) ?[hg:] ?(\d{2})? ?[-~] ?(\d{1,2}) ?[hg:] ?(\d{2})?/g)].map((m) => t(m[1], m[2]) + '-' + t(m[3], m[4]))
 }
 
-/** 홍보 한 줄(빼도 되는 줄): 해시태그만 있는 줄, 또는 '!'·'?'로 끝나고 숫자·':'·연락처가 없는 짧은 인사. */
+/** 홍보 한 줄(빼도 되는 줄): 해시태그만 있는 줄, 또는 '!'·'?'로 끝나고 숫자·':'·연락처가 없는 인사(길이는 보지 않음 — 상세요강 규정·만드는 쪽 isPromoLine과 같음). */
 export function promoLike(line: string): boolean {
   const t = String(line).trim()
   if (/^(?:#\S+\s*)+$/.test(t)) return true
-  if (!(/[!?]\s*$/.test(t) && !/\d/.test(t) && !/[:：]/.test(t) && !/@|https?:\/\/|zalo|hotline/i.test(t) && t.length <= 120)) return false
-  return !FACT_WORDS.test(' ' + fold(t) + ' ')   // 근무 조건·지원 방법·주소·회사 낱말이 있으면 홍보가 아니라 정보(CLAUDE.md 10-30 ④ "애매하면 남긴다")
+  if (!(/[!?]\s*$/.test(t) && !/\d/.test(t) && !/[:：]/.test(t) && !/@|https?:\/\/|zalo|hotline/i.test(t))) return false
+  return !FACT_WORDS.test(' ' + fold(t) + ' ') && !ADDRESS_TONED.test(t.normalize('NFC').toLowerCase())   // 근무 조건·지원 방법·주소·회사 낱말이 있으면 홍보가 아니라 정보(CLAUDE.md 10-30 ④ "애매하면 남긴다")
 }
 // 검사 쪽 사본(만드는 쪽 JOB_FACT_HINT·ADDRESS_HINT·COMPANY_HINT와 일부러 따로, 성조 없는 형태). 낱말 목록은 보수적으로 넓게 — 홍보로 오인해 빠짐을 놓치는 쪽이 더 나쁘다.
-const FACT_WORDS = / (?:lau dai|on dinh|chinh thuc|thoi vu|bao an|bao o|an o|ky tuc|ktx|xe dua don|dua don|bao hiem|bhxh|thuong|phu cap|tang ca|nghi|ca ngay|ca dem|xoay ca|part ?time|full ?time|kinh nghiem|dao tao|luong|thu nhap|tuoi|nam|nu|cv|ho so|phong van|tang|duong|pho|phuong|xa|huyen|quan|thi tran|thanh pho|tp|kcn|khu cong nghiep|ccn|thon|ngo|ngach|so nha|toa|plaza|chi nhanh|co so|cong ty|tnhh|co phan|tap doan|don vi|van phong) /
+// 성조를 빼면 흔한 낱말과 같아지는 주소 낱말은 성조 그대로 본다(2026-11-22 5342 "tỏa sáng"≠tòa, 5437 "đi đâu xa"≠xã — 성조 없이 보면 홍보 인사말을 정보로 오인해 '빠짐'으로 잡았다).
+const ADDRESS_TONED = /(?:^|[^\p{L}])(?:tầng|đường|phố|phường|xã|quận|thôn|ngõ|tòa|toà)(?![\p{L}])/u
+const FACT_WORDS = / (?:lau dai|on dinh|chinh thuc|thoi vu|bao an|bao o|an o|ky tuc|ktx|xe dua don|dua don|bao hiem|bhxh|thuong|phu cap|tang ca|nghi|ca ngay|ca dem|xoay ca|part ?time|full ?time|kinh nghiem|dao tao|luong|thu nhap|tuoi|nam|nu|cv|ho so|phong van|huyen|thi tran|thanh pho|tp|kcn|khu cong nghiep|ccn|ngach|so nha|plaza|chi nhanh|co so|cong ty|tnhh|co phan|tap doan|don vi|van phong) /
 
 // 베트남 국가번호(+84·84)와 국내 0 표기를 같은 번호로 본다("0901234567" = "+84 901 234 567").
 const DIGITS = (s: string) => [...String(s).matchAll(/\+?\d[\d .()-]{7,}\d/g)].map((m) => m[0].replace(/\D/g, '').replace(/^840?(?=\d{9}$)|^0(?=\d{9}$)/, ''))
@@ -58,12 +60,20 @@ export function contactRepeat(line: string, shown: string[]): boolean {
 }
 
 /** 원문 줄에 급여 금액(단위가 붙은 숫자 또는 천 단위 숫자)이 있는가. */
+// 연락처 있음 = 전화·Zalo 숫자 8자리 이상(DB 공개 게이트 job_publish_gate_reason·crawler/job_criteria.has_enough_contact와 같은 기준, #973).
+// 검사기 독립성(R2 #753)상 policy JSON을 import하지 않고 값을 여기 둔다 — 같은 값인지는 jobCriteria.test.ts가 지킨다.
+export const INSPECT_CONTACT_DIGITS = 8
+export function enoughContact(value: unknown): boolean { return String(value ?? '').replace(/\D/g, '').length >= INSPECT_CONTACT_DIGITS }
+// 원문에 적힌 이메일 주소도 연락처(CLAUDE.md 공고 수집 소스 규칙 1, Lee 2026-11-30) — DB 공개 게이트·crawler/job_criteria.has_email_contact와 같은 식(policy/job-criteria.json contact.email_regex, jobCriteria.test.ts가 일치를 지킴).
+export const INSPECT_EMAIL_SOURCE = '[a-z0-9._%+-]+@[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.[a-z]{2,}'
+export function hasEmailContact(...texts: unknown[]): boolean { const re = new RegExp(INSPECT_EMAIL_SOURCE, 'i'); return texts.some((t) => re.test(String(t ?? ''))) }
+
 export function hasPayAmount(line: string): boolean {
   const f = fold(line)
   return /\d[\d ]*(?:k|tr|trieu|d|vnd|dong)\b/.test(f) || /\d{1,3}(?: \d{3}){1,3}/.test(f) || /\d[\d.,]*\s*(?:k|tr|triệu|đ|vnd)(?![\p{L}])/iu.test(line)   // \b는 ASCII 기준이라 "22 trở"의 tr 뒤 ở를 경계로 봐 급여로 오인했다(2026-11-12 운영 대조 sb-4878·5405) || /\d{1,3}(?:[.,]\d{3}){1,3}/.test(line)
 }
 /** 식사 혜택 낱말(검사 쪽 사본 — 만드는 쪽 mealBenefit.MEAL_HINT와 일부러 따로 둔다). */
-export const MEAL_WORDS = /\b(?:an ca|bua ca|bua an|com trua|com ca|ho tro an|bao an|an trua|phu cap an|tro cap an|ho tro tien an|tien an)\b/
+export const MEAL_WORDS = /\b(?:an ca|bua ca|bua an|com trua|com ca|ho tro an|bao an(?! toan)|an trua|phu cap an|tro cap an|ho tro tien an|tien an)\b/
 /** 메인 화면 카드가 읽을 수 있는 급여인가(돈 단위가 붙은 금액, 또는 상세에 직무별 급여 행이 있는 직무별 안내). */
 export function cardReadableSalary(salary: string | null | undefined, description?: string | null): boolean {
   const s = String(salary ?? '')

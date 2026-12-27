@@ -5,6 +5,7 @@ on:
     inputs:
       job_id: {description: '공고 번호', required: true}
       google_link: {description: 'Google 지도 링크', required: true}
+      address: {description: '비공개 보류 공고만(대기 목록에 안 나올 때): 공고에 저장된 주소 그대로', required: false, default: ''}
 permissions:
   contents: read
 jobs:
@@ -26,4 +27,5 @@ jobs:
           ADMIN_E2E_PASSWORD: ${{ secrets.ADMIN_E2E_PASSWORD }}
           JOB_ID: ${{ inputs.job_id }}
           GOOGLE_LINK: ${{ inputs.google_link }}
+          ADDRESS: ${{ inputs.address }}
         run: node --experimental-strip-types --import ./scripts/ts-extensionless-register.mjs scripts/ops/admin-location-confirm.mjs

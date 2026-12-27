@@ -7,14 +7,18 @@ import { afterCutoff } from './auto-cutoff.mjs'
  * 화면 대조 대상(별칭 j, SQL 조건) — 공개 판정(job-inspect.mjs)과 대조기(detail-read.mjs SCREEN_CANDIDATES=1)가 같이 쓴다.
  * ① 검사표가 '화면 대조만 남음'(inspect.screen_wait)으로 기록한 비공개 공고 중 지금 내용으로 대조 기록이 없는 것
  * ② 지금 내용으로 확정 오류가 기록된 지 3시간 지난 비공개 공고(화면 코드를 고쳤을 수 있어 다시 대조)
+ * ③ 공개 뒤 화면 감사(#1503 5-2, 대표 2026-12-11): 받는 곳이 저장하면서 공개한 공고(검사 기록의 screen_after 표시) 중 지금 내용으로 대조 기록이 없는 것 — 공개 화면으로 대조한다
  */
 const H = 'public.job_inspect_content_hash(j)'
 // (승인 대기 짝 변경, #728 R2 A4) DB가 공개 시작을 막아 inspect_hold를 건 고용주·legacy 공고도 같은 화면 대조를 받는다 — 안 받으면 검사표의 화면 대조 대기가 풀리지 않는다.
-export const SCREEN_CANDIDATES = `((j.origin in ('crawler','admin') and ${afterCutoff('j')}) or (j.origin in ('employer','legacy') and j.ocr_check->>'inspect_hold' = 'true')) and not j.active and not j.admin_hidden and (
+const NO_AUDIT_YET = `(j.ocr_check->'screen_audit'->>'content_hash') is distinct from ${H}`
+/** ③ 공개 뒤 감사 대상 — 검사표(inspect-scope settledSql)도 같은 표시(screen_after)를 본다 */
+export const SCREEN_AFTER_PUBLISH = `(j.origin = 'crawler' and ${afterCutoff('j')} and j.active and not j.admin_hidden and j.ocr_check->'inspect'->>'screen_after' = 'true' and ${NO_AUDIT_YET})`
+export const SCREEN_CANDIDATES = `((((j.origin in ('crawler','admin') and ${afterCutoff('j')}) or (j.origin in ('employer','legacy') and j.ocr_check->>'inspect_hold' = 'true')) and not j.active and not j.admin_hidden and (
   (j.ocr_check->'inspect'->>'screen_wait' = 'true' and j.ocr_check->'inspect'->>'content_hash' = ${H}
-    and (j.ocr_check->'screen_audit'->>'content_hash') is distinct from ${H})
+    and ${NO_AUDIT_YET})
   or (j.ocr_check->'screen_audit'->>'content_hash' = ${H} and (j.ocr_check->'screen_audit'->>'ok') = 'false'
-    and (j.ocr_check->'screen_audit'->>'checked_at')::timestamptz < now() - interval '3 hours'))`
+    and (j.ocr_check->'screen_audit'->>'checked_at')::timestamptz < now() - interval '3 hours'))) or ${SCREEN_AFTER_PUBLISH})`
 
 /**
  * 지도 핀 기다리기(2026-11-13, sb-5438 모바일 핀 한 번 빔): 상세의 지도(.jd2-vmap)는 JobVietMap 코드 조각을 동적으로 불러온 뒤에야 그려지므로
@@ -24,6 +28,11 @@ export const SCREEN_CANDIDATES = `((j.origin in ('crawler','admin') and ${afterC
 export async function waitForMap(page, expectPins, timeout = 20_000) {
   if (!expectPins) return true
   return page.waitForSelector('.jd2-vmap[data-planned-location-points]:not([data-planned-location-points="[]"])', { timeout, state: 'attached' }).then(() => true, () => false)
+}
+
+/** 화면에 보이는 글자 전체 + 말풍선(title·aria-label) — 보이는 전화번호 확인용(screenAudit.shownPhone). 호출자는 이 글자를 파일·로그에 남기지 않는다. */
+export function visibleText(page) {
+  return page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('[title],[aria-label]')].flatMap((el) => [el.getAttribute('title') ?? '', el.getAttribute('aria-label') ?? ''])].join('\n'))
 }
 
 export function collectScreen(page, device) {

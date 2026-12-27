@@ -23,8 +23,14 @@ function testCrawledJobWithoutContactIsNotApplicable(): void {
   assertEqual(resolveApplyAction({ ...base, employerPhone: '   ' }), 'none', 'whitespace phone is not a contact')
 }
 
+function testEmailOnlyIsContact(): void {
+  assertEqual(resolveApplyAction({ ...base, description: 'Gửi CV: hr@congty.vn' }), 'contact', 'email only -> contact')
+  assertEqual(resolveApplyAction({ ...base, description: 'Không có liên hệ' }), 'none', 'no email -> none')
+  assertEqual(resolveApplyAction({ ...base, employerPhone: '0900000000', description: 'hr@congty.vn' }), 'contact', 'phone + email -> contact')
+}
+
 async function main() {
-  const tests = [testPlatformEmployerJobUsesInternalApply, testCrawledJobWithPhoneOrZaloIsDirectContact, testCrawledJobWithoutContactIsNotApplicable]
+  const tests = [testPlatformEmployerJobUsesInternalApply, testCrawledJobWithPhoneOrZaloIsDirectContact, testCrawledJobWithoutContactIsNotApplicable, testEmailOnlyIsContact]
   for (const test of tests) {
     await test()
     console.log(`✅ ${test.name}`)

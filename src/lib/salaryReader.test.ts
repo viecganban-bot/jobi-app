@@ -38,7 +38,7 @@ eq(s(REAL_JOBS['4879'].source_text)?.salary, REAL_JOBS['4879'].salary, '#4879 re
 eq(s(REAL_JOBS['4982'].source_text)?.salary, REAL_JOBS['4982'].salary, '#4982 real multi-role')
 // ②-2 동 전체 금액·k 금액(2026-11-07 #5633 실제 원문)
 const T5633 = 'CTY  BÁNH KẸO HỮU NGHỊ – TUYỂN LIÊN TỤC NAM/NỮ \n Địa điểm: KCN Yên Phong Mở Rộng – Bắc Ninh\n Đối tượng: Nam/Nữ từ 16–60 tuổi\n Công việc: Làm ngồi, đóng gói bánh kẹo – công việc đơn giản, dễ làm.\n LƯƠNG THEO CA\n Ca ngày: 320.000đ/12 tiếng\n Ca đêm: 370.000đ/12 tiếng\n Thanh toán lương hàng tuần – nhận lương thứ 6'
-eq(s(T5633)?.salary, '320.000đ/12 tiếng', '#5633 full-dong shift wage')
+eq(s(T5633)?.salary, 'Ca ngày: 320.000đ/12 tiếng · Ca đêm: 370.000đ/12 tiếng', '#5633 full-dong shift wages kept apart')
 eq(s(T5633)?.period, 'day', '#5633 12-hour shift is a day wage')
 eq(s('Tuyển nam nữ làm KCN Yên Phong\n310k/11h ca ngày')?.salary, '310k/11h', 'k shift wage')
 eq(s('Tuyển nam nữ làm KCN Yên Phong\n310k/11h ca ngày')?.period, 'day', 'k shift period')
@@ -60,3 +60,22 @@ eq(s('Tuyển công nhân\nPhụ cấp xăng xe 500.000đ/tháng'), null, 'allow
 eq(s('Tuyển công nhân\nPhụ cấp ngoài lương 500.000đ/tháng\n310k/11h ca ngày')?.salary, '310k/11h', 'Codex #641: allowance outside salary is not salary')
 eq(s('Tuyển công nhân\nTiền lương làm thêm tăng ca 30.000đ/giờ'), null, 'Codex #641: overtime pay is not salary')
 console.log('salaryReader: all assertions passed')
+
+// 2026-11-24 R #872(운영 공고 6337 원문 그대로): "7tr5"(= 7,5 triệu) 소수 표기를 금액 중간("5~ 12tr")부터 읽지 않는다.
+eq(s('MỲ CAY YAGAMI ĐANG TUYỂN NHÂN VIÊN \n VỊ TRÍ: \n 3 Nam & Nữ Phục Vụ : 7tr5~ 12tr \n 2 Nữ oder : 8tr~11tr + tip\n 1 Nam Làm Bếp : 8tr5 ~ 14tr\n 2 Cô Tạp Vụ : 7 - 8tr')?.salary, 'Theo vị trí — xem chi tiết', '#6337: 원문 전체는 직무 4개 — 여러 직무(소수 표기 자체는 아래 직무 하나 사례)')
+eq(s('Lương 8tr5 ~ 14tr')?.salary, '8tr5 ~ 14tr', 'tr 소수 표기 범위')
+eq(s('Lương 8tr~11tr')?.salary, '8tr~11tr', '양쪽 단위 범위')
+eq(s('Lương 7 - 8tr')?.salary, '7 - 8tr', '왼쪽 단위 없는 범위(기존)')
+eq(s('Lương từ 9tr5')?.salary, 'từ 9tr5', 'từ + tr 소수 표기')
+console.log('salaryReader: tr 소수 표기(7tr5·8tr5) 통과')
+// 2026-11-24 R #872(#6337): 직무 제목 없이 인원 + 직무 : 금액 줄이 직무 2개 이상이면 상단은 여러 직무(Theo vị trí), 직무 하나·교대 낱말은 아님.
+eq(s('Tuyển gấp\n3 Nam & Nữ Phục Vụ : 7tr5~ 12tr')?.salary, '7tr5~ 12tr', '#6337 직무 하나: tr 뒤 소수 표기를 금액 처음부터 읽음')
+eq(s('Tuyển công nhân\n1 ca : 300k\n2 ca : 600k')?.salary === 'Theo vị trí — xem chi tiết', false, '교대 낱말은 직무가 아님')
+// 2026-12-09 #7520 Yuzhan(Chợ Tốt): 단위가 다른 "380 nghìn - 18 triệu/tháng"는 한 급여 범위가 아니다(예전엔 뒤쪽 "18 triệu/tháng"만 잘려 월급이 됨). 교대 일급은 일급, "Lương trả theo tuần"은 지급 주기.
+const T7520 = 'Công việc\n- Sản xuất, gia công bao bì\nChế độ lương & ca làm việc:\n- Ca ngày: 380.000đ / 11 giờ\n- Ca đêm: 410.000đ / 11 giờ\n- Lương trả theo tuần\nThu nhập\n380 nghìn - 18 triệu/tháng\nLiên hệ: 0971.869.534'
+eq(s(T7520)?.salary, 'Ca ngày: 380.000đ / 11 giờ · Ca đêm: 410.000đ / 11 giờ', '#7520 day and night shift wages kept apart')
+eq(s(T7520)?.period, 'day', '#7520 11-hour shift is daily; weekly pay is not the unit')
+eq(s('Thu nhập: 380 nghìn - 18 triệu/tháng')?.salary ?? null, null, '#7520 mixed units are not one range')
+eq(s('Thu nhập\n380 nghìn - 18 triệu/tháng\nLương 9 triệu/tháng')?.salary, '9 triệu/tháng', 'mixed-unit line skipped, real salary read')
+eq(s('Ca ngày: 380.000đ / 11 giờ')?.salary, '380.000đ / 11 giờ', 'single shift wage unchanged')
+console.log('salaryReader: #7520 혼합 단위·교대 일급 통과')

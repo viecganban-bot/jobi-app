@@ -29,6 +29,7 @@ import ApplyModal from './ApplyModal'
 import JobsListToolbar from './JobsListToolbar'
 import JobsTable, { type JobsTableRow } from './JobsTable'
 import SalaryText from './SalaryText'
+import { T, useT } from '../lib/i18n'
 
 const SALARY_OPTIONS = [
   { value: 0, label: 'Không giới hạn' },
@@ -175,6 +176,7 @@ function RecommendCard({
 }
 
 export function RecommendSection({ jobs }: { jobs: Job[] }) {
+  const tr = useT()
   const { user } = useAuth()
   const [prefs, setPrefs] = useState<RecommendPrefs>(() => loadPrefs())
   const [draft, setDraft] = useState<RecommendPrefs>(() => loadPrefs())
@@ -269,7 +271,7 @@ export function RecommendSection({ jobs }: { jobs: Job[] }) {
           <span className="rec-section__icon" aria-hidden>
             ✨
           </span>
-          <h2 className="rec-section__title">Gợi ý cho bạn</h2>
+          <h2 className="rec-section__title"><T>Gợi ý cho bạn</T></h2>
           {active && matches.length > 0 && (
             <span className="rec-section__count">{matches.length} việc phù hợp</span>
           )}
@@ -290,13 +292,13 @@ export function RecommendSection({ jobs }: { jobs: Job[] }) {
           <div className="rec-form__grid">
             {/* Region */}
             <label className="rec-form__field">
-              <span className="rec-form__label">📍 Khu vực</span>
+              <span className="rec-form__label"><T>📍 Khu vực</T></span>
               <select
                 className="field__input rec-form__select"
                 value={draft.regionId}
                 onChange={(e) => setDraft((d) => ({ ...d, regionId: e.target.value }))}
               >
-                <option value="">Tất cả khu vực</option>
+                <option value="">{tr('Tất cả khu vực')}</option>
                 {REGION_MACRO_TABS.flatMap((t) => t.provinces).map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.label}
@@ -307,7 +309,7 @@ export function RecommendSection({ jobs }: { jobs: Job[] }) {
 
             {/* Min salary */}
             <label className="rec-form__field">
-              <span className="rec-form__label">💰 Lương tối thiểu</span>
+              <span className="rec-form__label"><T>💰 Lương tối thiểu</T></span>
               <select
                 className="field__input rec-form__select"
                 value={draft.minHourlySalary}
@@ -326,7 +328,7 @@ export function RecommendSection({ jobs }: { jobs: Job[] }) {
 
           {/* Time slots */}
           <div className="rec-form__field">
-            <span className="rec-form__label">🕐 Khung giờ ưu tiên</span>
+            <span className="rec-form__label"><T>🕐 Khung giờ ưu tiên</T></span>
             <div className="rec-form__chips">
               {ALL_TIME_SLOTS.map((ts) => (
                 <button
@@ -343,7 +345,7 @@ export function RecommendSection({ jobs }: { jobs: Job[] }) {
 
           {/* Work days */}
           <div className="rec-form__field">
-            <span className="rec-form__label">📅 Ngày làm việc</span>
+            <span className="rec-form__label"><T>📅 Ngày làm việc</T></span>
             <div className="rec-form__chips">
               {(['any', 'weekday', 'weekend'] as WorkDaysPref[]).map((wd) => (
                 <button
@@ -360,7 +362,7 @@ export function RecommendSection({ jobs }: { jobs: Job[] }) {
 
           {/* Work period */}
           <div className="rec-form__field">
-            <span className="rec-form__label">⏳ Thời hạn làm việc</span>
+            <span className="rec-form__label"><T>⏳ Thời hạn làm việc</T></span>
             <div className="rec-form__chips">
               {(['any', 'long', 'short'] as WorkPeriodPref[]).map((wp) => (
                 <button
@@ -377,7 +379,7 @@ export function RecommendSection({ jobs }: { jobs: Job[] }) {
 
           {/* Categories */}
           <div className="rec-form__field">
-            <span className="rec-form__label">🏷 Loại công việc ưu tiên</span>
+            <span className="rec-form__label"><T>🏷 Loại công việc ưu tiên</T></span>
             <div className="rec-form__chips">
               {ALL_CATEGORIES.map(
                 (cat) => (
@@ -387,7 +389,7 @@ export function RecommendSection({ jobs }: { jobs: Job[] }) {
                     className={`rec-chip${draft.categories.includes(cat) ? ' rec-chip--active' : ''}`}
                     onClick={() => toggleCat(cat)}
                   >
-                    {CATEGORY_ICONS[cat]} {CATEGORY_LABELS[cat]}
+                    {CATEGORY_ICONS[cat]} <T>{CATEGORY_LABELS[cat]}</T>
                   </button>
                 ),
               )}
@@ -398,7 +400,7 @@ export function RecommendSection({ jobs }: { jobs: Job[] }) {
               2단 구조와 동일한 원칙, 단 여기는 스코어링 가점용 소프트 조건). */}
           {draft.categories.length > 0 && (
             <div className="rec-form__field">
-              <span className="rec-form__label">🔖 Phân loại chi tiết</span>
+              <span className="rec-form__label"><T>🔖 Phân loại chi tiết</T></span>
               <div className="rec-form__chips">
                 {draft.categories.flatMap((cat) =>
                   SUBCATEGORY_LABELS[cat]
@@ -438,7 +440,7 @@ export function RecommendSection({ jobs }: { jobs: Job[] }) {
       {!open && !active && (
         <div className="rec-empty">
           <p className="rec-empty__text">
-            Cho chúng tôi biết <strong>khu vực, mức lương và khung giờ</strong> bạn muốn — Việc gần Bạn sẽ
+            Cho chúng tôi biết <strong><T>khu vực, mức lương và khung giờ</T></strong> bạn muốn — Việc gần tôi sẽ
             tự động chọn ra những tin tuyển dụng phù hợp nhất.
           </p>
           <button className="btn btn--primary btn--sm" onClick={() => setOpen(true)}>

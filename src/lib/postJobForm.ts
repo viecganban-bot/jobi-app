@@ -77,3 +77,20 @@ export function composeDescription(parts: { work: string; overtime: string; envi
 
 /** 복리후생 아이콘 7개 중 benefit_tags에 들어가는 4개(aiClassifyGuard BENEFIT_CODES 표시 이름과 같게). */
 export const BENEFIT_TAG_OPTIONS = ['Chuyên cần', 'Nhà ở', 'Xăng xe', 'Năng suất'] as const
+
+/** 저장해 둔 담당자(이름·전화) — 웹 공고 등록(pages/PostJob.tsx)과 같은 저장 이름·같은 모양이라 같은 브라우저에서 웹·앱이 함께 쓴다. */
+export const POST_CONTACT_KEY = 'vgb:postjob-contact'
+export interface SavedPostContact { name: string; phone: string }
+type KV = Pick<Storage, 'getItem' | 'setItem'>
+export function loadSavedPostContact(storage?: KV): SavedPostContact | null {
+  try {
+    const raw = (storage ?? localStorage).getItem(POST_CONTACT_KEY)
+    const c = raw ? JSON.parse(raw) : null
+    if (!c || typeof c !== 'object') return null
+    const name = typeof c.name === 'string' ? c.name : '', phone = typeof c.phone === 'string' ? c.phone : ''
+    return name || phone ? { name, phone } : null
+  } catch { return null }   // 저장소를 못 쓰면 넘어간다
+}
+export function savePostContact(contact: SavedPostContact, storage?: KV): boolean {
+  try { (storage ?? localStorage).setItem(POST_CONTACT_KEY, JSON.stringify({ name: contact.name.trim(), phone: contact.phone.trim() })); return true } catch { return false }
+}

@@ -417,6 +417,9 @@ def test_fetch_job_detail_uses_only_phone_written_in_job_body():
         # 본문 칸(Mô tả công việc)에 고용주가 적은 번호 → 그 번호
         "body": (detail(["Phục vụ khách", "Liên hệ: 0987 654 321 (Chị Hoa)"]),
                  "description_text", "0987654321"),
+        # 번호가 " - "로 이어져 있고 유선이 앞서도(같은 모양의 가짜 값) 본문 번호를 읽는다 — 첫 번호가 화면 번호 칸에 쓰인다
+        "body_list": (detail(["Liên hệ: 023.912.34567 - 091.234.5678 - 0922.333.444"]),
+                      "description_text", "02391234567"),
         # 본문에 번호 없음 → 숨긴 번호·고객센터 번호 모두 안 씀
         "none": (detail(["Phục vụ khách"]), "no_button_phone_in_page", ""),
         # 제목 칸을 못 찾아 화면 전체 글로 대신한 경우 → 그 안의 번호(고객센터 등)는 안 씀
@@ -475,6 +478,126 @@ def test_record_phone_only_from_screen_visible_sources():
     assert c.screen_phone({"detailPhone": "0987654321", "phoneProbe": "description_text"}) == "0987654321"
 
 
+def test_details_file_phone_reaches_the_save_payload():
+    """Lee 2026-11-29 B(실제 저장 경로): details.json 한 건 → build_job_record(job_from_detail과 같은 처리) → 등록 입구 payload.
+    시험 수집이 읽은 번호가 저장 경로에서 사라지지 않는지(번호는 같은 모양의 가짜 값). 숨긴 자료 번호는 payload에도 빈칸."""
+    import crawl_topcv as c
+    import ingest_gateway as g
+    def detail(phone, probe):
+        return {"deadline": None, "hasApplyButton": True, "expiredBanner": False, "detailTitle": "Nhân viên gia công cơ khí", "detailCompany": "Công ty TNHH ABC",
+                "detailLocationLabel": "Bắc Ninh", "detailSalary": "10 - 12 triệu", "detailEducation": "", "detailExperience": "", "detailWorkType": "",
+                "detailHeadcount": "", "detailWorkHoursFreeText": "", "detailWorkDaysFreeText": "", "detailEmployerLat": None, "detailEmployerLng": None,
+                "detailEmployerContactAddress": "", "httpStatus": 200, "fetchOk": True, "fetchError": None, "detailPhone": phone, "phoneProbe": probe,
+                "sections": {"Địa điểm làm việc": "KCN Quế Võ, Bắc Ninh", "Mô tả công việc": "Gia công cơ khí", "Yêu cầu công việc": "Liên hệ: " + phone, "Quyền lợi": "Lương tháng 13"}}
+    for phone, probe, want in (("0912345678", "description_text", "0912345678"), ("02391234567", "revealed", "02391234567"),
+                               ("0922333444", "page_data", ""), ("", "no_button", "")):
+        job = c.build_job_record("https://vieclam24h.vn/x/y-c1p1id1.html", detail(phone, probe))
+        payload = g.build_payload(job)
+        insert_payload = {k: v for k, v in job.items() if not k.startswith("_")}  # upsert_job_record가 신규 공고에 쓰는 것과 같은 규칙
+        assert job.get("employer_phone") == want and payload.get("employer_phone") == want and insert_payload.get("employer_phone") == want, (probe, job.get("employer_phone"), payload.get("employer_phone"))
+
+
+def test_only_category_url_walks_only_that_list():
+    """Lee 2026-11-29 A: --only-category-url은 CATEGORY_URLS 중 한 곳만 훑는다(기본은 앞쪽 목록부터 필요한 만큼). 박닌·박장 목록은 뒤쪽이라 하루 20건 안에서는 안 읽혔다."""
+    import asyncio, contextlib
+    import crawl_topcv as c
+    seen = []
+    @contextlib.asynccontextmanager
+    async def fake_page():
+        yield object()
+    async def fake_category(page, url):
+        seen.append(url)
+        return [{"href": url + "#job", "title": "T " + url, "company": "C", "location": "Bắc Ninh"}]
+    async def fake_process(page, href, listing_hint=None):
+        return {"title": "T", "active": True, "source_url": href}
+    saved = (c.browser_page, c.crawl_category, c.process_job_url)
+    c.browser_page, c.crawl_category, c.process_job_url = fake_page, fake_category, fake_process
+    try:
+        bac_ninh = "https://vieclam24h.vn/viec-lam-bac-ninh.html"
+        assert bac_ninh in c.CATEGORY_URLS
+        asyncio.run(c.crawl_vieclam24h(target_count=1, category_urls=[bac_ninh]))
+        assert seen == [bac_ninh], seen
+        seen.clear()
+        asyncio.run(c.crawl_vieclam24h(target_count=1))
+        assert seen == [c.CATEGORY_URLS[0]], seen
+    finally:
+        c.browser_page, c.crawl_category, c.process_job_url = saved
+
+
+def test_region_cards_keep_only_that_region():
+    """Lee 2026-11-29: 박닌·박장 목록 주소가 전국 공고를 섞어 돌려줘(실행 46242143810) 카드 지역이 박닌·박장인 것만 남긴다. 다른 목록은 그대로."""
+    import crawl_topcv as c
+    cards = [{"href": "a", "location": "Bắc Ninh"}, {"href": "b", "location": "Hà Nội, Bắc Giang"}, {"href": "c", "location": "TP.HCM"}, {"href": "d", "location": ""}]
+    kept = c.region_cards("https://vieclam24h.vn/viec-lam-bac-ninh.html", cards)
+    assert [j["href"] for j in kept] == ["a", "b"], kept
+    assert c.region_cards("https://vieclam24h.vn/viec-lam-nha-may-o7.html", cards) == cards  # 지역 목록이 아닌 곳은 거르지 않는다
+    # 시험 수집의 새 검색어(목록에 없는 같은 사이트 검색 주소)도 같은 지역 거르기, 브랜드 검색(목록에 있음)은 그대로
+    test_search = "https://vieclam24h.vn/tim-kiem-viec-lam-nhanh?q=C%C3%B4ng+nh%C3%A2n+B%E1%BA%AFc+Ninh"
+    assert [j["href"] for j in c.region_cards(test_search, cards)] == ["a", "b"]
+    brand = "https://vieclam24h.vn/tim-kiem-viec-lam-nhanh?q=WinMart"
+    assert brand in c.CATEGORY_URLS and c.region_cards(brand, cards) == cards
+    assert all(u in c.REGION_WORDS_BY_LIST for u in c.CATEGORY_URLS[:4]), "박닌·박장 검색·목록 4곳이 앞(모두 지역 거르기를 거침)"
+    assert len(c.REGION_WORDS_BY_LIST) == 4 and all(u in c.CATEGORY_URLS for u in c.REGION_WORDS_BY_LIST)
+    # 지역 목록에서 지역 일치가 0건이어도 목록 접근 실패(listing_failure)로 세지 않고 다음 목록으로 이어진다
+    import asyncio, contextlib
+    @contextlib.asynccontextmanager
+    async def fake_page():
+        yield object()
+    async def fake_category(page, url):
+        return [{"href": url + "#job", "title": "T " + url, "company": "C", "location": "TP.HCM"}]
+    async def fake_process(page, href, listing_hint=None):
+        return {"title": "T", "active": True, "source_url": href}
+    saved = (c.browser_page, c.crawl_category, c.process_job_url)
+    c.browser_page, c.crawl_category, c.process_job_url = fake_page, fake_category, fake_process
+    try:
+        jobs = asyncio.run(c.crawl_vieclam24h(target_count=1))
+        assert len(jobs) == 1 and "viec-lam-bac" not in jobs[0]["source_url"], jobs
+    finally:
+        c.browser_page, c.crawl_category, c.process_job_url = saved
+    assert "Bắc Ninh 2" in c.location_histogram([{"location": "Bắc Ninh"}, {"location": "Bắc Ninh"}, {"location": ""}])
+
+
+def test_facebook_post_images_only_from_attached_media():
+    """Facebook 게시물 사진은 그 게시물에 붙인 사진만 — 댓글 사진·링크 미리 보기(바깥 사이트·l.facebook.com 링크 안 그림)·작성자 사진은 넣지 않는다.
+    실제 수집이 page.evaluate에 넘기는 JS(extract_visible_posts) 그대로, 가짜 화면 위에서."""
+    import asyncio
+    from playwright.async_api import async_playwright
+    import crawl_facebook as fb
+
+    cdn = "https://scontent.xx.fbcdn.net/v/t39/"
+    html = (
+        '<div role="feed"><div role="article" aria-posinset="1">'
+        f'<a href="https://www.facebook.com/groups/1/user/9/"><img src="{cdn}author.jpg" width="200"></a>'
+        '<a href="https://www.facebook.com/groups/1/posts/111/">2 giờ</a>'
+        '<div data-ad-preview="message">TUYỂN NHÂN VIÊN PHỤC VỤ lương 8 triệu, liên hệ 09xx để phỏng vấn ngay trong tuần</div>'
+        f'<a href="https://www.facebook.com/photo/?fbid=1&set=pcb.111"><img src="{cdn}poster1.jpg" width="500"></a>'
+        f'<a href="https://www.facebook.com/photo.php?fbid=2"><img src="{cdn}poster2.jpg" width="500"></a>'
+        f'<div><img src="{cdn}inline.jpg" width="400"></div>'
+        f'<a href="https://l.facebook.com/l.php?u=https%3A%2F%2Fexample.vn%2Fphotos%2Fx"><img src="{cdn}preview.jpg" width="500"></a>'
+        f'<a href="https://example.vn/viec-lam"><img src="{cdn}external.jpg" width="500"></a>'
+        f'<img src="{cdn}emoji/smile.png" width="500"><img src="{cdn}tiny.jpg" width="40">'
+        '<div role="article" aria-label="Bình luận"><div dir="auto">Mình quan tâm</div>'
+        f'<a href="https://www.facebook.com/photo/?fbid=3"><img src="{cdn}comment.jpg" width="500"></a></div>'
+        '</div></div>'
+    )
+
+    async def run():
+        async with async_playwright() as pw:
+            browser = await pw.chromium.launch()
+            try:
+                page = await browser.new_page()
+                await page.route("**/*", lambda route: route.abort())  # 그림 주소로 실제 접속하지 않는다(가짜 화면만)
+                await page.set_content(html)
+                got = await fb.extract_visible_posts(page)
+            finally:
+                await browser.close()
+        return got
+
+    got = asyncio.run(run())
+    assert len(got["posts"]) == 1, got
+    assert got["posts"][0]["images"] == [f"{cdn}poster1.jpg", f"{cdn}poster2.jpg", f"{cdn}inline.jpg"], got["posts"][0]["images"]
+
+
 def main() -> int:
     tests = [
         test_p_ul_p_mixed_preserves_all_sentences_in_dom_order,
@@ -505,6 +628,18 @@ def main() -> int:
     test_record_phone_only_from_screen_visible_sources()
     print("✅ test_record_phone_only_from_screen_visible_sources")
     tests.append(test_record_phone_only_from_screen_visible_sources)
+    test_details_file_phone_reaches_the_save_payload()
+    print("✅ test_details_file_phone_reaches_the_save_payload")
+    tests.append(test_details_file_phone_reaches_the_save_payload)
+    test_only_category_url_walks_only_that_list()
+    print("✅ test_only_category_url_walks_only_that_list")
+    tests.append(test_only_category_url_walks_only_that_list)
+    test_region_cards_keep_only_that_region()
+    print("✅ test_region_cards_keep_only_that_region")
+    tests.append(test_region_cards_keep_only_that_region)
+    test_facebook_post_images_only_from_attached_media()
+    print("✅ test_facebook_post_images_only_from_attached_media")
+    tests.append(test_facebook_post_images_only_from_attached_media)
     print(f"\n결과: {len(tests)}/{len(tests)} real DOM section parser tests passed")
     return 0
 

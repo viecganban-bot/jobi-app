@@ -25,6 +25,7 @@ import { loadEmployerInterviews, subscribeInterviews, type InterviewSlot } from 
 import { loadApplicationCvPhoto } from '../lib/accountCvStorage'
 import type { CvData } from '../lib/cvStorage'
 import type { Job } from '../types/job'
+import { T } from '../lib/i18n'
 
 type Tab = 'jobs' | 'applicants' | 'messages'
 
@@ -269,7 +270,7 @@ export function EmployerDashboard() {
             + Đăng tin mới
           </Link>
           <Link to="/" className="employer-dashboard__link">
-            Xem danh sách trên Việc gần Bạn →
+            Xem danh sách trên Việc gần tôi →
           </Link>
         </div>
       </header>
@@ -358,7 +359,7 @@ export function EmployerDashboard() {
                         </Link>
                       </div>
                       <p className="edb-job-item__meta">
-                        {CATEGORY_LABELS[job.category]} · {job.location} · {job.salary}
+                        <T>{CATEGORY_LABELS[job.category]}</T> · {job.location} · {job.salary}
                       </p>
                       <p className="edb-job-item__date">
                         Đăng ngày {formatDate(job.postedAt)} · Hạn {formatDate(job.applicationDeadline)}

@@ -1,4 +1,5 @@
 import { richLineIcon, richProcessSteps, richPill } from './detailRich'
+import { richEmphasis } from './detailRich'
 import { DETAIL_PALETTE } from './albamonTemplate'
 import { salaryAmounts } from './jobDetailSections'
 function assert(c: unknown, m: string) { if (!c) throw new Error('FAIL: ' + m) }
@@ -17,4 +18,14 @@ assert(richPill(['LƯƠNG & PHỤ CẤP 7.300.000Đ/THÁNG – CHƯA TÍNH TĂNG
 // 업종 색 13개는 서로 다름
 const points = Object.values(DETAIL_PALETTE).map((c) => c.point)
 assert(points.length === 13 && new Set(points).size === 13 && new Set(Object.values(DETAIL_PALETTE).map((c) => c.bg)).size === 13, 'distinct industry colors')
+// 강조 조각(#1171 웹·앱 공통): 글머리 제거·이름표 분리·금액 홀수 칸
+{
+  const a = richEmphasis('- Lương: 8 triệu + thưởng 500k/tháng')
+  assert(a.label === 'Lương' && a.segments.join('') === '8 triệu + thưởng 500k/tháng', 'label split keeps text')
+  assert(a.segments[1] === '8 triệu' && a.segments[3] === '500k', 'money on odd segments')
+  const b = richEmphasis('• Làm ca ngày, nghỉ chủ nhật')
+  assert(b.label === null && b.segments.length === 1 && b.segments[0] === 'Làm ca ngày, nghỉ chủ nhật', 'no label, no money')
+  const c = richEmphasis('Liên hệ: 0912 345 678')
+  assert(c.label === 'Liên hệ' && c.segments.length === 1, 'phone numbers are not money')
+}
 console.log('detailRich.test.ts: 통과')

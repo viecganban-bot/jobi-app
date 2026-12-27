@@ -29,12 +29,32 @@ import { posterSalaryEvidence } from '../../src/lib/salaryReader.ts'
 export { posterSalaryEvidence }
 
 // job: { employer_phone, contact_zalo, salary, contact_name, company, age_min, age_max }
+/** 원문(source_text)이 뒷받침하지 않는 칸 = 사진 글자에서 온 값의 칸 이름들(출처 기록·독립 판독이 필요한지). 사진에서 옮긴 원문은 source_text를 비워서 부른다. */
+export const posterFields = (job) => [...new Set(unbacked(job, '').filter((m) => !m.reason).map((m) => m.field))]
+
+/** 사진에서 온 값은 그 값을 뽑은 판독과 다른 판독(독립 OCR, 결정 0004)에도 있어야 통과한다 — 같은 판독끼리 맞춰 보면 잘못 읽은 번호도 늘 맞는다(대표 2026-12-23).
+ *  read = 값을 뽑을 때 쓴 사진 글자, check = 따로 다시 읽은 글자. fromPoster = 원문(source_text) 자체가 사진 판독이다(사진만 있는 글): 원문을 근거로 치지 않고
+ *  원문을 만든 판독과 이번 판독(read) 둘 다에 있어야 한다. 원문에 있는 값만 쓴 공고는 compareWithOcr 그대로다. */
+export function compareIndependent(job, { read, check = null, fromPoster = false }) {
+  const body = fromPoster ? { ...job, source_text: '' } : job
+  const reads = fromPoster ? [job.source_text, read] : check == null ? [] : [check]
+  const all = [compareWithOcr(job, read), ...reads.map((t) => compareWithOcr(body, t))]
+  return all.find((r) => r.status === 'mismatch') ?? all.find((r) => !['ok', 'no_text'].includes(r.status)) ?? all[0]
+}
+
 export function compareWithOcr(job, ocrText) {
   const ocr = String(ocrText ?? '')
   // 읽을 글자가 거의 없으면 포스터 글자와 비교할 것이 없다. 수집·관리자 공고는 사실이 포스터에서 올 수 있어 '읽기불가'로 비공개를 유지하지만,
   // 고용주·legacy 공고는 사실을 직접 입력한 값(원문 칸에 같이 저장)이라 글자 없는 일반 사진(근무지·대표 사진, #800)은 막지 않는다 — 아래 대조를 원문만으로 해서
   // 모두 원문으로 뒷받침되면 'no_text'(통과), 하나라도 사진에만 기댄 값이면 'unreadable' 그대로. 글자가 있는 포스터는 이 분기를 타지 않고 기존 대조 그대로.
   const noText = fold(ocr).length < 8
+  const mismatches = unbacked(job, ocr)
+  if (noText) return { status: ['employer', 'legacy'].includes(job.origin) && !mismatches.length ? 'no_text' : 'unreadable', mismatches: [] }
+  return { status: mismatches.length ? 'mismatch' : 'ok', mismatches }
+}
+
+// 원문에도 사진 글자에도 없는 값들
+function unbacked(job, ocr) {
   const ocrDigits = digits(ocr)
   const ocrFold = ` ${fold(ocr)} `
   const ocrTokens = new Set((ocr.match(/\d+/g) ?? []).map(String))
@@ -63,6 +83,5 @@ export function compareWithOcr(job, ocrText) {
     const sourceAges = new Set((String(job.source_text ?? '').match(/\d+/g) ?? []).map(String))
     if (job[f] != null && !sourceAges.has(String(job[f])) && !ocrTokens.has(String(job[f]))) mismatches.push({ field: f, value: job[f] })
   }
-  if (noText) return { status: ['employer', 'legacy'].includes(job.origin) && !mismatches.length ? 'no_text' : 'unreadable', mismatches: [] }
-  return { status: mismatches.length ? 'mismatch' : 'ok', mismatches }
+  return mismatches
 }

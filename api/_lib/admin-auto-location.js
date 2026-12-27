@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { bearerToken, isAdmin } from './keyring.js'
 // 빌드 때 묶은 파일을 쓴다(api/location-hook.js 주석 참고).
 const loadRuntime = () => import('../../dist/api-lib/auto-location-runtime.js')
 export const config = { maxDuration: 300 }
@@ -15,11 +16,11 @@ export function createAutoLocationHandler(injected) {
       const deps=injected||runtime()
       if(!deps.enabled())return res.status(503).json({error:'map_r1_not_enabled'})
       if(req.method!=='POST')return res.status(405).json({error:'method_not_allowed'})
-      const token=req.headers?.authorization?.replace(/^Bearer /,'')
+      const token=bearerToken(req)
       if(!token)return res.status(401).json({error:'unauthorized'})
       let user
       try{user=await deps.verify(token)}catch{return res.status(401).json({error:'unauthorized'})}
-      if(user?.app_metadata?.role!=='admin')return res.status(403).json({error:'forbidden'})
+      if(!isAdmin(user))return res.status(403).json({error:'forbidden'})
       return res.status(200).json(await deps.run())
     }catch{return res.status(503).json({error:'location_service_unavailable'})}
   }

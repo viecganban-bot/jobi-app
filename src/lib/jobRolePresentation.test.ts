@@ -67,3 +67,36 @@ console.log('jobRolePresentation #5247 numbered role headings passed')
   assert(!isRoleHeading('TUYỂN NHÂN VIÊN PHỤC VỤ – TRUNG NGUYÊN LEGEND BẮC NINH') && !isRoleHeading('Nhân viên phục vụ'), 'title line and normal-case text are not role headings')
   console.log('jobRolePresentation: caps role headings (Joy Thái form) pass')
 }
+
+// 2026-12-14 수집 3단계(운영 #7809 꼴): 번호 + 대문자 직무 제목 + 근무 형태 괄호 — 직무마다 급여·시간이 그 직무 줄에 남고 다른 직무 칸으로 섞이지 않는다.
+{
+  assert(isRoleHeading('1. NHÂN VIÊN PHỤC VỤ (Part-time / Full-time)') && isRoleHeading('2. NHÂN VIÊN PHA CHẾ (Full-time)') && isRoleHeading('NHÂN VIÊN PHA CHẾ (Full-time)'), 'numbered caps role heading with employment parenthesis')
+  assert(!isRoleHeading('1. Nhân viên phục vụ làm việc tại quán (Full-time)') && !isRoleHeading('1. TUYỂN NHÂN VIÊN PHỤC VỤ (Full-time)') && !isRoleHeading('2. NHÂN VIÊN PHA CHẾ (Full-time) lương 12 triệu'), 'sentences, title lines and lines with amounts are not role headings')
+  const post = ['TRUNG NGUYÊN COFFEE - 09 NGỌC HÂN CÔNG CHÚA, TP. BẮC NINH', '1. NHÂN VIÊN PHỤC VỤ (Part-time / Full-time)', 'Ca làm việc:', '- Ca sáng: 07h00 - 13h00',
+    '- Ca tối: 18h00 - 24h00', 'Thu nhập: 25.000đ/giờ', '2. NHÂN VIÊN PHA CHẾ (Full-time)', 'Thu nhập: 12 - 15 triệu/tháng', '- Hỗ trợ ăn 1 bữa/ngày', 'Liên hệ Mr. A: 0900.000.001'].join('\n')
+  const d = buildDescriptionFromSources([{ name: 'source_text', text: post }], { title: 'Tuyển phục vụ', company: 'TRUNG NGUYÊN COFFEE', phones: ['0900000001'] }).description
+  const lines = roleSalaryLines(d)
+  assert(JSON.stringify(lines) === JSON.stringify(['Phục vụ: Thu nhập: 25.000đ/giờ', 'Pha chế: Thu nhập: 12 - 15 triệu/tháng']), 'each role keeps its own pay: ' + JSON.stringify(lines))
+  assert(!d.split('\n').some((l) => l.startsWith('1. NHÂN VIÊN PHỤC VỤ (Part-time / Full-time) — ') && l.includes('triệu')), 'role 2 pay is not under role 1')
+  assert(d.split('\n').some((l) => l.startsWith('2. NHÂN VIÊN PHA CHẾ (Full-time) — ') && l.includes('ăn 1 bữa')), 'role 2 meal stays with role 2')
+  assert(roleConditionSummary(d)?.roleCount === 2, 'multi-role summary')
+  console.log('jobRolePresentation: numbered caps role headings with employment parenthesis (#7809 form) pass')
+}
+
+// 2026-11-24 R #872(운영 공고 6337 원문 그대로): 직무 제목 줄 없이 "인원 + 직무 : 금액" 줄로 직무 4개 — 같은 여러 직무 표시(상단 Theo vị trí·직무별 급여)를 쓴다.
+{
+  const { roleSalaryRows, roleAmountLine } = await import('./jobRolePresentation.ts')
+  const post = 'MỲ CAY YAGAMI ĐANG TUYỂN NHÂN VIÊN \n VỊ TRÍ: \n 3 Nam & Nữ Phục Vụ : 7tr5~ 12tr \n 2 Nữ oder : 8tr~11tr + tip\n 1 Nam Làm Bếp : 8tr5 ~ 14tr\n 2 Cô Tạp Vụ : 7 - 8tr\n+500k phụ cấp\nHỖ TRỢ ĂN Ở ( phòng riêng,đầy đủ điều hòa nóng lạnh)\nĐịa chỉ : Lê Đức Thọ - Nam Từ Liêm - Hà Nội\nSdt: 0833.210.308'
+  const d = buildDescriptionFromSources([{ name: 'source_text', text: post }], {}).description
+  const sum = roleConditionSummary(d)
+  assert(sum?.roleCount === 4 && sum.salary === 'Theo từng vị trí (4 vị trí) — xem chi tiết', 'inline role lines → multi-role summary: ' + JSON.stringify(sum))
+  assert(sum?.numHires === 'Nam & nữ phục vụ: 3 người; nữ oder: 2 người; nam làm bếp: 1 người; tạp vụ: 2 người', 'per-role hire counts from source (not summed): ' + sum?.numHires)
+  assert(JSON.stringify(roleSalaryLines(d)) === JSON.stringify(['Nam & nữ phục vụ: 7tr5~ 12tr', 'Nữ oder: 8tr~11tr + tip', 'Nam làm bếp: 8tr5 ~ 14tr', 'Tạp vụ: 7 - 8tr']), 'card role lines: ' + JSON.stringify(roleSalaryLines(d)))
+  assert(roleSalaryRows(d).map((r) => `${r.label}|${r.amount}`).join(' / ') === 'Nam & nữ phục vụ|7tr5~ 12tr / Nữ oder|8tr~11tr + tip / Nam làm bếp|8tr5 ~ 14tr / Tạp vụ|7 - 8tr', 'detail role rows: ' + JSON.stringify(roleSalaryRows(d)))
+  // 상세요강 묶음 표시(승인된 틀)는 그대로 — 이 줄들을 직무 묶음으로 바꾸지 않는다
+  assert(descriptionRoleGroups(detailSections(d, {}).sections).every((s) => s.groups.every((g) => !g.role)), 'description grouping unchanged (no inline role groups)')
+  // 교대·기간 낱말과 직무 하나뿐인 줄은 여러 직무가 아니다
+  assert(!roleAmountLine('1 ca : 300k') && !roleAmountLine('2 tháng : 8tr') && roleConditionSummary('1 ca : 300k\n2 ca : 600k') === null, 'shift/period words are not roles')
+  assert(roleConditionSummary('3 Nam & Nữ Phục Vụ : 7tr5~ 12tr\nSdt: 0833.210.308') === null, 'single inline role is not multi-role')
+  console.log('jobRolePresentation: inline count + role : amount lines (6337) pass')
+}

@@ -35,10 +35,15 @@ async function readJobDetail(page, href) {
   await page.goto(`${baseUrl}${href}`, { waitUntil: 'networkidle', timeout: 60_000 })
   await page.waitForSelector('h1.jd2-header__title', { timeout: 30_000 })
   await page.waitForTimeout(1200) // allow the client map and actual markers to mount
+  // 직무 중심 대표 이미지(2026-11-27): 상세 ④ 그림이 지연 로딩이라 보이는 자리로 내려 불러오게 한 뒤 깨진 그림 여부를 본다.
+  await page.locator('.jd2-desc-visual__img').first().scrollIntoViewIfNeeded().catch(() => {})
+  await page.waitForTimeout(600)
   return page.evaluate(() => {
     const addrItems = [...document.querySelectorAll('.jd2-map-addr-item .jd2-map-addr')].map((el) => el.textContent?.trim() || '')
     const singleAddr = document.querySelector('.jd2-card__body > .jd2-map-addr')?.textContent?.trim() || null
     const note = document.querySelector('.jd2-map-note')?.textContent?.trim() || ''
+    // 주소 줄 옆의 '확인됨' 문구(지도 아래 문구와 같은 말)
+    const rowVerifiedNotes = [...document.querySelectorAll('.jd2-map-addr-item .jd2-map-exact-note, .jd2-map-addr-item .jd2-map-verified-ward-note')].map((el) => el.textContent?.trim() || '').filter((t) => /chính xác\.$|đã được xác minh/iu.test(t))
     // A visible marker must not be described as an independently verified factory pin unless that is established.
     // The source location may only be an approximate address/geocode.
     const actualPoints=[...document.querySelectorAll('.jd2-vmap [data-location-points]')].flatMap(el=>JSON.parse(el.getAttribute('data-location-points')))
@@ -67,8 +72,17 @@ async function readJobDetail(page, href) {
     // 2026-10-30 Lee: 근무지 1곳이면 길찾기 버튼은 기준(KDA)처럼 지도 아래.
     const mapEl = document.querySelector('.jd2-vmap')
     const dirAboveMap = mapEl ? [...document.querySelectorAll('a.jd2-map-dir--google')].filter((a) => a.compareDocumentPosition(mapEl) & Node.DOCUMENT_POSITION_FOLLOWING).length : 0
+    const detailPhotoSrc = document.querySelector('.jd2-desc-visual__img')?.getAttribute('src') ?? null
+    // AI 그림 표시(2026-11-28 대표): ④ 머리 그림 안에 있는 표시는 하나 이하이고, 문구는 'Ảnh minh họa (AI)'이며, 그림 영역(.jd2-desc-visual) 밖에는 없어야 한다.
+    const aiBadges = [...document.querySelectorAll('.ai-badge')].map((b) => ({ text: (b.textContent || '').trim(), inVisual: !!b.closest('.jd2-desc-visual') }))
+    const brokenDetailPhotos = [...document.querySelectorAll('.jd2-desc-visual__img')].filter((img) => img.complete && img.naturalWidth === 0).map((img) => img.getAttribute('src'))
     const unverifiedDirNote = /chưa xác minh|không phải địa chỉ nơi làm việc/iu.test(document.body.innerText || '')
-    return { plannedPoints, actualPoints, addrItems, singleAddr, note, markerCount, plannedMarkerCount, mapUnavailable, unknownMsg, mapContainerCount, gmapsLinkCount, viewOnMapCount, directionsCount, directionsHrefs, unverifiedDirNote, visibleAddresses, areaNotes, areaState, oldStyleButtons, nonStandardDirections, dirAboveMap }
+    // 프랜차이즈 브랜드 색 배경(대표 2026-12-23): ④ 머리 그림 칸은 사진 한 장 또는 브랜드 로고 하나 — 둘 다거나 빈 칸이면 실패.
+    const visualKinds = [...document.querySelectorAll('.jd2-desc-visual')].map((v) => {
+      const logo = v.querySelector('.jd2-desc-visual__logo img')
+      return { photos: v.querySelectorAll('.jd2-desc-visual__img').length, logos: logo ? 1 : 0, badge: !!v.querySelector('.ai-badge, .photo-badge'), colored: !!v.style.backgroundColor }
+    })
+    return { rowVerifiedNotes, visualKinds, aiBadges, detailPhotoSrc, brokenDetailPhotos, plannedPoints, actualPoints, addrItems, singleAddr, note, markerCount, plannedMarkerCount, mapUnavailable, unknownMsg, mapContainerCount, gmapsLinkCount, viewOnMapCount, directionsCount, directionsHrefs, unverifiedDirNote, visibleAddresses, areaNotes, areaState, oldStyleButtons, nonStandardDirections, dirAboveMap }
   })
 }
 
@@ -89,8 +103,13 @@ function checkInvariants(href, d, truth) {
   }
   // Current UI distinguishes an explicitly unverified area map from a verified workplace.
   // Area maps are permitted by the current rules; they must not claim an exact workplace.
+  for (const v of d.visualKinds ?? []) if (v.photos + v.logos !== 1 || (v.logos && (v.badge || !v.colored))) failures.push(`${href}: detail ④ picture must be one photo, or a brand logo on its brand colour without a photo label: ${JSON.stringify(v)}`)
+  if (typeof d.detailPhotoSrc === 'string' && !d.detailPhotoSrc.startsWith('/images/')) failures.push(`${href}: detail ④ picture is not one of our images: ${d.detailPhotoSrc}`)
+  if (d.aiBadges?.length > 1 || d.aiBadges?.some((b) => !b.inVisual || b.text !== 'Ảnh minh họa (AI)')) failures.push(`${href}: AI badge misplaced or wrong text: ${JSON.stringify(d.aiBadges)}`)
+  if (d.brokenDetailPhotos?.length) failures.push(`${href}: detail ④ picture failed to load: ${d.brokenDetailPhotos.join(', ')}`)
   if (d.oldStyleButtons) failures.push(`${href}: old small Google buttons shown (standard KDA directions button required)`)
   if (d.dirAboveMap && (d.addrItems?.length ?? 0) <= 1) failures.push(`${href}: directions button above the map (standard: below the map)`)
+  if (d.addrItems?.length === 1 && d.note && d.rowVerifiedNotes?.length) failures.push(`${href}: verified-location note shown twice (beside the address and below the map): ${d.rowVerifiedNotes.join(' / ')}`)
   if (d.nonStandardDirections) failures.push(`${href}: directions button is not the standard KDA Google button`)
   if (d.areaState) {
     if (!d.visibleAddresses?.length) failures.push(`${href}: area map has no visible source address`)
@@ -164,18 +183,22 @@ if(baseUrl==='--self-test') {
  const row=(id,kind='exact')=>({id,lat:21.1+id/10000,lng:106.1,point_kind:kind,point_precision:kind==='exact'?'building':'commune',point_revision:2})
  const one=locationGroundTruth([row(1)]),multi=locationGroundTruth([row(1),row(2,'area')]),zero=locationGroundTruth([])
  const base={addrItems:['Source address'],singleAddr:null,note:'',markerCount:1,actualPoints:one.points,mapUnavailable:false,unknownMsg:null,mapContainerCount:1,directionsCount:0,gmapsLinkCount:0,viewOnMapCount:0}
- const area={...base,areaState:true,areaNotes:'Khu vực — chưa xác minh',visibleAddresses:['Source address','Second site'],markerCount:2,actualPoints:multi.points}
+ const area={...base,areaState:true,areaNotes:'Khu vực — chưa xác minh',visibleAddresses:['Source address','Second site'],markerCount:1,actualPoints:multi.points}
  const cases=[
   ['one canonical point',base,one,true],
   ['canonical zero unknown',{...base,addrItems:[],unknownMsg:'unknown',markerCount:0,actualPoints:[],mapContainerCount:0},zero,true],
   ['multiple approximate/exact sites',area,multi,true],
-  ['keyless planned only',{...area,mapUnavailable:true,plannedMarkerCount:2,plannedPoints:multi.points,markerCount:0,actualPoints:[]},multi,true],
-  ['keyless wrong planned count',{...area,mapUnavailable:true,plannedMarkerCount:1,markerCount:0,actualPoints:[]},multi,false],
+  ['keyless planned only',{...area,mapUnavailable:true,plannedMarkerCount:1,plannedPoints:multi.points,markerCount:0,actualPoints:[]},multi,true],
+  ['keyless wrong planned count',{...area,mapUnavailable:true,plannedMarkerCount:2,markerCount:0,actualPoints:[]},multi,false],
   ['legacy/candidate overlay cannot create point',base,zero,false],
   ['old revision overlay',{...base,actualPoints:[{...one.points[0],revision:1}]},one,false],
-  ['missing second source site',{...area,markerCount:1,actualPoints:one.points},multi,false],
+  ['approximate (area) row drawn as a pin',{...area,markerCount:2,actualPoints:[...one.points,{workLocationId:2,lat:21.1002,lng:106.1,kind:'area',precision:'commune',revision:2}]},multi,false],
   ['approximate without warning',{...area,areaNotes:''},multi,false],
   ['approximate falsely verified',{...area,note:'verified',markerCount:1,actualPoints:sourcePoints([row(2,'area')])},locationGroundTruth([row(2,'area')]),false],
+  ['brand logo on its colour',{...base,visualKinds:[{photos:0,logos:1,badge:false,colored:true}]},one,true],
+  ['verified note only below the map',{...base,note:'Vị trí nơi làm việc đã được xác minh.',rowVerifiedNotes:[]},one,true],
+  ['verified note repeated beside the address',{...base,note:'Vị trí nơi làm việc đã được xác minh.',rowVerifiedNotes:['Vị trí chính xác.']},one,false],
+  ['empty ④ picture',{...base,visualKinds:[{photos:0,logos:0,badge:false,colored:false}]},one,false],
   ['unknown map contradicts source',{...base,addrItems:[],unknownMsg:'unknown'},one,false],
  ]
  for(const [name,dom,truth,pass]of cases) {

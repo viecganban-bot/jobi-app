@@ -7,6 +7,7 @@ import type { Job } from '../../types/job'
 import type { HomeMapMode } from './map/HomeMapTypes'
 import { NearbySummaryView } from './NearbyLifePanel'
 import { buildingNameFromInside, isWorkplacePlace, poiCategoryLabel, type JobNearPlace, type PickedPlace } from '../../lib/mapPlace'
+import { T } from '../../lib/i18n'
 
 interface Props {
   place: PickedPlace
@@ -33,7 +34,7 @@ export default function PlaceDetailPanel({ place, selectedJob, jobs, selectableI
   return (
     <div className="hme-place" data-testid="place-detail" data-place-kind={place.kind} data-place-key={place.key}>
       <div className="hme-place__bar">
-        {selectedJob && <button type="button" className="hme-place__back" onClick={onClose}><ArrowLeft size={15} aria-hidden /> Tin đang chọn</button>}
+        {selectedJob && <button type="button" className="hme-place__back" onClick={onClose}><ArrowLeft size={15} aria-hidden /> <T>Tin đang chọn</T></button>}
         <button type="button" className="hme-job__close" aria-label="Đóng thông tin địa điểm" onClick={onClose}><X size={18} /></button>
       </div>
       <div className="hme-place__category">{place.kind === 'building' ? <Building2 size={14} aria-hidden /> : <MapPin size={14} aria-hidden />} {category}{workplace && place.kind === 'poi' ? ' · nơi làm việc' : ''}</div>
@@ -41,8 +42,8 @@ export default function PlaceDetailPanel({ place, selectedJob, jobs, selectableI
 
       {place.kind === 'building' && (
         <div className="hme-place__inside">
-          {place.insidePois.length === 0 && <p>Bản đồ chưa ghi tên hoặc doanh nghiệp nào nằm trong tòa nhà này.</p>}
-          {place.insidePois.length === 1 && <p>Tên lấy từ điểm <strong>{place.insidePois[0].name}</strong> ({poiCategoryLabel(place.insidePois[0].cls, place.insidePois[0].name)}) nằm trong ranh giới tòa nhà.</p>}
+          {place.insidePois.length === 0 && <p><T>Bản đồ chưa ghi tên hoặc doanh nghiệp nào nằm trong tòa nhà này.</T></p>}
+          {place.insidePois.length === 1 && <p><T>Tên lấy từ điểm</T> <strong>{place.insidePois[0].name}</strong> ({poiCategoryLabel(place.insidePois[0].cls, place.insidePois[0].name)}) nằm trong ranh giới tòa nhà.</p>}
           {place.insidePois.length > 1 && (
             <>
               <p>{place.insidePois.length} điểm nằm trong tòa nhà (không chọn một tên chung):</p>
@@ -53,18 +54,18 @@ export default function PlaceDetailPanel({ place, selectedJob, jobs, selectableI
       )}
 
       <dl className="hme-place__rows">
-        <div><dt>Tọa độ</dt><dd>{place.lat.toFixed(5)}, {place.lng.toFixed(5)}{place.kind === 'building' ? ' (giữa tòa nhà)' : ''}</dd></div>
+        <div><dt><T>Tọa độ</T></dt><dd>{place.lat.toFixed(5)}, {place.lng.toFixed(5)}{place.kind === 'building' ? ' (giữa tòa nhà)' : ''}</dd></div>
       </dl>
-      <p className="hme-job__note">Bản đồ chưa có địa chỉ chính thức cho điểm này — hiển thị theo tọa độ.</p>
+      <p className="hme-job__note"><T>Bản đồ chưa có địa chỉ chính thức cho điểm này — hiển thị theo tọa độ.</T></p>
 
       <button type="button" className="hme-place__sat" aria-pressed={mapMode === 'satellite'} onClick={() => onMapModeChange(mapMode === 'satellite' ? 'street' : 'satellite')}>
         <Satellite size={15} aria-hidden /> {mapMode === 'satellite' ? 'Về bản đồ thường' : 'Xem ảnh vệ tinh'}
       </button>
 
       <section className="hme-place__jobs" aria-label="Việc làm tại đây">
-        <h4 className="hme-life__title">Việc làm trên Việc gần Bạn</h4>
+        <h4 className="hme-life__title"><T>Việc làm trên Việc gần tôi</T></h4>
         {jobs.length === 0 ? (
-          <p className="hme-place__empty">Chưa có tin tuyển dụng tại hoặc trong 500 m quanh điểm này.</p>
+          <p className="hme-place__empty"><T>Chưa có tin tuyển dụng tại hoặc trong 500 m quanh điểm này.</T></p>
         ) : (
           <>
             {samePlace.length > 0 && <div className="hme-life__sub">Tại {place.kind === 'building' ? 'tòa nhà' : 'địa điểm'} này ({samePlace.length})</div>}
@@ -84,7 +85,7 @@ export default function PlaceDetailPanel({ place, selectedJob, jobs, selectableI
           footer={!place.nearbyComplete && (
             <p className="hme-life__note hme-place__partial">
               Ở mức thu phóng hiện tại bản đồ chưa tải hết điểm sinh hoạt.{' '}
-              <button type="button" className="hme-more-link" onClick={onRequestZoom}>Phóng to để đếm đầy đủ</button>
+              <button type="button" className="hme-more-link" onClick={onRequestZoom}><T>Phóng to để đếm đầy đủ</T></button>
             </p>
           )}
         />

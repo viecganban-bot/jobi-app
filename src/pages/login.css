@@ -1,0 +1,56 @@
+/* 웹 로그인 화면(대표 2026-12-24 "두 단추로 먼저 적용") — 로고·문구·큰 단추만, 이메일 칸은 단추를 누르면 열린다. 앱 로그인 화면은 따로다. */
+.login-page { box-sizing: border-box; width: 476px; max-width: calc(100% - 32px); margin: 40px auto 72px; padding: 64px 68px 52px; border: 1px solid #e5e8eb; border-radius: 4px; background: #fff; }
+.login-page__title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.login-page__intro { text-align: center; }
+.login-page__intro img { width: 290px; height: auto; }
+.login-page__intro p { margin: 72px 0 36px; color: #1b1d20; font-size: 20px; font-weight: 700; line-height: 1.6; }
+.login-page__intro span { display: block; }
+.login-page .form-card { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.login-page .btn-zalo-login, .login-page__email, .login-page__google { position: relative; width: 100%; height: 56px; border-radius: 6px; font-family: inherit; font-size: 15px; font-weight: 700; }
+.login-page__email, .login-page__google { border: 1px solid #dcdfe3; background: #fff; color: #1b1d20; cursor: pointer; }
+.login-page__email:hover, .login-page__google:hover { background: #f8f9fa; }
+.login-page .btn-zalo-login svg, .login-page__email svg, .login-page__google svg { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); }
+.login-page .auth-divider::before, .login-page .auth-divider::after { background: #e5e8eb; }
+.login-page .form-error { margin: 0; }
+.login-page .field { margin: 0; }
+.login-page .field__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.login-page .field__input { height: 54px; border: 1px solid #d6dbe0; border-radius: 6px; background: #fff; }
+.login-page .field__input:focus { border-color: #111827; box-shadow: none; }
+.login-page .field__input:-webkit-autofill { -webkit-box-shadow: 0 0 0 54px #fff inset; -webkit-text-fill-color: #111827; }
+.login-page .auth-page__forgot { margin: 0; }
+.login-page .auth-page__forgot .text-link { color: #6b7280; font-weight: 600; }
+.login-page .btn--block { height: 56px; border-radius: 6px; font-size: 16px; }
+.login-page .auth-page__footer { margin: 28px 0 0; padding: 0; border: 0; font-size: 15px; }
+/* 가입 화면(같은 틀) */
+.login-page__agree { display: flex; align-items: flex-start; gap: 10px; margin: 8px 0 4px; color: #1b1d20; font-size: 14px; line-height: 1.5; cursor: pointer; }
+.login-page__agree input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: #e60012; cursor: pointer; }
+.login-page__agree a { color: inherit; font-weight: 700; text-decoration: underline; }
+.login-page--signup { position: relative; padding-top: 72px; }
+.login-page--signup h1 { margin: 40px 0 32px; color: #1b1d20; font-size: 22px; font-weight: 800; }
+.login-page__back { position: absolute; left: 24px; top: 22px; padding: 6px 0; border: 0; background: none; color: #6b7280; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.login-page__cancel { padding: 0; border: 0; background: none; color: #6b7280; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.login-page__note { word-break: keep-all; margin: 0 0 8px; color: #4b5563; font-size: 15px; line-height: 1.6; text-align: center; }
+.login-page .password-field__input { width: 100%; }
+@media (max-width: 760px) {
+  .login-page { width: auto; max-width: none; margin: 0; padding: 32px 24px 40px; border: 0; }
+  .login-page__intro img { display: none; } /* 바로 위 머리 줄에 같은 로고가 있다 */
+  .login-page__intro p { margin: 0 0 24px; }
+  .login-page--signup { padding-top: 60px; }
+  .login-page--signup h1 { margin: 0 0 24px; }
+}
+
+/* 가입 첫 화면(구직자·기업 고르기) — 기본 모양은 index.css(PC 틀 보호 파일), 여기는 바뀐 것만 */
+.signup-choose .signup-choose__title { margin: 0 0 0.75rem; line-height: 0; }
+.signup-choose .signup-choose__title img { width: 300px; height: auto; }
+@media (max-width: 760px) {
+  /* 두 카드가 한 화면에 나란히 — 예전에는 기업 카드가 화면 밖으로 밀렸다 */
+  .signup-choose.signup-choose { margin: 1.5rem auto; padding: 0 12px; }
+  .signup-choose .signup-choose__head { margin-bottom: 1.25rem; }
+  .signup-choose .signup-choose__title img { display: none; } /* 바로 위 머리 줄에 같은 로고가 있다 */
+  .signup-choose .signup-choose__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .signup-choose .signup-role-card { gap: 0.5rem; padding: 1.25rem 0.75rem 0.75rem; border-radius: 16px; }
+  .signup-choose .signup-role-card__title { font-size: 1.15rem; }
+  .signup-choose .signup-role-card__desc { min-height: 3.6em; font-size: 0.8rem; line-height: 1.4; }
+  .signup-choose .signup-role-card__mascot { width: 110px; height: 110px; margin: 0.25rem 0; }
+  .signup-choose .signup-role-card__btn { margin-top: auto; padding: 0.8rem 0.25rem; font-size: 0.9rem; }
+}

@@ -5,9 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist/server && vite build -c vite.api.config.mjs",
+    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist/server && vite build -c vite.api.config.mjs && vite build -c vite.api.config.mjs --mode intake",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types scripts/run-tests.mjs"
+    "test": "node --experimental-strip-types scripts/run-tests.mjs",
+    "test:app": "node --experimental-strip-types scripts/run-tests.mjs --scope=app",
+    "test:web": "node --experimental-strip-types scripts/run-tests.mjs --scope=web",
+    "test:shared": "node --experimental-strip-types scripts/run-tests.mjs --scope=shared",
+    "test:changed": "node --experimental-strip-types scripts/run-tests.mjs --changed",
+    "typecheck": "tsc --noEmit",
+    "build:app": "vite build -c vite.app.config.mjs",
+    "typecheck:app": "tsc -p tsconfig.app.json",
+    "typecheck:web": "tsc -p tsconfig.web.json"
   },
   "dependencies": {
     "@googlemaps/js-api-loader": "^2.1.3",

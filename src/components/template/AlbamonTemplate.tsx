@@ -32,7 +32,7 @@ const FORM: OuterForm = {
 const DIRECT_BLOCK: Record<'work' | 'support' | 'apply' | 'contact', string> = {
   work: '\n◇ Điều kiện làm việc\n Thời hạn làm việc: \n Ngày làm việc: \n Thời gian làm việc: \n Phúc lợi: \n      ',
   support: '\n◇ Điều kiện ứng tuyển\n Học vấn: Không yêu cầu\n Ưu tiên: \n      ',
-  apply: "\n◇ Cách ứng tuyển\n Cách ứng tuyển: \n Khi gọi điện, hãy nói <strong>'Tôi xem tin tuyển dụng trên Viecganban'</strong> để được hỗ trợ nhanh hơn.\n      ",
+  apply: "\n◇ Cách ứng tuyển\n Cách ứng tuyển: \n Khi gọi điện, hãy nói <strong>'Tôi xem tin tuyển dụng trên Việc gần tôi'</strong> để được hỗ trợ nhanh hơn.\n      ",
   contact: '\n◇ Thông tin người liên hệ\n Người liên hệ: \n Số điện thoại: \n      ',
 }
 const DIRECT_KEYS = ['work', 'support', 'apply', 'contact'] as const
@@ -57,7 +57,7 @@ const Chevrons = () => <svg width="14" height="14" viewBox="0 0 14 14" aria-hidd
 const Search = () => <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><circle cx="6" cy="6" r="4.2" fill="none" stroke="#fff" strokeWidth="1.6" /><path d="M9.2 9.2L12.5 12.5" stroke="#fff" strokeWidth="1.6" /></svg>
 
 // 위아래 줄 + 사이트 로고(알바몬 로고 자리)
-const BrandLine = () => <div className="amt-blogo"><span className="amt-blogo__mark"><img src="/logo.png" alt="" />Việc gần Bạn</span></div>
+const BrandLine = () => <div className="amt-blogo"><span className="amt-blogo__mark"><img src="/logo.png" alt="" />Việc gần tôi</span></div>
 
 // 항목 글 상자: 도구줄(굵게·목록과 모양·글자색) + 글칸. 입력 중 커서가 사라지지 않게 처음 한 번만 내용을 넣는다(다시 넣을 땐 key를 바꾼다).
 function TextBox({ html, onChange }: { html: string; onChange: (v: string) => void }) {
@@ -254,14 +254,14 @@ function TypeGrid({ list, pending, setPending, onZoom }: { list: TemplateInfo[];
 // 돋보기 견본 내용(알바몬 견본과 같은 구성)
 const sampleState = (t: TemplateInfo): DocState => ({
   tpl: t, colorId: t.color, on: { logo: true, roles: true, work: true, support: true, apply: true, contact: true, etc1: false, etc2: false, etc3: false, etc4: false },
-  extras: [], company: 'Việc gần Bạn', title: '[T2–T6/Ngắn hạn] Cùng Việc gần Bạn tìm người đồng hành',
+  extras: [], company: 'Việc gần tôi', title: '[T2–T6/Ngắn hạn] Cùng Việc gần tôi tìm người đồng hành',
   desc: 'Tuyển nhân viên làm thêm chăm chỉ, có trách nhiệm.',
   colHeads: ['Vị trí tuyển dụng', 'Công việc và yêu cầu'],
   roles: [{ name: 'Quầy, phục vụ', duties: '• Công việc: quầy, giữ sảnh sạch sẽ\n• Yêu cầu: ưu tiên có kinh nghiệm' }],
   bodies: {
     work: '<ul><li>Thời hạn làm việc: trên 1 năm (có thể thương lượng)</li><li>Ngày làm việc: T2~T6</li><li>Thời gian làm việc: 09:00-18:00</li><li>Phúc lợi: BHXH, BHYT, BHTN</li></ul>',
     support: '<ul><li>Học vấn: Không yêu cầu</li><li>Ưu tiên: có kinh nghiệm việc tương tự, ở gần</li></ul>',
-    apply: "<ul><li>Ứng tuyển online</li></ul><p>Khi gọi điện, hãy nói <strong>'Tôi xem tin tuyển dụng trên Viecganban'</strong> để được hỗ trợ nhanh hơn.</p>",
+    apply: "<ul><li>Ứng tuyển online</li></ul><p>Khi gọi điện, hãy nói <strong>'Tôi xem tin tuyển dụng trên Việc gần tôi'</strong> để được hỗ trợ nhanh hơn.</p>",
     contact: '<ul><li>Người liên hệ: Nguyễn Văn A</li><li>0900-000-000</li></ul>', etc1: '', etc2: '', etc3: '', etc4: '',
   },
   etcTitles: { etc1: '', etc2: '', etc3: '', etc4: '' },
@@ -286,7 +286,7 @@ function openPreview(html: string, mobile: boolean): boolean {
   if (!w) return false
   const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style')).map((n) => n.outerHTML).join('')
   w.document.open()
-  w.document.write(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="${location.origin}/"><title>Xem trước | Việc gần Bạn</title>${styles}</head><body class="amt-pvwin${mobile ? ' amt-pvwin--m' : ''}">${html}</body></html>`)
+  w.document.write(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="${location.origin}/"><title>Xem trước | Việc gần tôi</title>${styles}</head><body class="amt-pvwin${mobile ? ' amt-pvwin--m' : ''}">${html}</body></html>`)
   w.document.close()
   return true
 }
@@ -415,7 +415,6 @@ export function AlbamonTemplateEditor({ outer = FORM, company = '', onHtml }: { 
       </div>
 
       <div className="amt-head">
-        <h2>Mô tả chi tiết tuyển dụng</h2>
         <button type="button" className="amt-head__toggle" aria-expanded={notice} onClick={() => setNotice(!notice)}>
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden><path d="M2 7h3l7-4v12l-7-4H2z" fill="#ffb21b" /><path d="M5 11l1.5 4" stroke="#ffb21b" strokeWidth="2" /></svg>
           Hãy đọc lưu ý trước khi viết mô tả!
@@ -426,7 +425,7 @@ export function AlbamonTemplateEditor({ outer = FORM, company = '', onHtml }: { 
         <ul className="amt-notice">
           <li>Nếu ghi lương thấp hơn lương tối thiểu hoặc giới hạn độ tuổi/giới tính, tin có thể bị xóa.</li>
           <li>Khi đính kèm liên kết tệp, hãy dùng <b>liên kết bắt đầu bằng ‘https’</b>.</li>
-          <li><b>Người đăng chịu trách nhiệm về bản quyền và tính xác thực của hình ảnh, video đăng tải; Việc gần Bạn không chịu trách nhiệm về việc này.</b></li>
+          <li><b>Người đăng chịu trách nhiệm về bản quyền và tính xác thực của hình ảnh, video đăng tải; Việc gần tôi không chịu trách nhiệm về việc này.</b></li>
         </ul>
       )}
 

@@ -2,7 +2,7 @@
 // 새 공고에서 문제가 나오면 그 공고 원문을 fixtures 파일에 넣고 여기 기대값을 한 줄 더한다(버그 하나 = 시험 하나).
 import { DESCRIPTION_BUILD_JOBS as jobs } from './jobDescriptionBuild.fixtures.ts'
 import { buildDescriptionFromSources, cleanSourceText, isPromoLine, sameLine } from './jobDescriptionBuild.ts'
-import { bare, detailSections } from './jobDetailSections.ts'
+import { bare, detailSections, headingOf } from './jobDetailSections.ts'
 function assert(ok: boolean, name: string) { if (!ok) throw new Error(name) }
 
 const run = (id: string) => {
@@ -112,4 +112,82 @@ console.log('jobDescriptionBuild.test.ts: 실제 원문 #4878·#4879 + 글자 �
   const r2 = inspectJob({ id: 20, description: e, source_text: 'Số điện thoại:\nThưởng tháng 13', pin: 'area', category: 'x', occupation_code: '1', active: true })
   assert(!r2.items.find((i) => i.key === 'junk')!.ok, '아래가 목록이 아니면 계속 빈 이름표')
   console.log('jobDescriptionBuild.test.ts: 제목 줄+글머리 목록 한 덩어리 검사 통과')
+}
+
+// 2026-11-24 R #872(원문 재현 — 운영 공고 6337 원문 그대로): "VỊ TRÍ:"만 있는 줄도 모집 소개 줄이다(기존 규칙 hiring_intro_heading — "… ĐANG TUYỂN:"·"Vị trí tuyển dụng:"과 같은 종류).
+// 규칙에 이 낱말이 없어 제목은 미분류 → AI 줄 칸이 제목을 업무 칸(01), 아래 직무 줄을 급여 칸(04)으로 나눠 업무 칸에 빈 이름표만 남았다(검사기 '빈 이름표' → 비공개 보류).
+// 이제 제목과 아래 직무 줄이 규칙으로 같은 업무 칸에 들어가 AI 줄 칸이 가르지 못한다.
+{
+  const { lineKey } = await import('./aiClassifyGuard.ts')
+  const { inspectJob } = await import('./jobInspect.ts')
+  const post = 'MỲ CAY YAGAMI ĐANG TUYỂN NHÂN VIÊN \n VỊ TRÍ: \n 3 Nam & Nữ Phục Vụ : 7tr5~ 12tr \n 2 Nữ oder : 8tr~11tr + tip\n 1 Nam Làm Bếp : 8tr5 ~ 14tr\n 2 Cô Tạp Vụ : 7 - 8tr\n+500k phụ cấp\nHỖ TRỢ ĂN Ở ( phòng riêng,đầy đủ điều hòa nóng lạnh)\nĐịa chỉ : Lê Đức Thọ - Nam Từ Liêm - Hà Nội\nSdt: 0833.210.308'
+  const ai = (section: '01' | '04' | '06') => ({ section, by: 'ai' as const })
+  const lineKinds = {
+    [lineKey('VỊ TRÍ:')]: ai('01'),
+    [lineKey('3 Nam & Nữ Phục Vụ : 7tr5~ 12tr')]: ai('04'), [lineKey('2 Nữ oder : 8tr~11tr + tip')]: ai('04'),
+    [lineKey('1 Nam Làm Bếp : 8tr5 ~ 14tr')]: ai('04'), [lineKey('2 Cô Tạp Vụ : 7 - 8tr')]: ai('04'), [lineKey('+500k phụ cấp')]: ai('04'),
+    [lineKey('Sdt: 0833.210.308')]: ai('06'),
+  }
+  const d = buildDescriptionFromSources([{ name: 'source_text', text: post }], { lineKinds }).description.split('\n')
+  const h = d.indexOf('VỊ TRÍ:')
+  assert(h >= 0 && d[h + 1] === '3 Nam & Nữ Phục Vụ : 7tr5~ 12tr' && d[h + 2].startsWith('2 Nữ oder'), '제목 줄 바로 아래 직무 줄이 그대로 이어짐: ' + d.join(' | '))
+  const r = inspectJob({ id: 21, description: d.join('\n'), source_text: post, pin: 'area', category: 'nha_hang', occupation_code: '5', active: true })
+  assert(r.items.find((i) => i.key === 'junk')!.ok, '검사기 예외 없이 빈 이름표 아님: ' + JSON.stringify(r.items.find((i) => i.key === 'junk')))
+  // Lee가 칸을 정한 줄은 그대로다
+  const lee = buildDescriptionFromSources([{ name: 'source_text', text: post }], { lineKinds: { ...lineKinds, [lineKey('VỊ TRÍ:')]: { section: '01', by: 'lee' } } }).description.split('\n')
+  assert(lee[lee.indexOf('VỊ TRÍ:') - 1] === 'Công việc', 'Lee가 정한 칸은 그대로: ' + lee.join(' | '))
+  console.log('jobDescriptionBuild.test.ts: "VỊ TRÍ:" 제목 줄 + 글머리 없는 직무 줄(운영 6337 원문) 검사 통과')
+}
+
+
+// 2026-11-27 #701(#5368 bảo an): 같은 원문 안에서 낱말이 많이 겹치는 줄을 '중복'으로 빼면 이름표가 다른 원문 줄('HỒ SƠ NHẬN VIỆC: …')이 사라져 검사표가 원문 줄 빠짐으로 잡았다.
+// 같은 원문 안의 줄은 글자가 같을 때만 중복. (홍보 줄은 검사 쪽 판별이 #1133으로 맞아 이미 일치 — 5342·5437)
+{
+  const build = (text: string) => buildDescriptionFromSources([{ name: 'source_text', text }], { title: 't', company: 'Joy Thái' })
+  const b = build('Yêu cầu\nHồ sơ đơn giản: Sơ yếu lý lịch, CCCD công chứng, Giấy khám sức khỏe.\nHỒ SƠ NHẬN VIỆC: Sơ yếu lý lịch. CCCD công chứng. Giấy khám sức khỏe.\nPhục vụ bàn\nPhục vụ bàn\n#TuyenDung #ViecLam')
+  assert(b.description.includes('HỒ SƠ NHẬN VIỆC'), '이름표가 다른 비슷한 줄은 남김(#5368)')
+  assert(b.description.split('\n').filter((l) => l.trim() === 'Phục vụ bàn').length === 1 && !b.description.includes('#TuyenDung'), '같은 글자 반복·해시태그는 뺌')
+  console.log('jobDescriptionBuild.test.ts: 같은 원문 안 비슷한 줄은 남김·같은 글자 반복만 뺌(#5368) 통과')
+}
+
+// 2026-12-14 #7780(합성 동등 원문, 가짜 번호): "Thời gian làm việc: … (xoay ca):" 이름표 아래 글머리 없는 교대 시간 줄이
+// 앞 소제목(Yêu cầu) 칸으로 떨어져 이름표가 빈 채로 남았고, 검사표 junk(빈 이름표)가 공개를 막았다.
+// '~:' 이름표 + 바로 아래 목록 줄(글머리·교대 시간)은 같은 칸에 원문 순서 그대로 남는다(keepListBlocks).
+{
+  const { inspectJob } = await import('./jobInspect.ts')
+  const post = [
+    'CỬA HÀNG RƯỢU & ĐẶC SẢN TỬU TIỂU NHỊ (酒小二) TUYỂN DỤNG NHÂN VIÊN BÁN HÀNG',
+    ' Địa chỉ làm việc: 18 Đường Ngọc Hân Công Chúa, Phường Ninh Xá, TP. Bắc Ninh, Tỉnh Bắc Ninh',
+    ' Vị trí tuyển dụng: Nhân viên nữ bán hàng / Nhân viên cửa hàng (số lượng: vài bạn)',
+    ' Mô tả công việc',
+    'Phụ trách bán hàng hằng ngày, trưng bày và sắp xếp rượu, thuốc lá, đồ uống và quà biếu trong cửa hàng.',
+    'Đón tiếp khách hàng nhiệt tình, tư vấn và hỗ trợ khách chọn mua sản phẩm.',
+    'Giữ gìn cửa hàng sạch sẽ, gọn gàng; thực hiện kiểm kê hàng hóa và quản lý tồn kho.',
+    ' Yêu cầu ứng viên',
+    'Nữ, độ tuổi từ 18 – 45 tuổi, sức khỏe tốt, ngoại hình gọn gàng, ưa nhìn.',
+    'Biết nói tiếng Trung, trình độ từ HSK4 trở lên, giao tiếp cơ bản tốt, có tinh thần phục vụ khách hàng.',
+    'Tính cách cởi mở, có trách nhiệm, làm việc cẩn thận.',
+    'Không yêu cầu kinh nghiệm (ưu tiên ứng viên có kinh nghiệm làm bán lẻ hoặc ngành rượu, thuốc lá).',
+    'Mong muốn gắn bó lâu dài, ổn định; ưu tiên các bạn ở gần khu vực cửa hàng.',
+    ' Thời gian làm việc & Mức lương',
+    'Mức lương: 12 – 14 triệu VNĐ / tháng',
+    'Thời gian làm việc: 8 tiếng/ngày × 26 ngày/tháng (xoay ca):',
+    'Ca sáng: 07:30 – 15:30',
+    'Ca chiều tối: 15:00 – 23:00',
+    ' Liên hệ ứng tuyển: 0912345678',
+  ].join('\n')
+  const r = buildDescriptionFromSources([{ name: 'source_text', text: post }], { phones: ['0912345678'] })
+  const d = r.description.split('\n')
+  const h = d.indexOf('Thời gian làm việc: 8 tiếng/ngày × 26 ngày/tháng (xoay ca):')
+  assert(h >= 0 && d[h + 1] === 'Ca sáng: 07:30 – 15:30' && d[h + 2] === 'Ca chiều tối: 15:00 – 23:00', '근무시간 이름표 바로 아래 교대 줄이 원문 순서대로: ' + d.join(' | '))
+  const req = d.slice(d.indexOf('Yêu cầu') + 1, d.indexOf('Thời gian làm việc'))
+  assert(!req.some((l) => /^Ca /.test(l)), '교대 줄이 자격 칸(Yêu cầu)으로 떨어지지 않음: ' + req.join(' | '))
+  // 소제목 줄(칸 제목으로 바뀜) 말고는 원문 줄이 모두 그대로 남는다
+  for (const l of post.split('\n').map((x) => x.trim()).filter((x) => x && !headingOf(x))) assert(d.includes(l), '원문 줄 빠짐 없음: ' + l)
+  const junk = inspectJob({ id: 7780, description: r.description, source_text: post, phones: ['0912345678'], pin: 'exact', category: 'ban_hang', occupation_code: '5', active: true }).items.find((i) => i.key === 'junk')!
+  assert(junk.ok, '검사표 junk(빈 이름표) 통과: ' + JSON.stringify(junk))
+  // 시간이 든 긴 설명 문장은 목록 줄이 아니다(이름표 아래로 끌려가지 않음)
+  const s = buildDescriptionFromSources([{ name: 'source_text', text: 'Yêu cầu ứng viên\nThời gian: 8 tiếng/ngày (xoay ca):\nNữ, có thể làm ca 14h-22h khi cần, chăm chỉ.' }]).lines
+  assert(s.find((l) => l.line.startsWith('Nữ'))!.key === '02', '시간이 든 설명 문장은 원래 칸: ' + JSON.stringify(s))
+  console.log('jobDescriptionBuild.test.ts: 근무시간 이름표 + 교대 시간 줄 한 칸·원문 순서(#7780) 통과')
 }

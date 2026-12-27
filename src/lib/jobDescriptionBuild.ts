@@ -100,23 +100,8 @@ export const CONTRACTOR_NOTICE = 'Tuyển qua nhà thầu'
  *   ② 반복 — 숫자·띄어쓰기만 다른 같은 전화·이메일 줄
  *   ③ 홍보·인사말 — 기타 칸에서 "!"/"?"로 끝나고 숫자·주소·회사·연락처·이름표(:)가 없는 줄
  */
-const PHONE_RE = /(?:\+?84|0)(?:[\s.\-–]?\d){8,10}/g
-export function phonesIn(line: string): string[] {
-  return [...String(line).matchAll(PHONE_RE)].map((m) => m[0].replace(/\D/g, '').replace(/^84/, '0'))
-}
-const emailsIn = (line: string) => [...String(line).toLowerCase().matchAll(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/g)].map((m) => m[0])
-const CONTACT_WORDS = new Set(['hotline', 'zalo', 'sdt', 'so', 'dien', 'thoai', 'lien', 'he', 'lh', 'email', 'mail', 'goi', 'call', 'phone', 'tel', 'hoac', 'va'])
-/** ② 이 줄의 전화·이메일이 이미 보인 줄에 다 있고, 나머지가 연락처 이름표뿐인가. */
-export function contactDuplicate(line: string, shown: string[]): boolean {
-  const phones = phonesIn(line), emails = emailsIn(line)
-  if (!phones.length && !emails.length) return false
-  const seenPhones = new Set(shown.flatMap(phonesIn)), seenEmails = new Set(shown.flatMap(emailsIn))
-  if (!phones.every((p) => seenPhones.has(p)) || !emails.every((e) => seenEmails.has(e))) return false
-  let rest = String(line).toLowerCase()
-  for (const e of emailsIn(line)) rest = rest.split(e).join(' ')
-  rest = rest.replace(PHONE_RE, ' ')
-  return fold(rest).split(/[^a-z]+/).filter(Boolean).every((w) => CONTACT_WORDS.has(w))
-}
+export { phonesIn, contactDuplicate, stripPhones } from './jobDetailSections.ts'
+import { contactDuplicate } from './jobDetailSections.ts'
 // 주소·회사 낱말은 성조가 있는 원문 그대로 본다("đi đâu xa"의 xa ≠ "xã").
 const ADDRESS_HINT = /(?:^|[^\p{L}])(?:tầng|đường|phố|phường|xã|huyện|quận|thị trấn|thành phố|tp|kcn|khu công nghiệp|ccn|thôn|ngõ|ngách|số nhà|tòa|plaza|chi nhánh|cơ sở)(?![\p{L}])/u
 // 근무 조건·지원 방법 낱말이 있으면 "!"로 끝나도 정보다(#4824 "Công việc lâu dài!", #5438 "Ứng viên vui lòng gửi CV …!").
@@ -172,8 +157,18 @@ function roleBlocks(text: string): Array<{ role?: string; text: string }> {
 }
 
 const LIST_BULLET = /^\s*(?:[•·\-–*+✓✔☑️👉🔹🔸▪◦○●]|\d+[.)])/u
+const TIME_RANGE = /(\d{1,2})\s*[h:g]\s*(\d{2})?\s*[-–~]\s*(\d{1,2})\s*[h:g]\s*(\d{2})?/g
+/** 목록 한 줄인가: 글머리 줄, 또는 짧은 이름표 + 시간 범위만 있는 줄("Ca sáng: 07:30 – 15:30", "Ca 1: 6h-14h").
+ * 시간 줄은 글머리가 없어도 바로 위 "~:" 줄(근무시간 이름표)의 목록이다 — 떨어지면 이름표가 빈 채로 남는다. */
+function listItemLine(line: string): boolean {
+  if (LIST_BULLET.test(line)) return true
+  if (!timeRanges(line).length) return false
+  const rest = fold(line).replace(TIME_RANGE, ' ').replace(/[:：]\s*$/, '').trim()
+  // 이름표 자리: 시간 앞에 낱말 4개 이하만(문장·설명이 붙은 줄은 목록 줄로 보지 않는다).
+  return !/[.;!?]/.test(rest) && rest.split(/[^a-z0-9]+/).filter(Boolean).length <= 4
+}
 /**
- * 원문 묶음 유지(Lee 2026-11-06, #5506): "~:"로 끝나는 제목 줄과 바로 아래 이어지는 글머리 줄은 한 덩어리다.
+ * 원문 묶음 유지(Lee 2026-11-06, #5506): "~:"로 끝나는 제목 줄과 바로 아래 이어지는 글머리 줄(교대 시간 줄 포함 — listItemLine)은 한 덩어리다.
  * 줄마다 칸을 정하면(규칙·AI 줄 칸) 목록이 제목에서 떨어져 화면에 빈 제목이 남으므로, 덩어리 전체를 한 칸에 넣는다.
  * 칸은 덩어리 안에서 규칙으로 정해진 첫 줄의 칸, 없으면 제목 줄의 칸. 같은 원문·같은 직무 묶음 안에서만 묶는다.
  */
@@ -183,7 +178,7 @@ function keepListBlocks(lines: Array<FillLine & { role?: string }>): void {
     // 직무 제목 줄(여러 직무 공고)은 직무 묶음 규칙이 따로 칸을 나눈다 — 건드리지 않는다.
     if (head.role === head.line || LIST_BULLET.test(head.line) || !/[:：]\s*$/.test(head.line)) continue
     let end = i + 1
-    while (end < lines.length && lines[end].from === head.from && lines[end].role === head.role && LIST_BULLET.test(lines[end].line)) end++
+    while (end < lines.length && lines[end].from === head.from && lines[end].role === head.role && listItemLine(lines[end].line)) end++
     if (end === i + 1) continue
     const block = lines.slice(i, end)
     const key = (block.find((l) => l.how !== 'unclassified' && !String(l.rule ?? '').startsWith('kind:')) ?? head).key
@@ -212,7 +207,9 @@ export function buildDescriptionFromSources(sources: FillSource[], ctx: BuildCon
         if (item.role && /^\(tg:/.test(bare(item.line))) { item.key = '03'; item.how = 'line'; item.rule = 'role_hours' }
 
         // 2026-11-01 Lee "빠짐 0": 급여 총액·위쪽 칸과 겹치는 줄도 뺀다 하지 않는다(10-30 확정 ④ 원문 전체).
-        if (lines.some((l) => l.role === item.role && sameLine(l.line, item.line))) { dropped.push({ line: item.line, reason: 'duplicate' }); continue }
+        // 같은 원문 안의 줄은 글자가 같을 때만 중복이다(10-30 확정 ④ '애매하면 남긴다') — 낱말이 85% 겹친다고 이름표가 다른 줄(예 '…NHẬN VIỆC:' 제목 줄)을 빼면 원문 줄이 사라진다(#5368).
+        // 낱말 겹침으로 같은 줄로 보는 것은 서로 다른 원문(게시글↔포스터 읽기)끼리만. 검사기 기준을 가져다 쓰지 않는다(독립성) — 이 쪽이 스스로 더 보수적인 기준을 가진다.
+        if (lines.some((l) => l.role === item.role && (bare(l.line) === bare(item.line) || (l.from !== item.from && sameLine(l.line, item.line))))) { dropped.push({ line: item.line, reason: 'duplicate' }); continue }
         // 2026-11-01 #5157: 게시글 "Ca A: 06h30 – 14h30"과 포스터 "CA 1: 6h30 - 14h30"은 같은 교대다(이름표만 다름).
         if (shiftOnlyLine(item.line) && timeRanges(item.line).every((r) => lines.some((l) => l.role === item.role && timeRanges(l.line).includes(r)))) {
           dropped.push({ line: item.line, reason: 'duplicate' }); continue

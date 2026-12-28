@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { NavLink } from 'react-router-dom'
 import JobCard from './JobCard'
 import { CATEGORY_COLORS } from '../data/categories'
+import { isPaidFeatured } from '../lib/featuredPlacement'
 import type { Job } from '../types/job'
 
 /** 2026-09-20 사용자 지시 — 사람인 "꼭 봐야 할 공고(플래티넘)" 캐러셀 참고,
- *  단 유료 등급 개념은 우리에게 없어 순수 디자인만 차용한다. JobCard.tsx
+ *  2026-12-28 Lee: 이 자리만 유료 — 입금 확인된 공고가 앞, 남는 자리는 아래 자동 선택. JobCard.tsx
  *  자체는 안 건드리고 기존 틀 그대로 재사용, 상단(+양쪽 위 모서리 곡선)에만
  *  얇은 색선을 표시한다. 절대위치 막대(고정 높이) 방식은 카드 모서리 곡선
  *  (16px)만큼 굵어야만 곡선을 덮을 수 있어 "직선 막대가 곡선까지 침범한다"
@@ -22,7 +23,9 @@ const FEATURED_COUNT = 8
  *  카드 색이 죄다 같아 보였다(실측: 최신 10건 중 8건이 khac). 업직종당
  *  최신 1건씩 먼저 채워서 색이 실제로 다양하게 보이도록 한다. */
 export function selectFeaturedJobs(jobs: Job[]): Job[] {
-  const sorted = [...jobs].sort((a, b) => b.postedAt.localeCompare(a.postedAt))
+  const paid = jobs.filter((j) => isPaidFeatured(j)).slice(0, FEATURED_COUNT)
+  const freeSlots = FEATURED_COUNT - paid.length
+  const sorted = jobs.filter((j) => !paid.includes(j)).sort((a, b) => b.postedAt.localeCompare(a.postedAt))
   const byCategory = new Map<string, Job[]>()
   for (const j of sorted) {
     const list = byCategory.get(j.category) ?? []
@@ -33,22 +36,22 @@ export function selectFeaturedJobs(jobs: Job[]): Job[] {
   const usedIds = new Set<string>()
   // 1라운드: 업직종마다 최신 1건씩(최신순 카테고리 우선)
   for (const j of sorted) {
-    if (picked.length >= FEATURED_COUNT) break
+    if (picked.length >= freeSlots) break
     if (usedIds.has(j.category)) continue
     picked.push(j)
     usedIds.add(j.category)
   }
   // 남는 자리는(업직종 수 < FEATURED_COUNT) 최신순으로 채움
-  if (picked.length < FEATURED_COUNT) {
+  if (picked.length < freeSlots) {
     const pickedJobIds = new Set(picked.map((j) => j.id))
     for (const j of sorted) {
-      if (picked.length >= FEATURED_COUNT) break
+      if (picked.length >= freeSlots) break
       if (pickedJobIds.has(j.id)) continue
       picked.push(j)
       pickedJobIds.add(j.id)
     }
   }
-  return picked.sort((a, b) => b.postedAt.localeCompare(a.postedAt))
+  return [...paid, ...picked.sort((a, b) => b.postedAt.localeCompare(a.postedAt))]
 }
 
 export default function FeaturedJobsSection({

@@ -3,7 +3,8 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { fetchKoreaJobs } from '../../lib/koreaJobsApi'
 import type { KoreaJob } from '../../types/koreaJob'
-import { listAdminJobs, setJobHidden, type AdminJob, type JobOrigin } from '../../lib/adminOperations'
+import { FEATURED_PLANS, formatVnd } from '../../lib/featuredPlacement'
+import { featureJob, listAdminJobs, listFeaturedUntil, setJobHidden, type AdminJob, type JobOrigin } from '../../lib/adminOperations'
 
 // 2026-09-20 사용자 지시("미가입 등록은 어디서 확인하지" → "내가 봐야
 // 확인을 하지") — "등록 없이 빠르게 게시"(게스트)로 들어온 공고는
@@ -87,10 +88,13 @@ export function AdminJobs({view='all'}:{view?:'all'|'public'|'korea'}) {
   const [guestOnly, setGuestOnly] = useState(false)
   const [peekId, setPeekId] = useState<number | null>(null)
   const [error, setError] = useState('')
+  const [featured, setFeatured] = useState<Map<number, string>>(new Map())
+  const reloadFeatured = () => listFeaturedUntil().then(setFeatured).catch((e: Error) => setError(`Việc làm nổi bật: ${e.message}`))
 
   const reload = () => listAdminJobs().then(setJobs).catch((e: Error) => setError(e.message))
   useEffect(() => {
     void reload()
+    void reloadFeatured()
     void fetchKoreaJobs().then(setKoreaJobs)
     void Promise.all([
       supabase.from('job_work_locations').select('job_id').eq('location_verified',true),
@@ -114,6 +118,15 @@ export function AdminJobs({view='all'}:{view?:'all'|'public'|'korea'}) {
 
   async function toggle(job: AdminJob) {
     try { await setJobHidden(job.id, !job.admin_hidden); await reload() }
+    catch (e) { setError(e instanceof Error ? e.message : 'Không thể cập nhật tin.') }
+  }
+
+  // 입금을 통장에서 확인한 뒤에만 누른다(Lee 2026-12-28) — 누르면 바로 메인 맨 위에 올라간다.
+  async function feature(job: AdminJob, weeks: 0 | 1 | 2) {
+    const plan = FEATURED_PLANS.find(p => p.weeks === weeks)
+    if (!window.confirm(plan ? `Đã nhận ${formatVnd(plan.amount)} cho tin #${job.id}? Đưa lên "Việc làm nổi bật" ${plan.label}.` : `Gỡ tin #${job.id} khỏi "Việc làm nổi bật" ngay?`)) return
+    setError('')
+    try { await featureJob(job.id, weeks); await reloadFeatured() }
     catch (e) { setError(e instanceof Error ? e.message : 'Không thể cập nhật tin.') }
   }
 
@@ -146,7 +159,10 @@ export function AdminJobs({view='all'}:{view?:'all'|'public'|'korea'}) {
       <td>{verified.has(job.id)?'Đã xác nhận':'Chờ xác nhận'}</td>
       <td>{job.employer_phone || '—'}</td>
       <td>{job.admin_hidden ? 'Đã ẩn' : job.active ? 'Hoạt động' : 'Ngừng tuyển'}</td>
-      <td><button className="admin-action" onClick={() => toggle(job)}>{job.admin_hidden ? 'Hiện lại' : 'Ẩn tin'}</button></td>
+      <td><button className="admin-action" onClick={() => toggle(job)}>{job.admin_hidden ? 'Hiện lại' : 'Ẩn tin'}</button>
+        {featured.has(job.id) && <small>⭐ Nổi bật đến {new Date(featured.get(job.id)!).toLocaleString('vi-VN')}</small>}
+        {job.active && !job.admin_hidden && FEATURED_PLANS.map(p => <button key={p.weeks} className="admin-action" onClick={() => feature(job, p.weeks)}>⭐ {p.label}</button>)}
+        {featured.has(job.id) && <button className="admin-action" onClick={() => feature(job, 0)}>Gỡ nổi bật</button>}</td>
     </tr>{peekId === job.id && <tr><td colSpan={6}><JobPeekPanel id={job.id} /></td></tr>}</Fragment>)}</tbody></table></div>
   </section></>}</>
 }

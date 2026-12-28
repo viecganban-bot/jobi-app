@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { Briefcase, ChevronLeft, ChevronRight, LocateFixed, MapPin, MapPinned, Menu, Search, SlidersHorizontal, Timer, X } from 'lucide-react'
 import { cardSalary, mainCardJobs, PAY_LABELS } from '../../lib/mainJobCards'
 import { groupDiscoveryJobs } from '../../lib/homeDiscovery'
+import { paidFirst } from '../../lib/featuredPlacement'
 import { shortArea } from '../../lib/shortArea'
 import { cardCompanyParts, cardTitle } from '../../lib/cardText'
 import type { Job } from '../../types/job'
@@ -24,7 +25,7 @@ function JobSummary({ job }: { job: Job }) {
 }
 
 function ThreeJobCarousel({ jobs }: { jobs: Job[] }) {
-  const pages = groupDiscoveryJobs(mainCardJobs(jobs))
+  const pages = groupDiscoveryJobs(paidFirst(mainCardJobs(jobs)))
   const track = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
   const signature = pages.flat().map(job => job.id).join('|')

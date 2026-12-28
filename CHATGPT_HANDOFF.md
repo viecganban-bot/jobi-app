@@ -1,6 +1,7 @@
 # HANDOFF — 2026-11-11 새벽 (Claude) · 화면 대조 비공개 공고 열기·확인한 기록 검사
 
 ## 1. 현재 상태
+- 12-28 「Việc làm nổi bật」 자리만 유료(Lee: 1주 50만·2주 90만 동, 나머지 무료, 계좌이체 뒤 관리자가 올림): 데모 demo/featured-paid, PR 없음. DB 표 featured_placements는 Lee 승인 전 운영 적용 금지. 입금 계좌는 Vercel 환경변수 VITE_PAY_BANK_BIN·VITE_PAY_BANK_NAME·VITE_PAY_ACCOUNT·VITE_PAY_HOLDER(없으면 QR 대신 연락 안내).
 - 11-18 vieclam24h 전화번호: 상세 공개 버튼 눌러 읽기 PR(로그인 필요하면 멈춤). 실제 화면 확인은 병합 뒤 VPS 시험 수집 1건. 저장·공개·정기 수집 없음.
 - 11-17 #872 R: 회사 이름 동의 확정(규칙 + AI 3회, Facebook 원문 회사만) PR — Lee 승인 전 병합·운영 적용 금지. #886(저장 시험 분리)은 Lee 승인 대기, 운영 DB 저장 시험은 별도 승인 전 실행 안 함. #887은 평가 전용(병합 안 함).
 - 11-14 공개 여부 쓰기 정리(#728 R4 4단계, #805): OCR 재공개 블록·canRepublish 삭제(OCR은 내리기만, 올리기는 검사표 한 곳), keepExisting 죽은 코드 삭제, 마감 공고를 공개 조회에서 제외(isJobOpen 한 곳, fetchJobsData). DB 변경 없음. 11-18 지금 master 위로 다시 올림, Lee 승인 전 병합 금지.

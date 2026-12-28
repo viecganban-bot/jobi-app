@@ -75,6 +75,19 @@ export async function setJobHidden(jobId: number, hidden: boolean, reason = ''):
   if (error) throw new Error(error.message)
 }
 
+/** 메인 맨 위 유료 자리(Lee 2026-12-28): 1·2 = 입금 확인 뒤 올리기, 0 = 내리기. 자리 수·금액·권한은 DB 함수가 지킨다. */
+export async function featureJob(jobId: number, weeks: 0 | 1 | 2): Promise<void> {
+  const { error } = await supabase.rpc('admin_feature_job', { p_job_id: jobId, p_weeks: weeks })
+  if (error) throw new Error(error.message)
+}
+
+/** 노출 중인 유료 공고 번호 → 종료 시각 */
+export async function listFeaturedUntil(): Promise<Map<number, string>> {
+  const { data, error } = await supabase.from('featured_placements').select('job_id,ends_at').order('ends_at')
+  if (error) throw new Error(error.message)
+  return new Map((data ?? []).map((r) => [r.job_id as number, r.ends_at as string]))
+}
+
 export async function listAdminUsers(): Promise<AdminUser[]> {
   const { data, error } = await supabase.rpc('admin_list_users')
   return unwrap((data ?? []) as AdminUser[], error)

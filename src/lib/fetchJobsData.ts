@@ -14,6 +14,18 @@ export interface FetchJobsResult {
   jobsError: boolean
 }
 
+/** 노출 중인 유료 자리(공고 번호 → 종료 시각). 이 조회가 실패해도 공고 목록은 그대로 보여 준다(유료 표시만 빠짐). */
+async function fetchFeaturedUntil(client: SupabaseClient): Promise<Map<string, string>> {
+  const until = new Map<string, string>()
+  const { data, error } = await client.from('featured_placements').select('job_id,ends_at')
+  if (error) { console.error('fetchJobsData: featured_placements query failed', error); return until }
+  for (const row of (data ?? []) as { job_id: number | null; ends_at: string }[]) {
+    const id = `sb-${row.job_id}`
+    if (row.job_id !== null && Date.parse(row.ends_at) > Date.parse(until.get(id) ?? '1970-01-01')) until.set(id, row.ends_at)
+  }
+  return until
+}
+
 export async function fetchJobsData(client: SupabaseClient): Promise<FetchJobsResult> {
   const PAGE_SIZE = 1000
   const rows: Record<string, unknown>[] = []
@@ -56,6 +68,12 @@ export async function fetchJobsData(client: SupabaseClient): Promise<FetchJobsRe
 
   // 마감 지난 공고는 공개 조회(목록·검색·지도·상세·SSR·sitemap)에서 뺀다. 마감 크론(deactivate_expired_jobs)은 하루 한 번이라 그 사이를 이 기준이 메운다.
   const fetched = filterOpenJobs(rows.map((r) => rowToJob(r, locationsByJobId.get(r.id as number))).filter(isPublicJobAllowed))
+
+  const featuredUntil = fetchFailed ? new Map<string, string>() : await fetchFeaturedUntil(client)
+  for (const job of fetched) {
+    const until = featuredUntil.get(job.id)
+    if (until) job.featuredUntil = until
+  }
 
   return {
     jobsError: fetchFailed,

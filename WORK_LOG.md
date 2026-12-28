@@ -1,3 +1,9 @@
+## 2026-12-28 — 메인 맨 위 유료 자리 신청·입금 QR·관리자 올리기 (데모, 운영 미반영)
+- 요청(Lee): 「Việc làm nổi bật」 자리만 유료, 1주 50만·2주 90만 동, 실제 입금 시험 가능하게.
+- 변경: 신청 창 FeatureJobModal(기존 support_inquiries로 접수, VietQR을 앱 안에서 만듦), 관리자 Jobs 단추, 유료 먼저 정렬(featuredPlacement.ts — PC 첫 줄·모바일 맨 위 넘김), 새 표 featured_placements + admin_feature_job(관리자만, 4자리 한도 = PC 첫 줄 칸 수). qrcode-generator 추가.
+- 검증 [직접 확인 로컬]: 시험 DB(PostgreSQL 16) 적용·확인·점검, npm test, tsc, 가짜 응답으로 PC·모바일·관리자 화면, QR 판독.
+- 남은 일: DB 승인·운영 적용, 계좌 환경변수, 실제 입금 시험, 베트남 광고 표시 의무·세금계산서 확인.
+
 ## 2026-11-19 — S7 완료: 필수 아닌 시험 필수화·중복 워크플로 정리·71개 처리 기록 (#808, #920)
 - 변경(#920): pr-checks.yml checks에 crawler-cli-tests(offline)·job-policy-tests·reprocess-queue-ci 시험 그대로 옮김, 제거 3개(job-policy-tests·reprocess-queue-ci·r7-source-aware-unit, 참조 0), map-pin-fit-check 손으로만, SAFE_TEST_WORKFLOWS 정리, 라벨 regression.
 - 기록: docs/system-redesign/S7-workflow-results.md(71줄). RULES_CORE 자동 생성은 보류(요약본 문장 훼손 위험).

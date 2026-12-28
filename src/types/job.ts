@@ -126,6 +126,8 @@ export interface Job {
   zalo?: string
   applicationDeadline: string
   urgent?: boolean
+  /** 메인 맨 위 유료 자리 종료 시각(featured_placements, Lee 2026-12-28). 없으면 무료 공고. */
+  featuredUntil?: string
   hours?: string
   employerId?: string
   /** local_jobs.active/admin_hidden — 공개 목록(useJobs())은 이미 active=true인

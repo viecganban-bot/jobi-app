@@ -20,6 +20,7 @@ import {
   subscribeMessages,
   type MessageThread,
 } from '../lib/messagesStorage'
+import { FeatureJobModal } from '../components/FeatureJobModal'
 import { ScheduleInterviewModal } from '../components/ScheduleInterviewModal'
 import { loadEmployerInterviews, subscribeInterviews, type InterviewSlot } from '../lib/interviewStorage'
 import { loadApplicationCvPhoto } from '../lib/accountCvStorage'
@@ -58,6 +59,7 @@ export function EmployerDashboard() {
   const [msgDraft, setMsgDraft] = useState('')
   const msgBottomRef = useRef<HTMLDivElement>(null)
   const msgTextareaRef = useRef<HTMLTextAreaElement>(null)
+  const [featureTarget, setFeatureTarget] = useState<Job | null>(null)
   const [scheduleTarget, setScheduleTarget] = useState<JobApplication | null>(null)
   const [applicationError, setApplicationError] = useState('')
   const [jobPolicyError, setJobPolicyError] = useState('')
@@ -259,6 +261,7 @@ export function EmployerDashboard() {
 
   return (
     <div className="page employer-dashboard">
+      {featureTarget && <FeatureJobModal job={featureTarget} onClose={() => setFeatureTarget(null)} />}
       {jobPolicyError && <p className="form-error" role="alert">{jobPolicyError}</p>}
       {/* Hero */}
       <header className="employer-dashboard__hero">
@@ -387,6 +390,11 @@ export function EmployerDashboard() {
                       </button>
 
                       <div className="edb-job-item__actions">
+                        {job.active !== false && !job.adminHidden && (
+                          <button type="button" className="edb-btn-feature" onClick={() => setFeatureTarget(job)}>
+                            Đăng ký nổi bật
+                          </button>
+                        )}
                         <button
                           className={`edb-btn-urgent${job.urgent ? ' edb-btn-urgent--on' : ''}`}
                           onClick={() => handleToggleUrgent(job)}

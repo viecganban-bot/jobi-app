@@ -253,7 +253,7 @@ if (process.argv[1]?.endsWith('check-pr-ready.mjs')) {
   errors.push(...photoProcessPrProblems(body, changedPhotoPayloads(event)))
   // 확인한 기록(#666): 목록은 검사가 GitHub에서 직접 찾는다. 못 읽으면 통과시키지 않는다(우회 방지).
   try {
-    const api = (path) => JSON.parse(execFileSync('gh', ['api', `repos/${process.env.GITHUB_REPOSITORY}/${path}`], { encoding: 'utf8' }))
+    const api = (path) => JSON.parse(execFileSync('gh', ['api', `repos/${process.env.GITHUB_REPOSITORY}/${path}`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }))
     const changed = execFileSync('gh', ['api', `repos/${process.env.GITHUB_REPOSITORY}/pulls/${pr.number}/files?per_page=100`, '--paginate', '--jq', '.[] | {filename, previous_filename, status, additions, deletions, patch} | @json'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).split('\n').filter(Boolean).map((l) => JSON.parse(l))
     const files = changed.map((c) => c.filename)
     const stats = { fixCounts: {} }
